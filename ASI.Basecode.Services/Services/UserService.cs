@@ -27,7 +27,7 @@ namespace ASI.Basecode.Services.Services
             user = new User();
             var passwordKey = PasswordManager.EncryptPassword(password);
             user = _repository.GetUsers().Where(x => x.UserId == userId &&
-                                                     x.Password == passwordKey).FirstOrDefault();
+                                                     x.PasswordHash == passwordKey).FirstOrDefault();
 
             return user != null ? LoginResult.Success : LoginResult.Failed;
         }
@@ -38,11 +38,11 @@ namespace ASI.Basecode.Services.Services
             if (!_repository.UserExists(model.UserId))
             {
                 _mapper.Map(model, user);
-                user.Password = PasswordManager.EncryptPassword(model.Password);
+                user.PasswordHash = PasswordManager.EncryptPassword(model.Password);
                 user.CreatedTime = DateTime.Now;
                 user.UpdatedTime = DateTime.Now;
-                user.CreatedBy = System.Environment.UserName;
-                user.UpdatedBy = System.Environment.UserName;
+                //user.CreatedBy = System.Environment.UserName;
+                //user.UpdatedBy = System.Environment.UserName;
 
                 _repository.AddUser(user);
             }
