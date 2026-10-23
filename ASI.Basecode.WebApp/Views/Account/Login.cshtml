@@ -1,69 +1,189 @@
-﻿@model LoginViewModel
-@using static ASI.Basecode.Resources.Views.Screen
-@section styles {
-    <link rel="stylesheet" href="~/css/login.css" />
-}
+@model LoginViewModel
 @{
     ViewBag.LoginView = true;
-    ViewData["Title"] = "Login Page";
+    ViewData["Title"] = "AttendX - Campus Events & Accountable Attendance";
 }
-<div>
-    @Html.AntiForgeryToken()
-</div>
-<div class="container py-5" style="display:flex; align-content:center;height:calc(100vh - 64px)">
-    <div class="row d-flex justify-content-center align-items-center h-100">
-        <div class="col-xl-10">
-            <div class="card rounded-3 text-black">
-                <div class="row g-0 w-1000px">
-                    <div class="col-lg-6">
-                        <div class="card-body p-md-5 mx-md-4">
-                            <div class="text-center">
-                                <img src="~/img/asi-logo-invert.svg"
-                                     style="width: 185px;" alt="logo">
-                            </div>
-                            <form method="post" action="/Account/Login" id="loginForm">
-                                <div class="form-outline mb-4">
-                                    <label class="form-label" for="form2Example11">@UserId</label>
-                                    <input type="text" id="form2Example11" class="form-control"
-                                           asp-for="UserId" placeholder="Enter userid" />
-                                    <span asp-validation-for="UserId" class="text-danger"></span>
-                                </div>
-                                <div class="form-outline mb-4">
-                                    <label class="form-label" for="form2Example22">@Password</label>
-                                    <input type="password" id="form2Example22" class="form-control"
-                                           asp-for="Password" placeholder="Enter password" />
-                                    <span asp-validation-for="Password" class="text-danger"></span>
-                                </div>
-                                <div class="text-center pt-1 mb-5 pb-1 d-flex flex-column align-items-center">
-                                    <button class="btn btn-primary btn-block login-btn gradient-custom-2 mb-3" type="submit">
-                                        @Login
-                                    </button>
-                                    <div>
-                                        <a class="text-muted" href="#!">@ForgotPass</a>
-                                    </div>
-                                </div>
-                                <div class="d-flex align-items-center justify-content-center pb-4">
-                                    <p class="mb-0 me-2 mr-1">@DontHaveAcc</p>
-                                    <a asp-controller="Account" asp-action="Register" class="btn btn-outline-danger">@CreateNew</a>
-                                </div>
-                            </form>
-                        </div>
+@section styles {
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+}
+
+<div class="auth-landing-wrapper">
+    <!-- Left Brand & Features Panel -->
+    <div class="auth-brand-panel">
+        <div class="brand-logo-container">
+            <span class="brand-logo-text"><span class="brand-logo-attend">Attend</span><span class="brand-logo-x">X</span></span>
+        </div>
+
+        <div class="brand-main-content">
+            <h1 class="brand-hero-title">
+                A place for every<br />
+                campus experience.
+            </h1>
+            <p class="brand-hero-subtitle">
+                Discover events, reserve your place, and check in with<br />
+                confidence. Your campus community is right here.
+            </p>
+
+            <div class="brand-features-list">
+                <div class="brand-feature-item">
+                    <div class="brand-feature-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M6 2a1 1 0 0 1 1 1v1h10V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1zm14 7H4v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9zM7 11a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-1zm5-1a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1a1 1 0 0 0-1-1h-1zm3 1a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1zm-7 4a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-1zm4 0a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1z" />
+                        </svg>
                     </div>
-                    <div class="col-lg-6 d-flex">
-                        <img style="width:400px"src="~/img/LiveIT.png" />
+                    <div class="brand-feature-text">
+                        <h3 class="brand-feature-title">Find what's happening</h3>
+                        <p class="brand-feature-desc">Campus events, in one place.</p>
+                    </div>
+                </div>
+
+                <div class="brand-feature-item">
+                    <div class="brand-feature-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M3 6a2 2 0 0 0-2 2v2a2 2 0 1 1 0 4v2a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2v-2a2 2 0 1 1 0-4V8a2 2 0 0 0-2-2H3zm3 3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V9zm2 1v4h8v-4H8z" />
+                        </svg>
+                    </div>
+                    <div class="brand-feature-text">
+                        <h3 class="brand-feature-title">Keep your plans together</h3>
+                        <p class="brand-feature-desc">Clear registrations and individual passes.</p>
+                    </div>
+                </div>
+
+                <div class="brand-feature-item">
+                    <div class="brand-feature-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm9-2h3v3h-3v-3zm4 0h3v3h-3v-3zm-4 4h3v3h-3v-3zm4 0h3v3h-3v-3z" />
+                        </svg>
+                    </div>
+                    <div class="brand-feature-text">
+                        <h3 class="brand-feature-title">Arrive with confidence</h3>
+                        <p class="brand-feature-desc">Two ways to check in, one attendance record.</p>
                     </div>
                 </div>
             </div>
+        </div>
+
+        <div class="brand-footer">
+            AttendX · Campus events and accountable attendance
+        </div>
+    </div>
+
+    <!-- Right Sign-In Panel -->
+    <div class="auth-form-panel">
+        <div class="auth-card-container">
+            <div class="auth-header">
+                <h2 class="auth-header-title">Welcome!</h2>
+                <p class="auth-header-subtitle">
+                    Enter your details to sign in to your<br />
+                    account
+                </p>
+            </div>
+
+            <form method="post" action="/Account/Login" id="loginForm" class="auth-form">
+                @Html.AntiForgeryToken()
+
+                <div class="auth-form-group">
+                    <label class="auth-field-label" for="UserId">Student ID</label>
+                    <div class="auth-input-wrapper" id="userIdWrapper">
+                        <span class="auth-field-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="7" r="4.2" />
+                                <path d="M5.5 20.5a6.5 6.5 0 0 1 13 0" />
+                            </svg>
+                        </span>
+                        <input type="text"
+                               id="UserId"
+                               class="auth-text-input"
+                               asp-for="UserId"
+                               placeholder="e.g. 12345678"
+                               autocomplete="username" />
+                    </div>
+                    <span asp-validation-for="UserId" class="auth-validation-message"></span>
+                </div>
+
+                <div class="auth-form-group">
+                    <label class="auth-field-label" for="Password">Password</label>
+                    <div class="auth-input-wrapper" id="passwordWrapper">
+                        <span class="auth-field-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="5" y="10.5" width="14" height="10" rx="2" />
+                                <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
+                            </svg>
+                        </span>
+                        <input type="password"
+                               id="Password"
+                               class="auth-text-input"
+                               asp-for="Password"
+                               placeholder="Enter your password"
+                               autocomplete="current-password" />
+                        <button type="button" class="auth-password-toggle-btn" id="togglePasswordBtn" aria-label="Toggle password visibility">
+                            <svg id="eyeOffIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                                <line x1="1" y1="1" x2="23" y2="23" />
+                            </svg>
+                            <svg id="eyeOpenIcon" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="auth-validation-message"></span>
+                </div>
+
+                <div class="auth-options-row">
+                    <a href="javascript:void(0)" class="auth-trouble-link">Having trouble to sign in?</a>
+                    <label class="auth-remember-label">
+                        <input type="checkbox"
+                               class="auth-remember-checkbox"
+                               asp-for="RememberMe" />
+                        <span>Remember me</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="auth-submit-btn">
+                    Sign in
+                </button>
+
+                <div class="auth-switch-prompt">
+                    Don't have an account yet? <a asp-controller="Account" asp-action="Register" class="auth-register-link">Register Now</a>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 
 @section scripts {
     <script>
-        // Check for error message and display Toastr notification
-        var errorMessage = '@TempData["ErrorMessage"]';
-        if (errorMessage) {
-            toastr.error(errorMessage);
-        }
+        (function () {
+            // Password toggle show/hide logic
+            var toggleBtn = document.getElementById('togglePasswordBtn');
+            var passwordInput = document.getElementById('Password');
+            var eyeOffIcon = document.getElementById('eyeOffIcon');
+            var eyeOpenIcon = document.getElementById('eyeOpenIcon');
+
+            if (toggleBtn && passwordInput) {
+                toggleBtn.addEventListener('click', function () {
+                    var isPassword = passwordInput.getAttribute('type') === 'password';
+                    passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+                    if (isPassword) {
+                        eyeOffIcon.style.display = 'none';
+                        eyeOpenIcon.style.display = 'block';
+                    } else {
+                        eyeOffIcon.style.display = 'block';
+                        eyeOpenIcon.style.display = 'none';
+                    }
+                });
+            }
+
+            // Check for notifications and display Toastr
+            var errorMessage = '@TempData["ErrorMessage"]';
+            if (errorMessage) {
+                toastr.error(errorMessage);
+            }
+            var successMessage = '@TempData["SuccessMessage"]';
+            if (successMessage) {
+                toastr.success(successMessage);
+            }
+        })();
     </script>
 }

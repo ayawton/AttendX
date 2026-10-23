@@ -1,4 +1,4 @@
-﻿using ASI.Basecode.Data.Interfaces;
+using ASI.Basecode.Data.Interfaces;
 using ASI.Basecode.Data.Models;
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.Manager;
@@ -24,32 +24,48 @@ namespace ASI.Basecode.Services.Services
 
         public LoginResult AuthenticateUser(string userId, string password, ref User user)
         {
-            user = new User();
+            user = null;
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(password))
+            {
+                return LoginResult.Failed;
+            }
+
+            var cleanUserId = userId.Trim();
             var passwordKey = PasswordManager.EncryptPassword(password);
-            user = _repository.GetUsers().Where(x => x.UserId == userId &&
-                                                     x.PasswordHash == passwordKey).FirstOrDefault();
+
+            user = _repository.GetUsers().FirstOrDefault(x =>
+                (x.StudentNumber == cleanUserId || x.Email == cleanUserId || x.UserId == cleanUserId) &&
+                x.PasswordHash == passwordKey);
 
             return user != null ? LoginResult.Success : LoginResult.Failed;
         }
 
         public void AddUser(UserViewModel model)
         {
-            var user = new User();
-            if (!_repository.UserExists(model.UserId))
-            {
-                _mapper.Map(model, user);
-                user.PasswordHash = PasswordManager.EncryptPassword(model.Password);
-                user.CreatedTime = DateTime.Now;
-                user.UpdatedTime = DateTime.Now;
-                //user.CreatedBy = System.Environment.UserName;
-                //user.UpdatedBy = System.Environment.UserName;
+            var studentNumber = !string.IsNullOrWhiteSpace(model.StudentIdNumber) 
+                ? model.StudentIdNumber.Trim() 
+                : model.UserId?.Trim();
+            var email = model.Email?.Trim();
 
-                _repository.AddUser(user);
-            }
-            else
+            if (_repository.GetUsers().Any(x => (studentNumber != null && x.StudentNumber == studentNumber) || (email != null && x.Email == email)))
             {
                 throw new InvalidDataException(Resources.Messages.Errors.UserExists);
             }
+
+            var user = new User
+            {
+                UserId = "Student", // References dbo.roles.id
+                StudentNumber = studentNumber,
+                FirstName = model.FirstName?.Trim() ?? string.Empty,
+                LastName = model.LastName?.Trim() ?? string.Empty,
+                Email = email ?? string.Empty,
+                PasswordHash = PasswordManager.EncryptPassword(model.Password),
+                Status = "Active",
+                CreatedTime = DateTime.Now,
+                UpdatedTime = DateTime.Now
+            };
+
+            _repository.AddUser(user);
         }
     }
 }

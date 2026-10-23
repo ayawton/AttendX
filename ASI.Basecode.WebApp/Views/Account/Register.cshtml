@@ -1,70 +1,226 @@
-﻿@using ASI.Basecode.Services.ServiceModels
+@using ASI.Basecode.Services.ServiceModels
 @model UserViewModel
 @{
     ViewBag.LoginView = true;
-    ViewData["Title"] = "Register Page";
+    ViewData["Title"] = "AttendX - Registration";
 }
 @section styles {
-    <link rel="stylesheet" href="~/css/login.css" />
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
 }
-<div class="container py-5 h-100 register-box">
-    <div class="row d-flex justify-content-center align-items-center h-100">
-        <div class="col-xl-10">
-            <div class="card rounded-3 text-black">
-                <div class="row g-0">
-                    <div class="card-body p-md-5 mx-md-4">
 
-                        <div class="text-center">
-                            <img src="https://www.alliance.com.ph/images/asi-logo-invert.svg"
-                                 style="width: 185px;" alt="logo">
-                        </div>
+<div class="reg-page-wrapper">
+    <!-- Decorative Green Hue Background Elements -->
+    <div class="reg-bg-decorations" aria-hidden="true">
+        <div class="reg-bg-circle-1"></div>
+        <div class="reg-bg-circle-2"></div>
+        <div class="reg-bg-circle-3"></div>
+        <div class="reg-bg-organic-top"></div>
+    </div>
 
-                        <form method="post" action="/Account/Register">
-                            <div class="form-outline mb-4">
-                                <label class="form-label" for="userId">UserId</label>
-                                <input type="text" id="userId" class="form-control"
-                                       asp-for="UserId" placeholder="Enter userid" />
-                                <span asp-validation-for="UserId" class="text-danger"></span>
-                            </div>
-                            <div class="form-outline mb-4">
-                                <label class="form-label" for="name">Name</label>
-                                <input type="text" id="name" class="form-control"
-                                       asp-for="Name" placeholder="Enter name" />
-                                <span asp-validation-for="Name" class="text-danger"></span>
-                            </div>
-                            <div class="form-outline mb-4">
-                                <label class="form-label" for="password">Password</label>
-                                <input type="password" id="password" class="form-control"
-                                       asp-for="Password" placeholder="Enter password" />
-                                <span asp-validation-for="Password" class="text-danger"></span>
-                            </div>
-                            <div class="form-outline mb-4">
-                                <label class="form-label" for="confirmpassword">Confirm Password</label>
-                                <input type="password" id="confirmpassword" class="form-control" 
-                                       asp-for="ConfirmPassword" placeholder="Confirm Password" />
-                                <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-                            </div>
-                            <div class="text-center pt-1 mb-5 pb-1 d-flex flex-column align-items-center">
-                                <button class="btn btn-primary btn-block login-btn gradient-custom-2 mb-3" type="submit">
-                                    Register
-                                </button>
-                                <a asp-controller="Account" asp-action="Login">
-                                    &#8592 Back
-                                </a>
-                            </div>
-                        </form>
-                    </div>
+    <!-- Top Navigation Bar -->
+    <header class="reg-top-bar">
+        <a asp-controller="Account" asp-action="Login" class="brand-logo-container">
+            <span class="brand-logo-text"><span class="brand-logo-attend">Attend</span><span class="brand-logo-x">X</span></span>
+        </a>
+        <a asp-controller="Account" asp-action="Login" class="reg-back-link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Back to Home</span>
+        </a>
+    </header>
+
+    <!-- Main Registration White Card -->
+    <div class="reg-card">
+        <div class="reg-header">
+            <h1 class="reg-title">Registration</h1>
+            <p class="reg-subtitle">
+                Create your account.<br />
+                Let's get you all set up so you can access your personal account.
+            </p>
+        </div>
+
+        <form method="post" action="/Account/Register" id="registerForm" class="reg-form">
+            @Html.AntiForgeryToken()
+
+            <!-- Row 1: First name & Last name -->
+            <div class="reg-form-grid-2">
+                <div class="reg-form-group">
+                    <label class="reg-label" for="FirstName">First name</label>
+                    <input type="text"
+                           id="FirstName"
+                           class="reg-input"
+                           asp-for="FirstName"
+                           placeholder="Enter your first name (e.g. John)" />
+                    <span asp-validation-for="FirstName" class="reg-val-error"></span>
+                </div>
+                <div class="reg-form-group">
+                    <label class="reg-label" for="LastName">Last name</label>
+                    <input type="text"
+                           id="LastName"
+                           class="reg-input"
+                           asp-for="LastName"
+                           placeholder="Enter your last name (e.g. Doe)" />
+                    <span asp-validation-for="LastName" class="reg-val-error"></span>
                 </div>
             </div>
-        </div>
+
+            <!-- Row 2: Email & Student ID Number -->
+            <div class="reg-form-grid-2">
+                <div class="reg-form-group">
+                    <label class="reg-label" for="Email">Email</label>
+                    <input type="email"
+                           id="Email"
+                           class="reg-input"
+                           asp-for="Email"
+                           placeholder="john.doe@gmail.com" />
+                    <span asp-validation-for="Email" class="reg-val-error"></span>
+                </div>
+                <div class="reg-form-group">
+                    <label class="reg-label" for="StudentIdNumber">Student ID Number</label>
+                    <input type="text"
+                           id="StudentIdNumber"
+                           class="reg-input"
+                           asp-for="StudentIdNumber"
+                           placeholder="Student ID (e.g. 25266347)" />
+                    <span asp-validation-for="StudentIdNumber" class="reg-val-error"></span>
+                </div>
+            </div>
+
+            <!-- Row 3: Program -->
+            <div class="reg-form-group">
+                <label class="reg-label" for="Program">Program</label>
+                <div class="reg-select-wrapper">
+                    <select id="Program" class="reg-select" asp-for="Program">
+                        <option value="" disabled selected>Select Program (e.g. Bachelor of Science Computer Science)</option>
+                        <option value="Bachelor of Science in Computer Science">Bachelor of Science in Computer Science</option>
+                        <option value="Bachelor of Science in Information Technology">Bachelor of Science in Information Technology</option>
+                        <option value="Bachelor of Science in Information Systems">Bachelor of Science in Information Systems</option>
+                        <option value="Bachelor of Science in Software Engineering">Bachelor of Science in Software Engineering</option>
+                        <option value="Bachelor of Science in Computer Engineering">Bachelor of Science in Computer Engineering</option>
+                        <option value="Bachelor of Science in Business Administration">Bachelor of Science in Business Administration</option>
+                    </select>
+                    <span class="reg-select-arrow">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </span>
+                </div>
+                <span asp-validation-for="Program" class="reg-val-error"></span>
+            </div>
+
+            <!-- Row 4: Password -->
+            <div class="reg-form-group">
+                <label class="reg-label" for="Password">Password</label>
+                <div class="reg-input-with-icon">
+                    <input type="password"
+                           id="Password"
+                           class="reg-input"
+                           asp-for="Password"
+                           placeholder="Enter your password"
+                           autocomplete="new-password" />
+                    <button type="button" class="reg-pwd-toggle" id="togglePasswordBtn" aria-label="Toggle password visibility">
+                        <svg id="pwdEyeOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                            <line x1="1" y1="1" x2="23" y2="23" />
+                        </svg>
+                        <svg id="pwdEyeOn" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+                    </button>
+                </div>
+                <span asp-validation-for="Password" class="reg-val-error"></span>
+            </div>
+
+            <!-- Row 5: Confirm password -->
+            <div class="reg-form-group">
+                <label class="reg-label" for="ConfirmPassword">Confirm password</label>
+                <div class="reg-input-with-icon">
+                    <input type="password"
+                           id="ConfirmPassword"
+                           class="reg-input"
+                           asp-for="ConfirmPassword"
+                           placeholder="Confirm your password"
+                           autocomplete="new-password" />
+                    <button type="button" class="reg-pwd-toggle" id="toggleConfirmPasswordBtn" aria-label="Toggle confirm password visibility">
+                        <svg id="cpwdEyeOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                            <line x1="1" y1="1" x2="23" y2="23" />
+                        </svg>
+                        <svg id="cpwdEyeOn" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+                    </button>
+                </div>
+                <span asp-validation-for="ConfirmPassword" class="reg-val-error"></span>
+            </div>
+
+            <!-- Row 6: Terms and Conditions -->
+            <div class="reg-terms-row">
+                <label class="reg-terms-label">
+                    <input type="checkbox"
+                           class="reg-checkbox"
+                           asp-for="AgreeToTerms"
+                           id="AgreeToTerms" />
+                    <span>I agree to <a href="javascript:void(0)" class="reg-terms-link">Terms & Condition</a></span>
+                </label>
+            </div>
+
+            <!-- Submit Button: Create Account -->
+            <div class="reg-action-row">
+                <button type="submit" class="reg-submit-btn">
+                    Create Account
+                </button>
+            </div>
+
+            <!-- Footer: Already have an account? Login -->
+            <div class="reg-login-prompt">
+                Already have an account? <a asp-controller="Account" asp-action="Login" class="reg-login-link">Login</a>
+            </div>
+        </form>
     </div>
 </div>
+
 @section scripts {
     <script>
-        // Check for error message and display Toastr notification
-        var errorMessage = '@TempData["ErrorMessage"]';
-        if (errorMessage) {
-            toastr.error(errorMessage);
-        }
+        (function () {
+            // Password toggle logic
+            function setupPasswordToggle(btnId, inputId, offIconId, onIconId) {
+                var btn = document.getElementById(btnId);
+                var input = document.getElementById(inputId);
+                var offIcon = document.getElementById(offIconId);
+                var onIcon = document.getElementById(onIconId);
+
+                if (btn && input && offIcon && onIcon) {
+                    btn.addEventListener('click', function () {
+                        var isPassword = input.getAttribute('type') === 'password';
+                        input.setAttribute('type', isPassword ? 'text' : 'password');
+                        if (isPassword) {
+                            offIcon.style.display = 'none';
+                            onIcon.style.display = 'block';
+                        } else {
+                            offIcon.style.display = 'block';
+                            onIcon.style.display = 'none';
+                        }
+                    });
+                }
+            }
+
+            setupPasswordToggle('togglePasswordBtn', 'Password', 'pwdEyeOff', 'pwdEyeOn');
+            setupPasswordToggle('toggleConfirmPasswordBtn', 'ConfirmPassword', 'cpwdEyeOff', 'cpwdEyeOn');
+
+            // Toastr notifications
+            var errorMessage = '@TempData["ErrorMessage"]';
+            if (errorMessage) {
+                toastr.error(errorMessage);
+            }
+            var successMessage = '@TempData["SuccessMessage"]';
+            if (successMessage) {
+                toastr.success(successMessage);
+            }
+        })();
     </script>
 }
