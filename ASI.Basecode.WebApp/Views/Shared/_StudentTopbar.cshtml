@@ -1,0 +1,23 @@
+@using ASI.Basecode.Services.ServiceModels.Student
+@{
+    var student = StudentSampleData.Student;
+}
+<header class="sx-topbar">
+    <span class="sx-topbar-title">Student workspace</span>
+    <div class="sx-topbar-right">
+        <a class="sx-bell" asp-controller="Notifications" asp-action="Index" aria-label="Notifications">
+            <partial name="_Icon" model='"bell"' />
+            @if (StudentSampleData.UnreadNotificationCount > 0)
+            {
+                <span class="sx-bell-dot"></span>
+            }
+        </a>
+        <a class="sx-user" asp-controller="Profile" asp-action="Index">
+            <span class="sx-avatar">@student.Initials</span>
+            <span class="sx-user-text">
+                <strong>@student.FullName</strong>
+                <small>@student.Role</small>
+            </span>
+        </a>
+    </div>
+</header>

@@ -1,0 +1,47 @@
+@model ASI.Basecode.Services.ServiceModels.Student.ProfilePageViewModel
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "My profile - AttendX";
+    ViewData["ActiveNav"] = "profile";
+}
+
+<h1 class="sx-h1">My profile</h1>
+<p class="sx-subtitle">Keep your account details up to date.</p>
+
+<section class="sx-card sx-card-pad sx-profile-card">
+    <div class="sx-profile-head">
+        <span class="sx-avatar">@Model.Student.Initials</span>
+        <span class="sx-profile-name">
+            <strong>@Model.Student.FullName</strong>
+            <small>@Model.Student.Role</small>
+        </span>
+        <span class="sx-pill sx-pill-success">@Model.Student.AccountStatus</span>
+    </div>
+
+    <form class="sx-form" onsubmit="return false;">
+        <label class="sx-field">
+            <span>Full name *</span>
+            <input type="text" value="@Model.Student.FullName" />
+        </label>
+        <label class="sx-field">
+            <span>Email address *</span>
+            <input type="email" value="@Model.Student.Email" />
+        </label>
+        <label class="sx-field">
+            <span>Phone number</span>
+            <input type="tel" value="@Model.Student.Phone" />
+        </label>
+        <label class="sx-field">
+            <span>Academic program *</span>
+            <input type="text" value="@Model.Student.Program" />
+        </label>
+
+        <div class="sx-field">
+            <span>Profile avatar</span>
+            <div class="sx-dropzone">PNG, JPEG, or WebP. Preview only; server upload limits are not yet configured.</div>
+        </div>
+
+        <p class="sx-muted-sm">Account status is managed by an administrator. Profile changes in this preview stay in this browser.</p>
+        <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+    </form>
+</section>

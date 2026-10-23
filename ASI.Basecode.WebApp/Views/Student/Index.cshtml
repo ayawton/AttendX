@@ -1,0 +1,55 @@
+@model ASI.Basecode.Services.ServiceModels.Student.StudentDashboardViewModel
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Home - AttendX";
+    ViewData["ActiveNav"] = "home";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Welcome back, @Model.Student.FirstName</h1>
+        <p class="sx-subtitle">Find your next campus experience and keep your plans in one place.</p>
+    </div>
+    <a class="sx-btn sx-btn-primary" asp-controller="Events" asp-action="Index"><partial name="_Icon" model='"calendar"' />Browse events</a>
+</div>
+
+<div class="sx-home-grid">
+    <section>
+        <div class="sx-section-head">
+            <h2 class="sx-h2">Your next event</h2>
+            <a class="sx-link" asp-controller="Registrations" asp-action="Index">All registrations <partial name="_Icon" model='"arrow-right"' /></a>
+        </div>
+
+        <div class="sx-card sx-next-event">
+            <div class="sx-date-tile"><span>@Model.NextEvent.Month</span><strong>@Model.NextEvent.Day</strong></div>
+            <div class="sx-next-event-info">
+                <span class="sx-badge">@Model.NextEvent.Status</span>
+                <h3 class="sx-next-event-title">@Model.NextEvent.Title</h3>
+                <p class="sx-icon-line"><partial name="_Icon" model='"clock"' /><span>@Model.NextEvent.Schedule</span></p>
+                <p class="sx-icon-line"><partial name="_Icon" model='"pin"' /><span>@Model.NextEvent.Venue</span></p>
+            </div>
+            <a class="sx-btn sx-btn-primary" asp-controller="Registrations" asp-action="Pass" asp-route-id="@Model.NextEvent.Id"><partial name="_Icon" model='"qr"' />View my pass</a>
+        </div>
+
+        <p class="sx-icon-line sx-summary-line"><partial name="_Icon" model='"ticket"' /><span>@Model.ConfirmedUpcoming confirmed upcoming registrations &middot; @Model.Waitlisted waitlisted</span></p>
+    </section>
+
+    <aside class="sx-card sx-checkin-card">
+        <h2 class="sx-card-title">Ready to check in?</h2>
+        <p class="sx-muted">At the venue, show your individual pass to staff or scan the displayed event QR.</p>
+        <a class="sx-btn sx-btn-outline" asp-controller="Attendance" asp-action="Scan" asp-route-id="@Model.NextEvent.Id"><partial name="_Icon" model='"camera"' />Scan event QR</a>
+        <p class="sx-muted-sm">Check-in is available for confirmed registrations while an event is ongoing.</p>
+    </aside>
+</div>
+
+<div class="sx-section-head sx-section-head-spaced">
+    <h2 class="sx-h2">Discover what&rsquo;s coming up</h2>
+    <a class="sx-link" asp-controller="Events" asp-action="Index">View all events <partial name="_Icon" model='"arrow-right"' /></a>
+</div>
+
+<div class="sx-event-grid">
+    @foreach (var item in Model.Upcoming)
+    {
+        <partial name="_EventCard" model="item" />
+    }
+</div>
