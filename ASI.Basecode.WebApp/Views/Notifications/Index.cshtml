@@ -1,0 +1,33 @@
+@model System.Collections.Generic.IList<ASI.Basecode.Services.ServiceModels.Student.NotificationItemViewModel>
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Notifications - AttendX";
+    ViewData["ActiveNav"] = "notifications";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Notifications</h1>
+        <p class="sx-subtitle">Registration updates, check-in reminders, and event announcements.</p>
+    </div>
+    <button type="button" class="sx-btn sx-btn-outline sx-btn-sm"><partial name="_Icon" model='"done-all"' />Mark all as read</button>
+</div>
+
+<div class="sx-card sx-notif-list">
+    @foreach (var item in Model)
+    {
+        <article class="sx-notif @(item.IsRead ? "" : "is-unread")">
+            <span class="sx-notif-icon"><partial name="_Icon" model='"bell"' /></span>
+            <div class="sx-notif-body">
+                <h3 class="sx-notif-title">@item.Title</h3>
+                <p class="sx-notif-text">@item.Message</p>
+                <a class="sx-link sx-link-sm" asp-controller="Events" asp-action="Details" asp-route-id="@item.EventId">View event <partial name="_Icon" model='"arrow-right"' /></a>
+                <p class="sx-notif-time">@item.Timestamp &middot; @(item.IsRead ? "Read" : "Unread")</p>
+            </div>
+            @if (!item.IsRead)
+            {
+                <button type="button" class="sx-link sx-link-button">Mark as read</button>
+            }
+        </article>
+    }
+</div>

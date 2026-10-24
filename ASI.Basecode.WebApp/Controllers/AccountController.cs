@@ -1,4 +1,4 @@
-﻿using ASI.Basecode.Data.Models;
+using ASI.Basecode.Data.Models;
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.Manager;
 using ASI.Basecode.Services.ServiceModels;
@@ -83,30 +83,36 @@ namespace ASI.Basecode.WebApp.Controllers
         {
             this._session.SetString("HasSession", "Exist");
 
-            //User user = null;
-
-            User user = new() { Id = 0, UserId = "0", FirstName = "Name", PasswordHash = "Password" };
-            
-            await this._signInManager.SignInAsync(user);
-            this._session.SetString("UserName", model.UserId);
-
-            return RedirectToAction("Index", "Home");
-
-            /*var loginResult = _userService.AuthenticateUser(model.UserId, model.Password, ref user);
-            if (loginResult == LoginResult.Success)
+            if (!ModelState.IsValid)
             {
-                // 認証OK
-                await this._signInManager.SignInAsync(user);
-                this._session.SetString("UserName", user.Name);
+                return View(model);
+            }
+
+            User user = null;
+            var loginResult = _userService.AuthenticateUser(model.UserId, model.Password, ref user);
+            if (loginResult == LoginResult.Success && user != null)
+            {
+                await this._signInManager.SignInAsync(user, model.RememberMe);
+                var displayName = $"{user.FirstName} {user.LastName}".Trim();
+                if (string.IsNullOrWhiteSpace(displayName))
+                {
+                    displayName = user.StudentNumber ?? user.UserId;
+                }
+                this._session.SetString("UserName", displayName);
+                this._session.SetString("UserId", user.StudentNumber ?? user.UserId ?? user.Id.ToString());
+
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                {
+                    return Redirect(returnUrl);
+                }
+
                 return RedirectToAction("Index", "Home");
             }
             else
             {
-                // 認証NG
-                TempData["ErrorMessage"] = "Incorrect UserId or Password";
-                return View();
+                TempData["ErrorMessage"] = "Incorrect Student ID or Password";
+                return View(model);
             }
-            return View();*/
         }
 
         [HttpGet]
@@ -120,20 +126,35 @@ namespace ASI.Basecode.WebApp.Controllers
         [AllowAnonymous]
         public IActionResult Register(UserViewModel model)
         {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
             try
             {
+                if (string.IsNullOrWhiteSpace(model.UserId) && !string.IsNullOrWhiteSpace(model.StudentIdNumber))
+                {
+                    model.UserId = model.StudentIdNumber;
+                }
+                if (string.IsNullOrWhiteSpace(model.Name))
+                {
+                    model.Name = $"{model.FirstName} {model.LastName}".Trim();
+                }
+
                 _userService.AddUser(model);
+                TempData["SuccessMessage"] = "Account created successfully! Please sign in.";
                 return RedirectToAction("Login", "Account");
             }
             catch(InvalidDataException ex)
             {
                 TempData["ErrorMessage"] = ex.Message;
             }
-            catch(Exception ex)
+            catch(Exception)
             {
                 TempData["ErrorMessage"] = Resources.Messages.Errors.ServerError;
             }
-            return View();
+            return View(model);
         }
 
         /// <summary>

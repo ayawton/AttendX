@@ -1,0 +1,42 @@
+@model System.Collections.Generic.IList<ASI.Basecode.Services.ServiceModels.Student.EventCardViewModel>
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Browse events - AttendX";
+    ViewData["ActiveNav"] = "browse";
+}
+
+<h1 class="sx-h1">Browse events</h1>
+<p class="sx-subtitle">Explore what&rsquo;s happening across your campus.</p>
+
+<div class="sx-filter-row">
+    <label class="sx-search">
+        <partial name="_Icon" model='"search"' />
+        <input type="search" placeholder="Search events, venues, or organizations" aria-label="Search events, venues, or organizations" />
+    </label>
+    <select class="sx-select" aria-label="Status filter">
+        <option>All</option>
+        <option>Published</option>
+        <option>Ongoing</option>
+    </select>
+    <select class="sx-select" aria-label="Sort events">
+        <option>Date: soonest first</option>
+        <option>Date: latest first</option>
+    </select>
+</div>
+
+<div class="sx-chips" role="group" aria-label="Event categories">
+    <button type="button" class="sx-chip is-active">All events</button>
+    <button type="button" class="sx-chip">Academic</button>
+    <button type="button" class="sx-chip">Cultural</button>
+    <button type="button" class="sx-chip">Sports</button>
+    <button type="button" class="sx-chip">Tech</button>
+</div>
+
+<p class="sx-muted-sm sx-count">@Model.Count events</p>
+
+<div class="sx-event-grid">
+    @foreach (var item in Model)
+    {
+        <partial name="_EventCard" model="item" />
+    }
+</div>

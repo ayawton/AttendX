@@ -1,0 +1,49 @@
+@model System.Collections.Generic.IList<ASI.Basecode.Services.ServiceModels.Student.RegistrationItemViewModel>
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "My registrations - AttendX";
+    ViewData["ActiveNav"] = "registrations";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">My registrations</h1>
+        <p class="sx-subtitle">Your upcoming plans, waitlisted events, and attendance history.</p>
+    </div>
+    <a class="sx-btn sx-btn-primary" asp-controller="Events" asp-action="Index"><partial name="_Icon" model='"calendar"' />Browse events</a>
+</div>
+
+<div class="sx-tabs" role="tablist">
+    <button type="button" class="sx-tab is-active" role="tab" aria-selected="true">Upcoming</button>
+    <button type="button" class="sx-tab" role="tab" aria-selected="false">Past</button>
+    <button type="button" class="sx-tab" role="tab" aria-selected="false">All</button>
+</div>
+
+<div class="sx-card sx-reg-list">
+    @foreach (var item in Model)
+    {
+        <article class="sx-reg-row">
+            <div class="sx-date-tile"><span>@item.Event.Month</span><strong>@item.Event.Day</strong></div>
+            <div class="sx-reg-info">
+                <p class="sx-muted-sm">@item.Event.Organization</p>
+                <h3 class="sx-reg-title">@item.Event.Title</h3>
+                <p class="sx-icon-line"><partial name="_Icon" model='"calendar"' /><span>@item.Event.Schedule</span></p>
+                <p class="sx-icon-line"><partial name="_Icon" model='"pin"' /><span>@item.Event.Venue</span></p>
+                <p class="sx-status-line">
+                    <span class="sx-status-label">Registration</span>
+                    <span class="sx-pill @(item.RegistrationStatus == "Confirmed" ? "sx-pill-success" : "sx-pill-warning")">@item.RegistrationStatus</span>
+                    <span class="sx-status-label">Attendance</span>
+                    <span class="sx-pill sx-pill-neutral">@item.AttendanceStatus</span>
+                </p>
+            </div>
+            <div class="sx-reg-actions">
+                <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Events" asp-action="Details" asp-route-id="@item.EventId">Event details</a>
+                @if (item.CanViewPass)
+                {
+                    <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Registrations" asp-action="Pass" asp-route-id="@item.EventId"><partial name="_Icon" model='"qr"' />View pass</a>
+                }
+                <button type="button" class="sx-link-danger">Cancel registration</button>
+            </div>
+        </article>
+    }
+</div>

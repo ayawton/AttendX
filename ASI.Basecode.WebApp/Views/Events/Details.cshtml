@@ -1,0 +1,75 @@
+@model ASI.Basecode.Services.ServiceModels.Student.EventDetailViewModel
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = Model.Title + " - AttendX";
+    ViewData["ActiveNav"] = "browse";
+}
+
+@section Banner {
+    <partial name="_PreviewBanner" />
+}
+
+<a class="sx-back-link" asp-controller="Events" asp-action="Index">Back to events <partial name="_Icon" model='"arrow-left"' /></a>
+
+<div class="sx-page-head sx-page-head-tight">
+    <div>
+        <h1 class="sx-h1">@Model.Title</h1>
+        <p class="sx-subtitle">@Model.Organization</p>
+    </div>
+    <span class="sx-badge">@Model.Status</span>
+</div>
+
+<div class="sx-event-hero sx-cover-grey">
+    <h2 class="sx-event-hero-title">@Model.Title</h2>
+    <span class="sx-event-cover-org">@Model.Organization</span>
+</div>
+
+<div class="sx-details-grid">
+    <section class="sx-card sx-card-pad">
+        <h2 class="sx-card-title">About this event</h2>
+        <p class="sx-about">@Model.Description</p>
+
+        <dl class="sx-facts">
+            <div><dt>Schedule</dt><dd>@Model.Schedule</dd></div>
+            <div><dt>Venue</dt><dd>@Model.Venue</dd></div>
+            <div><dt>Hosted by</dt><dd>@Model.Organization</dd></div>
+            <div><dt>Category</dt><dd>@Model.Category</dd></div>
+        </dl>
+
+        <h2 class="sx-card-title sx-expect-title">What to expect</h2>
+        <ul class="sx-expect-list">
+            @foreach (var item in Model.Agenda)
+            {
+                <li>@item</li>
+            }
+        </ul>
+    </section>
+
+    <aside class="sx-card sx-card-pad sx-place-card">
+        <h2 class="sx-card-title">Your place at this event</h2>
+        <p class="sx-muted">@Model.Registered / @Model.Capacity registered</p>
+        <p class="sx-big-number">@Model.PlacesAvailable</p>
+        <p class="sx-muted">places available</p>
+
+        <div class="sx-place-deadline">
+            <strong>Registration deadline</strong>
+            <span>@Model.RegistrationDeadline</span>
+        </div>
+
+        @if (Model.RegistrationState == "Confirmed")
+        {
+            <div class="sx-notice sx-notice-success"><partial name="_Icon" model='"check-circle"' /><span>You already have a confirmed registration.</span></div>
+            <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Registrations" asp-action="Pass" asp-route-id="@Model.Id">View my pass</a>
+        }
+        else if (Model.RegistrationState == "Waitlisted")
+        {
+            <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>You are on the waitlist for this event.</span></div>
+            <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Registrations" asp-action="Index">View my registrations</a>
+        }
+        else
+        {
+            <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>Registration is open for this event.</span></div>
+            <button type="button" class="sx-btn sx-btn-primary sx-btn-block">Register for this event</button>
+        }
+    </aside>
+</div>

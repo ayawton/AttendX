@@ -1,4 +1,4 @@
-﻿@using static ASI.Basecode.Resources.Views.Screen
+@using static ASI.Basecode.Resources.Views.Screen
 
 <!DOCTYPE html>
 <html lang="en">
@@ -10,21 +10,33 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/main.css" />
     <link rel="stylesheet" href="~/css/style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/css/toastr.min.css">
     @RenderSection("Styles", required: false)
 </head>
-<body>
-    @Html.Partial("_Header")
-    <div class="container">
+<body class="@(ViewBag.LoginView == true ? "login-page-body" : "")">
+    @if (ViewBag.LoginView == true)
+    {
         <main role="main">
             @RenderBody()
         </main>
-    </div>
-    <footer class="border-top footer text-muted">
+    }
+    else
+    {
+        <partial name="_Header" />
         <div class="container">
-            @Copyright
+            <main role="main">
+                @RenderBody()
+            </main>
         </div>
-    </footer>
+        <footer class="border-top footer text-muted">
+            <div class="container">
+                @Copyright
+            </div>
+        </footer>
+    }
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

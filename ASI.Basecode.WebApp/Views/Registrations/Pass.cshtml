@@ -1,0 +1,37 @@
+@model ASI.Basecode.Services.ServiceModels.Student.PassViewModel
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Your individual pass - AttendX";
+    ViewData["ActiveNav"] = "registrations";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Your individual pass</h1>
+        <p class="sx-subtitle">Show this pass to event staff when you arrive.</p>
+    </div>
+    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Registrations" asp-action="Index"><partial name="_Icon" model='"arrow-left"' />Back</a>
+</div>
+
+<section class="sx-card sx-pass">
+    <div class="sx-logo sx-pass-logo"><span class="sx-logo-attend">Attend</span><span class="sx-logo-x">X</span></div>
+    <h2 class="sx-pass-title">@Model.Event.Title</h2>
+    <p class="sx-pass-meta">@Model.Event.Schedule</p>
+    <p class="sx-pass-meta">@Model.Event.Venue</p>
+    <span class="sx-pill sx-pill-success sx-pass-status">@Model.RegistrationStatus</span>
+
+    <img class="sx-pass-qr" src="~/img/sample-qr.svg" alt="Sample QR code for this pass" width="190" height="190" />
+    <p class="sx-pass-hint">Keep the entire QR code visible</p>
+
+    <div class="sx-pass-student">
+        <strong>@Model.Student.FullName</strong>
+        <span class="sx-mono">@Model.Student.StudentNumber</span>
+    </div>
+
+    <p class="sx-pass-attendance">Attendance <span class="sx-pill sx-pill-neutral">@Model.AttendanceStatus</span></p>
+
+    <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>Sample QR for this frontend preview only. Live passes must be issued and validated by the server.</span></div>
+
+    <button type="button" class="sx-btn sx-btn-outline sx-btn-block" onclick="window.print()"><partial name="_Icon" model='"print"' />Print pass</button>
+    <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Attendance" asp-action="Scan" asp-route-id="@Model.Event.Id"><partial name="_Icon" model='"camera"' />Scan event QR</a>
+</section>

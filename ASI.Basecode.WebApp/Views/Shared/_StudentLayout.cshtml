@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "AttendX")</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/student.css" asp-append-version="true" />
+    @RenderSection("Styles", required: false)
+</head>
+<body class="sx-body">
+    <div class="sx-shell">
+        <partial name="_StudentSidebar" />
+
+        <div class="sx-main">
+            <partial name="_StudentTopbar" />
+
+            @RenderSection("Banner", required: false)
+
+            <main class="sx-content" role="main">
+                @RenderBody()
+
+                <p class="sx-footnote">All event times are shown in Philippine time (PHT, UTC+8). Sample organizations and records are illustrative.</p>
+            </main>
+        </div>
+    </div>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

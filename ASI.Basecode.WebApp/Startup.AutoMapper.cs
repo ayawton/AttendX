@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using ASI.Basecode.Data.Models;
 using ASI.Basecode.Services.ServiceModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +25,9 @@ namespace ASI.Basecode.WebApp
         {
             public AutoMapperProfileConfiguration()
             {
-                CreateMap<UserViewModel, User>();
+                CreateMap<UserViewModel, User>()
+                    .ForMember(dest => dest.StudentNumber, opt => opt.MapFrom(src => src.StudentIdNumber ?? src.UserId))
+                    .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => "Student"));
             }
         }
     }

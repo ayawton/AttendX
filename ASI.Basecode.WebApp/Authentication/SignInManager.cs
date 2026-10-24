@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
@@ -80,14 +80,23 @@ namespace ASI.Basecode.WebApp.Authentication
         public ClaimsIdentity CreateClaimsIdentity(User user)
         {
             var token = _configuration.GetTokenAuthentication();
-            //TODO
+            var identifier = !string.IsNullOrWhiteSpace(user.StudentNumber) ? user.StudentNumber : (!string.IsNullOrWhiteSpace(user.UserId) ? user.UserId : user.Id.ToString());
+            var fullName = $"{user.FirstName} {user.LastName}".Trim();
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                fullName = identifier;
+            }
+
             var claims = new List<Claim>()
             {
-                new Claim(ClaimTypes.NameIdentifier, user.UserId, ClaimValueTypes.String, Const.Issuer),
-                new Claim(ClaimTypes.Name, user.FirstName, ClaimValueTypes.String, Const.Issuer),
+                new Claim(ClaimTypes.NameIdentifier, identifier, ClaimValueTypes.String, Const.Issuer),
+                new Claim(ClaimTypes.Name, fullName, ClaimValueTypes.String, Const.Issuer),
+                new Claim(ClaimTypes.Role, user.UserId ?? "Student", ClaimValueTypes.String, Const.Issuer),
 
-                new Claim("UserId", user.UserId, ClaimValueTypes.String, Const.Issuer),
-                new Claim("UserName", user.FirstName, ClaimValueTypes.String, Const.Issuer),
+                new Claim("UserId", identifier, ClaimValueTypes.String, Const.Issuer),
+                new Claim("UserName", fullName, ClaimValueTypes.String, Const.Issuer),
+                new Claim("Email", user.Email ?? string.Empty, ClaimValueTypes.String, Const.Issuer),
+                new Claim("Role", user.UserId ?? "Student", ClaimValueTypes.String, Const.Issuer),
             };
             return new ClaimsIdentity(claims, Const.AuthenticationScheme);
         }

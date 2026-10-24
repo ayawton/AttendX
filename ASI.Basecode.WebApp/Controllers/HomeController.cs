@@ -29,12 +29,12 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         /// <summary>
-        /// Returns Home View.
+        /// Sends the signed-in student to the student Home screen.
         /// </summary>
         /// <returns> Home View </returns>
         public IActionResult Index()
         {
-            return View();
+            return RedirectToAction("Index", "Student");
         }
     }
 }

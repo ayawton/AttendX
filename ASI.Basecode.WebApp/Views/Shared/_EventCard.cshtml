@@ -1,0 +1,26 @@
+@model ASI.Basecode.Services.ServiceModels.Student.EventCardViewModel
+<article class="sx-event-card">
+    <div class="sx-event-cover sx-cover-@Model.CoverTone">
+        <h3 class="sx-event-cover-title">
+            @foreach (var line in Model.CoverTitleLines ?? new[] { Model.Title })
+            {
+                <span>@line</span>
+            }
+        </h3>
+        <span class="sx-event-cover-org">@Model.Organization</span>
+    </div>
+    <div class="sx-event-body">
+        <div class="sx-event-topline">
+            <span class="sx-event-category">@Model.Category</span>
+            <span class="sx-badge">@Model.Status</span>
+        </div>
+        <h3 class="sx-event-title">@Model.Title</h3>
+        <p class="sx-event-org">@Model.Organization</p>
+        <p class="sx-icon-line"><partial name="_Icon" model='"calendar"' /><span>@Model.Schedule</span></p>
+        <p class="sx-icon-line"><partial name="_Icon" model='"pin"' /><span>@Model.Venue</span></p>
+        <div class="sx-event-footer">
+            <span>@Model.AvailabilityText</span>
+            <a class="sx-link" asp-controller="Events" asp-action="Details" asp-route-id="@Model.Id">View event <partial name="_Icon" model='"arrow-right"' /></a>
+        </div>
+    </div>
+</article>
