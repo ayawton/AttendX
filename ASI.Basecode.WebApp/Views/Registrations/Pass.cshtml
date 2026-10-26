@@ -30,7 +30,7 @@
 
     <p class="sx-pass-attendance">Attendance <span class="sx-pill sx-pill-neutral">@Model.AttendanceStatus</span></p>
 
-    <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>Sample QR for this frontend preview only. Live passes must be issued and validated by the server.</span></div>
+    <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span></span></div>
 
     <button type="button" class="sx-btn sx-btn-outline sx-btn-block" onclick="window.print()"><partial name="_Icon" model='"print"' />Print pass</button>
     <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Attendance" asp-action="Scan" asp-route-id="@Model.Event.Id"><partial name="_Icon" model='"camera"' />Scan event QR</a>

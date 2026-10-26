@@ -136,23 +136,6 @@ html, body { margin: 0; padding: 0; }
 .sx-user-text strong { font-size: 13px; font-weight: 600; }
 .sx-user-text small { font-size: 11px; color: var(--sx-muted); }
 
-/* ---------- Preview banner (Scan QR and Event details) ---------- */
-
-.sx-preview-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 10px 32px;
-    background: var(--sx-mint);
-    border-bottom: 1px solid var(--sx-mint-border);
-    font-size: 13px;
-}
-.sx-preview-banner-text { display: flex; align-items: center; gap: 8px; color: #1F4F49; }
-.sx-preview-banner-text .sx-icon { color: var(--sx-teal); }
-.sx-preview-banner-text strong { font-weight: 600; }
-.sx-preview-banner-actions { display: flex; align-items: center; gap: 20px; }
-
 /* ---------- Typography helpers ---------- */
 
 .sx-h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
