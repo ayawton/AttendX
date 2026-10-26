@@ -40,7 +40,7 @@ public partial class AttendxDbContext : DbContext
     {
         if (!optionsBuilder.IsConfigured)
         {
-            optionsBuilder.UseSqlServer("Server=.\\SQLEXPRESS; Database=attendx_db; Trusted_Connection=True; MultipleActiveResultSets=true; TrustServerCertificate=True");
+            optionsBuilder.UseSqlServer("Server=.\\DEV; Database=attendx_db; Trusted_Connection=True; MultipleActiveResultSets=true; TrustServerCertificate=True");
         }
     }
 
