@@ -1,0 +1,62 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerAddStaffViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Add staff - AttendX";
+    ViewData["ActiveNav"] = "staff";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Add staff</h1>
+        <p class="sx-subtitle">Changes affect staff access; historical records are retained.</p>
+    </div>
+    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Staff"><partial name="_Icon" model='"arrow-left"' />Back to staff</a>
+</div>
+
+<section class="sx-card sx-card-pad ox-form-card">
+    <form class="sx-form" onsubmit="return false;">
+        <label class="sx-field">
+            <span>Full name *</span>
+            <input type="text" />
+        </label>
+
+        <label class="sx-field">
+            <span>Email address *</span>
+            <input type="email" />
+        </label>
+
+        <label class="sx-field">
+            <span>Role</span>
+            <select class="sx-select ox-select-full">
+                @foreach (var role in Model.Roles)
+                {
+                    <option>@role</option>
+                }
+            </select>
+        </label>
+
+        <label class="sx-field">
+            <span>Assigned event</span>
+            <select class="sx-select ox-select-full">
+                @foreach (var ev in Model.AssignedEvents)
+                {
+                    <option>@ev</option>
+                }
+            </select>
+        </label>
+
+        <label class="sx-field">
+            <span>Account status</span>
+            <select class="sx-select ox-select-full">
+                @foreach (var status in Model.AccountStatuses)
+                {
+                    <option>@status</option>
+                }
+            </select>
+        </label>
+
+        <p class="sx-muted-sm">Deactivating staff assigned to ongoing operations requires a warning confirmation.</p>
+        <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+    </form>
+</section>
+

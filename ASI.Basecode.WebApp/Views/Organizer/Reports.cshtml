@@ -1,0 +1,128 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerReportsViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Event reports - AttendX";
+    ViewData["ActiveNav"] = "reports";
+    var ev = Model.CurrentEvent;
+    var badgeClass = ev.IsNeutralStatus ? "sx-badge ox-badge-neutral" : "sx-badge";
+    var capacityUtilizationPct = ev.Capacity > 0 ? (int)System.Math.Round((double)ev.TotalRegistrations / ev.Capacity * 100) : 0;
+    var checkInPct = ev.TotalRegistrations > 0 ? (int)System.Math.Round((double)ev.CheckedIn / ev.TotalRegistrations * 100) : 0;
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Event reports</h1>
+        <p class="sx-subtitle">Registration and attendance records, ready to review or export.</p>
+    </div>
+    <div class="ox-head-actions">
+        <button type="button" class="sx-btn sx-btn-outline sx-btn-sm"><partial name="_Icon" model='"download"' />Export CSV</button>
+        <button type="button" class="sx-btn sx-btn-outline sx-btn-sm"><partial name="_Icon" model='"excel"' />Export Excel</button>
+        <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" onclick="window.print()"><partial name="_Icon" model='"print"' />Print roster</button>
+    </div>
+</div>
+
+<div class="sx-card ox-event-bar">
+    <div>
+        <h2 class="sx-card-title">@ev.Title</h2>
+        <p class="sx-muted-sm ox-event-bar-meta">@ev.Schedule &middot; @ev.Venue</p>
+    </div>
+    <div class="ox-event-bar-right">
+        <span class="@badgeClass">@ev.Status</span>
+        <select class="sx-select ox-event-select" aria-label="Select event">
+            @foreach (var item in Model.Events)
+            {
+                <option value="@item.Id" selected="@(item.Id == ev.Id ? "selected" : null)">@item.Title</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="sx-tabs" role="tablist">
+    <button type="button" class="sx-tab is-active" role="tab" aria-selected="true">Summary</button>
+    <button type="button" class="sx-tab" role="tab" aria-selected="false">Registrations</button>
+    <button type="button" class="sx-tab" role="tab" aria-selected="false">Attendance</button>
+    <button type="button" class="sx-tab" role="tab" aria-selected="false">Absentees</button>
+    <button type="button" class="sx-tab" role="tab" aria-selected="false">Printable sheet</button>
+</div>
+
+<div class="ox-stats-grid">
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Total registrations</span>
+            <partial name="_Icon" model='"ticket"' />
+        </div>
+        <p class="ox-stat-value">@ev.TotalRegistrations</p>
+        <p class="ox-stat-sub">Confirmed registrations</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Checked in</span>
+            <partial name="_Icon" model='"user-check"' />
+        </div>
+        <p class="ox-stat-value">@ev.CheckedIn</p>
+        <p class="ox-stat-sub">Present and late arrivals</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Available capacity</span>
+            <partial name="_Icon" model='"users"' />
+        </div>
+        <p class="ox-stat-value">@ev.AvailableCapacity</p>
+        <p class="ox-stat-sub">Event capacity: @ev.Capacity</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Not checked in</span>
+            <partial name="_Icon" model='"clock-filled"' />
+        </div>
+        <p class="ox-stat-value">@ev.NotCheckedIn</p>
+        <p class="ox-stat-sub">Attendance is still open</p>
+    </div>
+</div>
+
+<div class="ox-report-grid">
+    <section class="sx-card sx-card-pad">
+        <h2 class="sx-card-title">Attendance breakdown</h2>
+        <div class="ox-breakdown-list">
+            <div class="ox-breakdown-row">
+                <span class="ox-breakdown-label">Present</span>
+                <span class="ox-breakdown-track"></span>
+                <strong class="ox-breakdown-val">@ev.PresentCount</strong>
+            </div>
+            <div class="ox-breakdown-row">
+                <span class="ox-breakdown-label">Late</span>
+                <span class="ox-breakdown-track"></span>
+                <strong class="ox-breakdown-val">@ev.LateCount</strong>
+            </div>
+            <div class="ox-breakdown-row">
+                <span class="ox-breakdown-label">Excused</span>
+                <span class="ox-breakdown-track"></span>
+                <strong class="ox-breakdown-val">@ev.ExcusedCount</strong>
+            </div>
+            <div class="ox-breakdown-row">
+                <span class="ox-breakdown-label">Not checked in</span>
+                <span class="ox-breakdown-track"></span>
+                <strong class="ox-breakdown-val">@ev.NotCheckedIn</strong>
+            </div>
+        </div>
+        <p class="sx-muted-sm ox-breakdown-foot">@ev.CheckedIn of @ev.TotalRegistrations confirmed registrations checked in (@checkInPct%). Present and Late count as arrivals.</p>
+    </section>
+
+    <section class="sx-card sx-card-pad">
+        <h2 class="sx-card-title">Capacity and participation</h2>
+        <dl class="ox-meta-list ox-meta-list-compact">
+            <div><dt>Event capacity</dt><dd>@ev.Capacity</dd></div>
+            <div><dt>Confirmed</dt><dd>@ev.TotalRegistrations</dd></div>
+            <div><dt>Waitlisted</dt><dd>@ev.WaitlistedCount</dd></div>
+            <div><dt>Capacity utilization</dt><dd>@capacityUtilizationPct% (@ev.TotalRegistrations / @ev.Capacity)</dd></div>
+            <div><dt>Report state</dt><dd>@ev.ReportState</dd></div>
+        </dl>
+    </section>
+</div>
+
+<section class="sx-card ox-empty-card">
+    <span class="ox-empty-icon"><partial name="_Icon" model='"list"' /></span>
+    <h3 class="ox-empty-title">No records found</h3>
+    <p class="sx-muted">No participants match this report.</p>
+    <button type="button" class="sx-link sx-link-sm ox-empty-action">Clear filters</button>
+</section>

@@ -1,0 +1,53 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerMembersListViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Organization members - AttendX";
+    ViewData["ActiveNav"] = "members";
+}
+
+<h1 class="sx-h1">Organization members</h1>
+<p class="sx-subtitle">Verified members of the @Model.OrganizationName.</p>
+
+<div class="ox-members-toolbar">
+    <input type="search" class="ox-search-input ox-search-wide" placeholder="Search member Student ID or name" aria-label="Search member Student ID or name" />
+</div>
+
+<div class="sx-card ox-table-card">
+    <table class="ox-table">
+        <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>Member</th>
+                <th>Academic program</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var member in Model.Members)
+            {
+                <tr>
+                    <td class="sx-mono">@member.StudentNumber</td>
+                    <td>@member.FullName</td>
+                    <td>@member.Program</td>
+                    <td>
+                        <button type="button" class="sx-link-danger">Remove member</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="ox-table-footer">
+        <span class="ox-table-count">1&ndash;10 of @Model.TotalRecords records</span>
+        <div class="ox-pagination">
+            <button type="button" class="ox-page-btn" disabled aria-label="Previous page">
+                <partial name="_Icon" model='"chevron-left"' />
+            </button>
+            <span class="ox-page-label">Page @Model.CurrentPage of @Model.TotalPages</span>
+            <button type="button" class="ox-page-btn" aria-label="Next page">
+                <partial name="_Icon" model='"chevron-right"' />
+            </button>
+        </div>
+    </div>
+</div>
+

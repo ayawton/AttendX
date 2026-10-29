@@ -1,0 +1,95 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerCreateEventViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Create event - AttendX";
+    ViewData["ActiveNav"] = "events";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Create event</h1>
+        <p class="sx-subtitle">Fields marked * are required. All dates are in Philippine time.</p>
+    </div>
+    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Events"><partial name="_Icon" model='"arrow-left"' />Back to events</a>
+</div>
+
+<section class="sx-card sx-card-pad ox-form-card">
+    <form class="sx-form" onsubmit="return false;">
+        <label class="sx-field">
+            <span>Event title *</span>
+            <input type="text" />
+        </label>
+
+        <label class="sx-field">
+            <span>Description *</span>
+            <textarea class="ox-textarea" rows="4"></textarea>
+        </label>
+
+        <div class="ox-form-grid-2">
+            <label class="sx-field">
+                <span>Category</span>
+                <select class="sx-select ox-select-full">
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option>@category</option>
+                    }
+                </select>
+            </label>
+            <div class="sx-field">
+                <label class="sx-field">
+                    <span>Venue *</span>
+                    <input type="text" />
+                </label>
+                <span class="sx-muted-sm">Overlapping venue bookings are checked before publishing.</span>
+            </div>
+        </div>
+
+        <div class="ox-form-grid-2">
+            <label class="sx-field">
+                <span>Start date and time *</span>
+                <input type="text" />
+            </label>
+            <label class="sx-field">
+                <span>End date and time *</span>
+                <input type="text" />
+            </label>
+        </div>
+
+        <div class="ox-form-grid-2">
+            <div class="sx-field">
+                <label class="sx-field">
+                    <span>Registration deadline *</span>
+                    <input type="text" />
+                </label>
+                <span class="sx-muted-sm">On or before the event starts.</span>
+            </div>
+            <div class="sx-field">
+                <label class="sx-field">
+                    <span>Capacity *</span>
+                    <input type="text" />
+                </label>
+                <span class="sx-muted-sm">Maximum confirmed participants.</span>
+            </div>
+        </div>
+
+        <label class="ox-waitlist-check">
+            <input type="checkbox" class="ox-checkbox" />
+            <span class="ox-waitlist-text">
+                <strong>Allow students to join a waitlist when the event is full.</strong>
+                <small>Waitlisted students do not receive a confirmed pass.</small>
+            </span>
+        </label>
+
+        <div class="sx-field">
+            <span>Event poster</span>
+            <div class="sx-dropzone">PNG, JPEG, or WebP. Preview only; server upload limits are not yet configured.</div>
+        </div>
+
+        <div class="ox-form-actions">
+            <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Publish event</button>
+            <button type="button" class="sx-btn sx-btn-outline sx-btn-sm">Save draft</button>
+            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Events">Cancel</a>
+        </div>
+    </form>
+</section>
+

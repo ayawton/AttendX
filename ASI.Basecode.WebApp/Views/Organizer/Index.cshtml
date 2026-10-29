@@ -1,0 +1,117 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerDashboardViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Organizer dashboard - AttendX";
+    ViewData["ActiveNav"] = "dashboard";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Organizer dashboard</h1>
+        <p class="sx-subtitle">A clear view of your event, from registrations to arrivals.</p>
+    </div>
+    <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="CreateEvent"><partial name="_Icon" model='"plus"' />Create event</a>
+</div>
+
+<div class="sx-card ox-event-bar">
+    <div>
+        <h2 class="sx-card-title">@Model.CurrentEvent.Title</h2>
+        <p class="sx-muted-sm ox-event-bar-meta">@Model.CurrentEvent.Schedule &middot; @Model.CurrentEvent.Venue</p>
+    </div>
+    <div class="ox-event-bar-right">
+        <span class="sx-badge @(Model.CurrentEvent.IsNeutralStatus ? "ox-badge-neutral" : "")">@Model.CurrentEvent.Status</span>
+        <select class="sx-select ox-event-select" aria-label="Select event">
+            @foreach (var ev in Model.Events)
+            {
+                <option value="@ev.Id" selected="@(ev.Id == Model.CurrentEvent.Id ? "selected" : null)">@ev.Title</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="ox-stats-grid">
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Total registrations</span>
+            <partial name="_Icon" model='"ticket"' />
+        </div>
+        <p class="ox-stat-value">@Model.CurrentEvent.TotalRegistrations</p>
+        <p class="ox-stat-sub">Confirmed registrations</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Checked in</span>
+            <partial name="_Icon" model='"user-check"' />
+        </div>
+        <p class="ox-stat-value">@Model.CurrentEvent.CheckedIn</p>
+        <p class="ox-stat-sub">Present and late arrivals</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Available capacity</span>
+            <partial name="_Icon" model='"users"' />
+        </div>
+        <p class="ox-stat-value">@Model.CurrentEvent.AvailableCapacity</p>
+        <p class="ox-stat-sub">Event capacity: @Model.CurrentEvent.Capacity</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Not checked in</span>
+            <partial name="_Icon" model='"clock-filled"' />
+        </div>
+        <p class="ox-stat-value">@Model.CurrentEvent.NotCheckedIn</p>
+        <p class="ox-stat-sub">Attendance is still open</p>
+    </div>
+</div>
+
+<div class="ox-main-grid">
+    <section class="sx-card sx-card-pad">
+        <div class="ox-card-head">
+            <h2 class="sx-card-title">Latest check-ins</h2>
+            <a class="sx-link" href="javascript:void(0)">View attendance <partial name="_Icon" model='"arrow-right"' /></a>
+        </div>
+        <p class="sx-muted ox-checkins-sub">Sample arrivals update when you check in a participant in this preview.</p>
+
+        <div class="ox-checkins-list">
+            @foreach (var item in Model.LatestCheckIns)
+            {
+                <div class="ox-checkin-row">
+                    <span class="sx-avatar">@item.Initials</span>
+                    <div class="ox-checkin-info">
+                        <strong>@item.FullName</strong>
+                        <span class="ox-checkin-meta"><span class="sx-mono">@item.StudentNumber</span> &middot; @item.Method</span>
+                    </div>
+                    <div class="ox-checkin-right">
+                        <span class="sx-pill sx-pill-success">@item.Status</span>
+                        <span class="ox-checkin-time">@item.CheckInTime</span>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
+    <aside class="sx-card sx-card-pad ox-ops-card">
+        <h2 class="sx-card-title">Event operations</h2>
+        <div class="ox-ops-meta">
+            <p class="sx-muted">@Model.CurrentEvent.Title</p>
+            <p class="sx-muted">@Model.CurrentEvent.Venue</p>
+        </div>
+
+        <div class="ox-ops-actions">
+            <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Organizer" asp-action="ScanPass" asp-route-id="@Model.CurrentEvent.Id">
+                <partial name="_Icon" model='"qr"' />Scan student pass
+            </a>
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@Model.CurrentEvent.Id">
+                <partial name="_Icon" model='"qr-frame"' />Display event QR
+            </a>
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.CurrentEvent.Id">
+                <partial name="_Icon" model='"user-plus"' />Register a walk-in
+            </a>
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="ManageEvent" asp-route-id="@Model.CurrentEvent.Id">
+                <partial name="_Icon" model='"gear"' />Manage event
+            </a>
+        </div>
+    </aside>
+</div>
+
+<partial name="_OrganizerSubnav" model='""' />

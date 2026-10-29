@@ -1,0 +1,73 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerStaffListViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Organization staff - AttendX";
+    ViewData["ActiveNav"] = "staff";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Organization staff</h1>
+        <p class="sx-subtitle">Manage officers and staff while preserving their activity history.</p>
+    </div>
+    <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="AddStaff"><partial name="_Icon" model='"user-plus"' />Add staff</a>
+</div>
+
+<div class="ox-events-toolbar">
+    <input type="search" class="ox-search-input ox-search-wide" placeholder="Search staff name, ID, or email" aria-label="Search staff name, ID, or email" />
+    <select class="sx-select ox-select-narrow" aria-label="Filter staff">
+        <option>All</option>
+        <option>Organization admin</option>
+        <option>Officer</option>
+        <option>Event staff</option>
+    </select>
+</div>
+
+<div class="sx-card ox-table-card">
+    <table class="ox-table">
+        <thead>
+            <tr>
+                <th>Staff</th>
+                <th>Role</th>
+                <th>Assigned event</th>
+                <th>Account status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var staff in Model.Staff)
+            {
+                <tr>
+                    <td>
+                        <div class="ox-cell-stack">
+                            <strong>@staff.FullName</strong>
+                            <span>@staff.Email</span>
+                        </div>
+                    </td>
+                    <td>@staff.Role</td>
+                    <td>@staff.AssignedEvent</td>
+                    <td>
+                        <span class="sx-pill sx-pill-success">@staff.AccountStatus</span>
+                    </td>
+                    <td>
+                        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="AddStaff" asp-route-id="@staff.Id">Edit staff</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="ox-table-footer">
+        <span class="ox-table-count">1&ndash;@Model.TotalRecords of @Model.TotalRecords records</span>
+        <div class="ox-pagination">
+            <button type="button" class="ox-page-btn" disabled aria-label="Previous page">
+                <partial name="_Icon" model='"chevron-left"' />
+            </button>
+            <span class="ox-page-label">Page @Model.CurrentPage of @Model.TotalPages</span>
+            <button type="button" class="ox-page-btn" disabled aria-label="Next page">
+                <partial name="_Icon" model='"chevron-right"' />
+            </button>
+        </div>
+    </div>
+</div>
+

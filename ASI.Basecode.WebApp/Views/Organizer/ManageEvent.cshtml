@@ -1,0 +1,112 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerManageEventViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = Model.Event.Title + " - AttendX";
+    ViewData["ActiveNav"] = "events";
+    var badgeClass = Model.Event.IsNeutralStatus ? "sx-badge ox-badge-neutral" : "sx-badge";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">@Model.Event.Title</h1>
+        <p class="sx-subtitle">Event details and operations for your organization.</p>
+    </div>
+    <div class="ox-head-actions">
+        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="CreateEvent"><partial name="_Icon" model='"edit"' />Edit event</a>
+        <button type="button" class="sx-link-danger">Cancel event</button>
+    </div>
+</div>
+
+<div class="sx-card ox-event-bar">
+    <div>
+        <h2 class="sx-card-title">@Model.Event.Title</h2>
+        <p class="sx-muted-sm ox-event-bar-meta">@Model.Event.Schedule &middot; @Model.Event.Venue</p>
+    </div>
+    <div class="ox-event-bar-right">
+        <span class="@badgeClass">@Model.Event.Status</span>
+    </div>
+</div>
+
+<div class="ox-stats-grid">
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Total registrations</span>
+            <partial name="_Icon" model='"ticket"' />
+        </div>
+        <p class="ox-stat-value">@Model.Event.TotalRegistrations</p>
+        <p class="ox-stat-sub">Confirmed registrations</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Checked in</span>
+            <partial name="_Icon" model='"user-check"' />
+        </div>
+        <p class="ox-stat-value">@Model.Event.CheckedIn</p>
+        <p class="ox-stat-sub">Present and late arrivals</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Available capacity</span>
+            <partial name="_Icon" model='"users"' />
+        </div>
+        <p class="ox-stat-value">@Model.Event.AvailableCapacity</p>
+        <p class="ox-stat-sub">Event capacity: @Model.Event.Capacity</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Not checked in</span>
+            <partial name="_Icon" model='"clock-filled"' />
+        </div>
+        <p class="ox-stat-value">@Model.Event.NotCheckedIn</p>
+        <p class="ox-stat-sub">Attendance is still open</p>
+    </div>
+</div>
+
+<div class="ox-main-grid">
+    <section class="sx-card sx-card-pad">
+        <h2 class="sx-card-title">Event information</h2>
+        <p class="sx-about ox-about-wide">@Model.Event.Description</p>
+
+        <dl class="ox-meta-list">
+            <div><dt>Registration deadline</dt><dd>@Model.Event.RegistrationDeadline</dd></div>
+            <div><dt>Waitlist</dt><dd>@Model.Event.WaitlistState</dd></div>
+            <div><dt>Lifecycle status</dt><dd><span class="@badgeClass">@Model.Event.Status</span></dd></div>
+        </dl>
+
+        <hr class="sx-divider" />
+
+        <div class="ox-status-form">
+            <label class="ox-field-sm">
+                <span>Update event status</span>
+                <select class="sx-select ox-select-full" aria-label="Update event status">
+                    @foreach (var status in Model.LifecycleStatuses)
+                    {
+                        <option selected="@(status == Model.Event.Status ? "selected" : null)">@status</option>
+                    }
+                </select>
+            </label>
+            <p class="sx-muted-sm">Completing an event marks unverified confirmed participants absent. Cancelling requires a reason.</p>
+            <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Update status</button>
+        </div>
+    </section>
+
+    <aside class="sx-card sx-card-pad ox-ops-card">
+        <h2 class="sx-card-title">Manage participants</h2>
+        <div class="ox-ops-actions ox-ops-actions-tight">
+            <a class="sx-btn sx-btn-outline sx-btn-block" href="javascript:void(0)">
+                <partial name="_Icon" model='"users"' />View participants
+            </a>
+            <a class="sx-btn sx-btn-outline sx-btn-block" href="javascript:void(0)">
+                <partial name="_Icon" model='"attendance"' />Attendance table
+            </a>
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@Model.Event.Id">
+                <partial name="_Icon" model='"qr"' />Display event QR
+            </a>
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Reports" asp-route-id="@Model.Event.Id">
+                <partial name="_Icon" model='"document"' />Event reports
+            </a>
+        </div>
+    </aside>
+</div>
+
+<partial name="_OrganizerSubnav" model='""' />

@@ -1,0 +1,674 @@
+/* ==========================================================================
+   AttendX - Organizer workspace
+   Components and styles for the Organizer screens (UI only).
+   ========================================================================== */
+
+/* ---------- Badge variants ---------- */
+
+.ox-badge-neutral {
+    background: #E9EDF0;
+    color: #4B5663;
+}
+
+/* ---------- Event context / selector bar ---------- */
+
+.ox-event-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    margin: 24px 0 16px;
+}
+
+.ox-event-bar-meta {
+    margin-top: 4px !important;
+}
+
+.ox-event-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ox-event-select {
+    min-width: 240px;
+    height: 38px;
+}
+
+/* ---------- 4-Column KPI Stat Cards ---------- */
+
+.ox-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.ox-stat-card {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ox-stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--sx-muted);
+}
+
+.ox-stat-top .sx-icon {
+    width: 18px;
+    height: 18px;
+    color: #55616C;
+}
+
+.ox-stat-label {
+    font-size: 12px;
+    color: var(--sx-muted);
+}
+
+.ox-stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--sx-text);
+    line-height: 1.15;
+    margin-top: 2px !important;
+}
+
+.ox-stat-sub {
+    font-size: 11px;
+    color: var(--sx-muted);
+    margin-top: 2px !important;
+}
+
+/* ---------- Main 2-column grid (Dashboard & Manage Event) ---------- */
+
+.ox-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.ox-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+/* ---------- Latest check-ins list ---------- */
+
+.ox-checkins-sub {
+    margin-top: 10px !important;
+    margin-bottom: 8px !important;
+}
+
+.ox-checkins-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.ox-checkin-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+}
+
+.ox-checkin-row + .ox-checkin-row {
+    border-top: 1px solid var(--sx-border);
+}
+
+.ox-checkin-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ox-checkin-info strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sx-text);
+}
+
+.ox-checkin-meta {
+    font-size: 11px;
+    color: var(--sx-muted);
+}
+
+.ox-checkin-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+}
+
+.ox-checkin-time {
+    font-size: 11px;
+    color: var(--sx-muted);
+}
+
+/* ---------- Event operations / Manage participants side card ---------- */
+
+.ox-ops-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.ox-ops-meta {
+    margin-top: 10px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ox-ops-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ox-ops-actions-tight {
+    margin-top: 14px;
+}
+
+/* ---------- Scan student pass additions ---------- */
+
+.ox-checkbox-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 14px;
+    font-size: 13px;
+    color: var(--sx-text);
+    cursor: pointer;
+    user-select: none;
+}
+
+.ox-checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--sx-teal);
+    cursor: pointer;
+    margin: 0;
+}
+
+.ox-field-sm {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.ox-field-sm > span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sx-text);
+}
+
+.ox-select-full {
+    width: 100%;
+}
+
+/* ---------- Create event & Add staff forms ---------- */
+
+.ox-form-card {
+    max-width: 678px;
+}
+
+.ox-textarea {
+    width: 100%;
+    min-height: 112px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid var(--sx-border-strong);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--sx-text);
+    resize: vertical;
+}
+
+.ox-textarea:focus {
+    outline: 0;
+    border-color: var(--sx-teal);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, .12);
+}
+
+.ox-form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+.ox-waitlist-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    margin-top: 2px;
+}
+
+.ox-waitlist-check .ox-checkbox {
+    margin-top: 3px;
+    flex: none;
+}
+
+.ox-waitlist-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ox-waitlist-text strong {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sx-text);
+}
+
+.ox-waitlist-text small {
+    font-size: 12px;
+    color: var(--sx-muted);
+}
+
+.ox-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+/* ---------- Organization profile & Organizer profile ---------- */
+
+.ox-org-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.ox-org-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sx-text);
+}
+
+.ox-profile-name {
+    max-width: 5.5rem;
+}
+
+.ox-profile-name small {
+    white-space: nowrap;
+}
+
+/* ---------- Tables (Walk-in, Events, History, Staff, Members) ---------- */
+
+.ox-walkin-notice {
+    margin-bottom: 16px;
+}
+
+.ox-walkin-toolbar {
+    margin-bottom: 16px;
+}
+
+.ox-members-toolbar {
+    margin: 24px 0 16px;
+}
+
+.ox-events-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.ox-select-narrow {
+    min-width: 110px;
+}
+
+.ox-search-input {
+    width: 340px;
+    max-width: 100%;
+    height: 40px;
+    padding: 0 14px;
+    background: #fff;
+    border: 1px solid var(--sx-border-strong);
+    border-radius: 6px;
+    font-size: 13px;
+    outline: 0;
+}
+
+.ox-search-wide {
+    width: 396px;
+}
+
+.ox-search-input::placeholder {
+    color: var(--sx-muted);
+}
+
+.ox-search-input:focus {
+    border-color: var(--sx-teal);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, .12);
+}
+
+.ox-table-card {
+    overflow: hidden;
+}
+
+.ox-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+}
+
+.ox-table thead th {
+    padding: 12px 20px;
+    background: #F1F4F6;
+    border-bottom: 1px solid var(--sx-border);
+    font-size: 12px;
+    font-weight: 500;
+    color: #4A5560;
+}
+
+.ox-table tbody td {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--sx-border);
+    color: var(--sx-text);
+    vertical-align: middle;
+}
+
+.ox-table tbody td.sx-mono {
+    font-size: 12px;
+    color: #26323C;
+}
+
+.ox-cell-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ox-cell-stack strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sx-text);
+}
+
+.ox-cell-stack span {
+    font-size: 11px;
+    color: var(--sx-muted);
+}
+
+.ox-table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    font-size: 12px;
+    color: var(--sx-text);
+}
+
+.ox-table-count {
+    font-weight: 500;
+}
+
+.ox-pagination {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ox-page-label {
+    color: var(--sx-muted);
+    font-size: 12px;
+}
+
+.ox-page-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    border: 1px solid var(--sx-border-strong);
+    background: #fff;
+    color: var(--sx-text);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.ox-page-btn .sx-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.ox-page-btn:hover:not(:disabled) {
+    background: #F4F6F8;
+}
+
+.ox-page-btn:disabled {
+    background: #EEF1F3;
+    border-color: var(--sx-border);
+    color: #8A96A3;
+    cursor: default;
+}
+
+/* ---------- Manage event details ---------- */
+
+.ox-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ox-about-wide {
+    max-width: 580px;
+}
+
+.ox-meta-list {
+    margin-top: 18px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ox-meta-list > div {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 13px;
+}
+
+.ox-meta-list dt {
+    width: 150px;
+    flex: none;
+    color: var(--sx-muted);
+}
+
+.ox-meta-list dd {
+    color: var(--sx-text);
+}
+
+.ox-status-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+/* ---------- Event reports ---------- */
+
+.ox-report-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+    align-items: stretch;
+}
+
+.ox-breakdown-list {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ox-breakdown-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+}
+
+.ox-breakdown-label {
+    width: 96px;
+    flex: none;
+    color: var(--sx-text);
+}
+
+.ox-breakdown-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: #EBEFF2;
+}
+
+.ox-breakdown-val {
+    width: 18px;
+    text-align: right;
+    font-weight: 600;
+    color: var(--sx-text);
+}
+
+.ox-breakdown-foot {
+    margin-top: 14px !important;
+}
+
+.ox-meta-list-compact {
+    gap: 9px;
+}
+
+.ox-empty-card {
+    padding: 44px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.ox-empty-icon {
+    color: #55616C;
+    margin-bottom: 4px;
+}
+
+.ox-empty-icon .sx-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.ox-empty-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sx-text);
+}
+
+.ox-empty-action {
+    margin-top: 8px;
+}
+
+/* ---------- Bottom operations quick navigation bar ---------- */
+
+.ox-subnav {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+    padding: 8px 10px;
+    background: var(--sx-card);
+    border: 1px solid var(--sx-border);
+    border-radius: 12px;
+}
+
+.ox-subnav-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #3C4852;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.ox-subnav-item .sx-icon {
+    width: 17px;
+    height: 17px;
+    color: #55616C;
+}
+
+.ox-subnav-item:hover {
+    background: #F0F3F5;
+}
+
+.ox-subnav-item.is-active {
+    background: var(--sx-mint);
+    color: var(--sx-teal);
+    font-weight: 600;
+}
+
+.ox-subnav-item.is-active .sx-icon {
+    color: var(--sx-teal);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1100px) {
+    .ox-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ox-main-grid, .ox-report-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 860px) {
+    .ox-event-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .ox-event-bar-right, .ox-event-select {
+        width: 100%;
+    }
+    .ox-stats-grid, .ox-form-grid-2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ox-table-card {
+        overflow-x: auto;
+    }
+    .ox-subnav {
+        width: 100%;
+    }
+}
+
+@media print {
+    .ox-subnav {
+        display: none !important;
+    }
+}

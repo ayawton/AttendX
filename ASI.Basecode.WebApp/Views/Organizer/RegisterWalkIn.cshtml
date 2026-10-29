@@ -1,0 +1,76 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerWalkInViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Register walk-in - AttendX";
+    ViewData["ActiveNav"] = "events";
+}
+
+<h1 class="sx-h1">Register walk-in</h1>
+<p class="sx-subtitle">Register an existing student on site, including after the deadline.</p>
+
+<div class="sx-card ox-event-bar">
+    <div>
+        <h2 class="sx-card-title">@Model.CurrentEvent.Title</h2>
+        <p class="sx-muted-sm ox-event-bar-meta">@Model.CurrentEvent.Schedule &middot; @Model.CurrentEvent.Venue</p>
+    </div>
+    <div class="ox-event-bar-right">
+        <span class="sx-badge">@Model.CurrentEvent.Status</span>
+        <select class="sx-select ox-event-select" aria-label="Select event">
+            @foreach (var ev in Model.Events)
+            {
+                <option value="@ev.Id" selected="@(ev.Id == Model.CurrentEvent.Id ? "selected" : null)">@ev.Title</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="sx-notice sx-notice-info ox-walkin-notice">
+    <partial name="_Icon" model='"info"' />
+    <span>Walk-in registration bypasses the deadline only. @Model.CurrentEvent.AvailableCapacity places remain; capacity is still enforced.</span>
+</div>
+
+<div class="ox-walkin-toolbar">
+    <input type="search" class="ox-search-input" placeholder="Search Student ID or name" aria-label="Search Student ID or name" />
+</div>
+
+<div class="sx-card ox-table-card">
+    <table class="ox-table">
+        <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>Student</th>
+                <th>Academic program</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var student in Model.Students)
+            {
+                <tr>
+                    <td class="sx-mono">@student.StudentNumber</td>
+                    <td>@student.FullName</td>
+                    <td>@student.Program</td>
+                    <td>
+                        <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Register student</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="ox-table-footer">
+        <span class="ox-table-count">1&ndash;10 of @Model.TotalRecords records</span>
+        <div class="ox-pagination">
+            <button type="button" class="ox-page-btn" disabled aria-label="Previous page">
+                <partial name="_Icon" model='"chevron-left"' />
+            </button>
+            <span class="ox-page-label">Page @Model.CurrentPage of @Model.TotalPages</span>
+            <button type="button" class="ox-page-btn" aria-label="Next page">
+                <partial name="_Icon" model='"chevron-right"' />
+            </button>
+        </div>
+    </div>
+</div>
+
+<partial name="_OrganizerSubnav" model='"walkin"' />
+

@@ -1,0 +1,15 @@
+@model string
+@{
+    var active = Model ?? "";
+}
+<nav class="ox-subnav" aria-label="Event operations quick navigation">
+    <a class="ox-subnav-item @(active == "scanner" ? "is-active" : "")" asp-controller="Organizer" asp-action="ScanPass">
+        <partial name="_Icon" model='"qr"' /><span>Scanner</span>
+    </a>
+    <a class="ox-subnav-item @(active == "attendance" ? "is-active" : "")" href="javascript:void(0)">
+        <partial name="_Icon" model='"attendance"' /><span>Attendance</span>
+    </a>
+    <a class="ox-subnav-item @(active == "walkin" ? "is-active" : "")" asp-controller="Organizer" asp-action="RegisterWalkIn">
+        <partial name="_Icon" model='"user-plus"' /><span>Register walk-in</span>
+    </a>
+</nav>

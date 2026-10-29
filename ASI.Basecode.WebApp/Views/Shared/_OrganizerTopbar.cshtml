@@ -1,0 +1,16 @@
+@using ASI.Basecode.Services.ServiceModels.Organizer
+@{
+    var organizer = OrganizerSampleData.Organizer;
+}
+<header class="sx-topbar">
+    <span class="sx-topbar-title">Organization workspace</span>
+    <div class="sx-topbar-right">
+        <a class="sx-user" asp-controller="Organizer" asp-action="Profile">
+            <span class="sx-avatar">@organizer.Initials</span>
+            <span class="sx-user-text">
+                <strong>@organizer.FullName</strong>
+                <small>@organizer.Role</small>
+            </span>
+        </a>
+    </div>
+</header>

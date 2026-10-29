@@ -1,0 +1,47 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizationProfileViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Organization profile - AttendX";
+    ViewData["ActiveNav"] = "organization";
+}
+
+<h1 class="sx-h1">Organization profile</h1>
+<p class="sx-subtitle">The public details students see when discovering your events.</p>
+
+<section class="sx-card sx-card-pad sx-profile-card">
+    <div class="ox-org-head">
+        <span class="sx-campus-icon"><partial name="_Icon" model='"campus"' /></span>
+        <strong class="ox-org-title">@Model.Name</strong>
+        <span class="sx-pill sx-pill-success">@Model.Status</span>
+    </div>
+
+    <form class="sx-form" onsubmit="return false;">
+        <label class="sx-field">
+            <span>Organization name *</span>
+            <input type="text" value="@Model.Name" />
+        </label>
+
+        <label class="sx-field">
+            <span>Mission and description *</span>
+            <textarea class="ox-textarea" rows="4">@Model.Description</textarea>
+        </label>
+
+        <label class="sx-field">
+            <span>Contact email *</span>
+            <input type="email" value="@Model.ContactEmail" />
+        </label>
+
+        <label class="sx-field">
+            <span>Social link</span>
+            <input type="url" value="@Model.SocialLink" />
+        </label>
+
+        <div class="sx-field">
+            <span>Organization logo</span>
+            <div class="sx-dropzone">PNG, JPEG, or WebP. Preview only; server upload limits are not yet configured.</div>
+        </div>
+
+        <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+    </form>
+</section>
+

@@ -1,0 +1,80 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerEventsListViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Event history - AttendX";
+    ViewData["ActiveNav"] = "history";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Event history</h1>
+        <p class="sx-subtitle">Review upcoming, ongoing, and archived organization events.</p>
+    </div>
+    <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="CreateEvent"><partial name="_Icon" model='"plus"' />Create event</a>
+</div>
+
+<div class="ox-events-toolbar">
+    <input type="search" class="ox-search-input ox-search-wide" placeholder="Search event title or venue" aria-label="Search event title or venue" />
+    <select class="sx-select" aria-label="Filter by status">
+        <option>All</option>
+        <option>Draft</option>
+        <option>Published</option>
+        <option>Ongoing</option>
+        <option>Completed</option>
+        <option>Cancelled</option>
+    </select>
+</div>
+
+<div class="sx-card ox-table-card">
+    <table class="ox-table">
+        <thead>
+            <tr>
+                <th>Event</th>
+                <th>Schedule</th>
+                <th>Registrations</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var ev in Model.Events)
+            {
+                <tr>
+                    <td>
+                        <div class="ox-cell-stack">
+                            <strong>@ev.Title</strong>
+                            <span>@ev.Venue</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="ox-cell-stack">
+                            <strong>@ev.DateText</strong>
+                            <span>@ev.StartTimeText</span>
+                        </div>
+                    </td>
+                    <td>@ev.TotalRegistrations / @ev.Capacity</td>
+                    <td>
+                        <span class="sx-badge @(ev.IsNeutralStatus ? "ox-badge-neutral" : "")">@ev.Status</span>
+                    </td>
+                    <td>
+                        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="ManageEvent" asp-route-id="@ev.Id">Manage event</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="ox-table-footer">
+        <span class="ox-table-count">1&ndash;@Model.TotalRecords of @Model.TotalRecords records</span>
+        <div class="ox-pagination">
+            <button type="button" class="ox-page-btn" disabled aria-label="Previous page">
+                <partial name="_Icon" model='"chevron-left"' />
+            </button>
+            <span class="ox-page-label">Page @Model.CurrentPage of @Model.TotalPages</span>
+            <button type="button" class="ox-page-btn" disabled aria-label="Next page">
+                <partial name="_Icon" model='"chevron-right"' />
+            </button>
+        </div>
+    </div>
+</div>
+
