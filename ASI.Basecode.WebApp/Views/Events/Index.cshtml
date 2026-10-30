@@ -3,40 +3,60 @@
     Layout = "_StudentLayout";
     ViewData["Title"] = "Browse events - AttendX";
     ViewData["ActiveNav"] = "browse";
+    var currentSearch = (string)ViewBag.SearchQuery ?? "";
+    var currentStatus = (string)ViewBag.StatusFilter ?? "All";
+    var currentCategory = (string)ViewBag.CategoryFilter ?? "All events";
+    var currentSort = (string)ViewBag.SortOrder ?? "soonest";
+    var categories = new[] { "All events", "Academic", "Cultural", "Sports", "Tech", "Leadership" };
+    var statuses = new[] { "All", "Published", "Registration Open", "Registration Closed", "Ongoing", "Completed", "Cancelled" };
 }
 
 <h1 class="sx-h1">Browse events</h1>
 <p class="sx-subtitle">Explore what&rsquo;s happening across your campus.</p>
 
-<div class="sx-filter-row">
-    <label class="sx-search">
-        <partial name="_Icon" model='"search"' />
-        <input type="search" placeholder="Search events, venues, or organizations" aria-label="Search events, venues, or organizations" />
-    </label>
-    <select class="sx-select" aria-label="Status filter">
-        <option>All</option>
-        <option>Published</option>
-        <option>Ongoing</option>
-    </select>
-    <select class="sx-select" aria-label="Sort events">
-        <option>Date: soonest first</option>
-        <option>Date: latest first</option>
-    </select>
-</div>
+<form method="get" asp-controller="Events" asp-action="Index" id="browseEventsForm">
+    <input type="hidden" name="category" id="categoryInput" value="@currentCategory" />
+    <div class="sx-filter-row">
+        <label class="sx-search">
+            <partial name="_Icon" model='"search"' />
+            <input type="search" name="search" value="@currentSearch" placeholder="Search events, venues, or organizations" aria-label="Search events, venues, or organizations" />
+        </label>
+        <select name="status" class="sx-select" aria-label="Status filter" onchange="this.form.submit()">
+            @foreach (var st in statuses)
+            {
+                <option value="@st" selected="@(string.Equals(currentStatus, st, System.StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@st</option>
+            }
+        </select>
+        <select name="sort" class="sx-select" aria-label="Sort events" onchange="this.form.submit()">
+            <option value="soonest" selected="@(currentSort == "soonest" ? "selected" : null)">Date: soonest first</option>
+            <option value="latest" selected="@(currentSort == "latest" ? "selected" : null)">Date: latest first</option>
+        </select>
+    </div>
 
-<div class="sx-chips" role="group" aria-label="Event categories">
-    <button type="button" class="sx-chip is-active">All events</button>
-    <button type="button" class="sx-chip">Academic</button>
-    <button type="button" class="sx-chip">Cultural</button>
-    <button type="button" class="sx-chip">Sports</button>
-    <button type="button" class="sx-chip">Tech</button>
-</div>
+    <div class="sx-chips" role="group" aria-label="Event categories">
+        @foreach (var cat in categories)
+        {
+            var isActive = string.Equals(currentCategory, cat, System.StringComparison.OrdinalIgnoreCase);
+            <button type="button" class="sx-chip @(isActive ? "is-active" : "")" onclick="document.getElementById('categoryInput').value='@cat'; document.getElementById('browseEventsForm').submit();">@cat</button>
+        }
+    </div>
+</form>
 
 <p class="sx-muted-sm sx-count">@Model.Count events</p>
 
-<div class="sx-event-grid">
-    @foreach (var item in Model)
-    {
-        <partial name="_EventCard" model="item" />
-    }
-</div>
+@if (Model.Count == 0)
+{
+    <div class="sx-card sx-card-pad" style="text-align: center; padding: 36px;">
+        <h2 class="sx-card-title">No events found</h2>
+        <p class="sx-muted">No published events match your current filters.</p>
+    </div>
+}
+else
+{
+    <div class="sx-event-grid">
+        @foreach (var item in Model)
+        {
+            <partial name="_EventCard" model="item" />
+        }
+    </div>
+}

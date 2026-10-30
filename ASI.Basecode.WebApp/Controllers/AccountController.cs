@@ -45,9 +45,6 @@ namespace ASI.Basecode.WebApp.Controllers
             this._userService = userService;
         }
 
-        /// <summary>
-        /// Login Method (Student ID Number or Organization ID only).
-        /// </summary>
         [HttpGet]
         [AllowAnonymous]
         public ActionResult Login()
@@ -65,10 +62,6 @@ namespace ASI.Basecode.WebApp.Controllers
             return this.View(model);
         }
 
-        /// <summary>
-        /// Authenticates user by Student ID or Organization ID, identifies whether the ID belongs
-        /// to a Student, Staff, or Organizer account, and redirects to the proper workspace.
-        /// </summary>
         [HttpPost]
         [AllowAnonymous]
         public async Task<IActionResult> Login(LoginViewModel model, string returnUrl)
@@ -139,13 +132,19 @@ namespace ASI.Basecode.WebApp.Controllers
         [AllowAnonymous]
         public IActionResult Register()
         {
-            return View();
+            var model = new UserViewModel
+            {
+                RegisteredCourseOrganizations = _userService.GetRegisteredCourseOrganizations()
+            };
+            return View(model);
         }
 
         [HttpPost]
         [AllowAnonymous]
         public IActionResult Register(UserViewModel model)
         {
+            model.RegisteredCourseOrganizations = _userService.GetRegisteredCourseOrganizations();
+
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -221,9 +220,6 @@ namespace ASI.Basecode.WebApp.Controllers
             return View(model);
         }
 
-        /// <summary>
-        /// Identifies whether an entered ID is a Student, Staff, or Organizer account for the Login UI.
-        /// </summary>
         [HttpGet]
         [AllowAnonymous]
         public IActionResult CheckAccountType(string id)
@@ -232,9 +228,6 @@ namespace ASI.Basecode.WebApp.Controllers
             return Json(new { accountType = accountType ?? "", label = label ?? "" });
         }
 
-        /// <summary>
-        /// Sign Out current account and return login view.
-        /// </summary>
         [AllowAnonymous]
         public async Task<IActionResult> SignOutUser()
         {

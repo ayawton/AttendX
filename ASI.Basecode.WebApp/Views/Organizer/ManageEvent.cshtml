@@ -2,20 +2,67 @@
 @{
     Layout = "_OrganizerLayout";
     ViewData["Title"] = Model.Event.Title + " - AttendX";
-    ViewData["ActiveNav"] = "events";
+    ViewData["ActiveNav"] = "history";
     var badgeClass = Model.Event.IsNeutralStatus ? "sx-badge ox-badge-neutral" : "sx-badge";
 }
 
 <div class="sx-page-head">
     <div>
         <h1 class="sx-h1">@Model.Event.Title</h1>
-        <p class="sx-subtitle">Event details and operations for your organization.</p>
+        <p class="sx-subtitle">Event details, capacity tracking, and status operations for your organization.</p>
     </div>
     <div class="ox-head-actions">
-        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="CreateEvent"><partial name="_Icon" model='"edit"' />Edit event</a>
-        <button type="button" class="sx-link-danger">Cancel event</button>
+        @if (Model.Event.CanEdit)
+        {
+            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="EditEvent" asp-route-id="@Model.Event.Id"><partial name="_Icon" model='"edit"' />Edit event</a>
+        }
+        @if (Model.Event.CanCancel)
+        {
+            <button type="button" class="sx-link-danger" id="toggleCancelModalBtn">Cancel event</button>
+        }
     </div>
 </div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sx-notice sx-notice-mint" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' /><span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice" style="margin-bottom: 16px; border-color: #fca5a5; background: #fef2f2; color: #b91c1c;">
+        <partial name="_Icon" model='"info"' /><span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
+<!-- Cancel Event Form Panel (Hidden until "Cancel event" is clicked) -->
+@if (Model.Event.CanCancel)
+{
+    <div id="cancelEventPanel" class="sx-card sx-card-pad" style="display: none; margin-bottom: 18px; border: 1.5px solid #fca5a5; background: #fff5f5;">
+        <h2 class="sx-card-title" style="color: #991b1b;">Cancel this event</h2>
+        <p class="sx-muted-sm" style="margin-bottom: 12px;">Cancelling an event closes registrations and records the reason for cancellation.</p>
+        <form method="post" asp-controller="Organizer" asp-action="CancelEvent" class="sx-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Event.Id" />
+            <label class="sx-field">
+                <span>Reason for cancellation *</span>
+                <textarea name="cancellationReason" class="ox-textarea" rows="2" required placeholder="State the reason for cancelling this event (e.g. Venue maintenance or weather advisory)"></textarea>
+            </label>
+            <div class="ox-form-actions">
+                <button type="submit" class="sx-btn sx-btn-sm" style="background: #dc2626; color: #fff; border: none;">Confirm cancellation</button>
+                <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" id="closeCancelPanelBtn">Keep event</button>
+            </div>
+        </form>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Event.PosterUrl))
+{
+    <div class="sx-card" style="margin-bottom: 18px; overflow: hidden; border-radius: 14px;">
+        <img src="@Model.Event.PosterUrl" alt="@Model.Event.Title poster" style="width: 100%; max-height: 260px; object-fit: cover; display: block;" />
+    </div>
+}
 
 <div class="sx-card ox-event-bar">
     <div>
@@ -34,7 +81,7 @@
             <partial name="_Icon" model='"ticket"' />
         </div>
         <p class="ox-stat-value">@Model.Event.TotalRegistrations</p>
-        <p class="ox-stat-sub">Confirmed registrations</p>
+        <p class="ox-stat-sub">Confirmed registrations@(Model.Event.WaitlistedCount > 0 ? $" · {Model.Event.WaitlistedCount} waitlisted" : "")</p>
     </div>
     <div class="sx-card ox-stat-card">
         <div class="ox-stat-top">
@@ -58,7 +105,7 @@
             <partial name="_Icon" model='"clock-filled"' />
         </div>
         <p class="ox-stat-value">@Model.Event.NotCheckedIn</p>
-        <p class="ox-stat-sub">Attendance is still open</p>
+        <p class="ox-stat-sub">@(Model.Event.Status == "Completed" ? "Marked absent" : "Attendance is still open")</p>
     </div>
 </div>
 
@@ -68,39 +115,55 @@
         <p class="sx-about ox-about-wide">@Model.Event.Description</p>
 
         <dl class="ox-meta-list">
+            <div><dt>Category</dt><dd>@Model.Event.Category</dd></div>
+            <div><dt>Venue</dt><dd>@Model.Event.Venue</dd></div>
+            <div><dt>Schedule</dt><dd>@Model.Event.Schedule</dd></div>
             <div><dt>Registration deadline</dt><dd>@Model.Event.RegistrationDeadline</dd></div>
+            <div><dt>Capacity</dt><dd>@Model.Event.TotalRegistrations / @Model.Event.Capacity confirmed</dd></div>
             <div><dt>Waitlist</dt><dd>@Model.Event.WaitlistState</dd></div>
             <div><dt>Lifecycle status</dt><dd><span class="@badgeClass">@Model.Event.Status</span></dd></div>
+            @if (!string.IsNullOrWhiteSpace(Model.Event.CancellationReason))
+            {
+                <div><dt>Cancellation reason</dt><dd style="color: #b91c1c; font-weight: 600;">@Model.Event.CancellationReason</dd></div>
+            }
         </dl>
 
         <hr class="sx-divider" />
 
-        <div class="ox-status-form">
+        <form method="post" asp-controller="Organizer" asp-action="UpdateEventStatus" class="ox-status-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Event.Id" />
             <label class="ox-field-sm">
                 <span>Update event status</span>
-                <select class="sx-select ox-select-full" aria-label="Update event status">
+                <select name="status" id="eventStatusSelect" class="sx-select ox-select-full" aria-label="Update event status">
                     @foreach (var status in Model.LifecycleStatuses)
                     {
-                        <option selected="@(status == Model.Event.Status ? "selected" : null)">@status</option>
+                        <option value="@status" selected="@(status == Model.Event.Status ? "selected" : null)">@status</option>
                     }
                 </select>
             </label>
-            <p class="sx-muted-sm">Completing an event marks unverified confirmed participants absent. Cancelling requires a reason.</p>
-            <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Update status</button>
-        </div>
+            <div id="statusCancelReasonWrap" style="display: none; margin-top: 10px;">
+                <label class="ox-field-sm">
+                    <span>Cancellation reason *</span>
+                    <input type="text" name="cancellationReason" id="statusCancelReasonInput" class="reg-input" placeholder="Enter reason for cancellation" />
+                </label>
+            </div>
+            <p class="sx-muted-sm">Supported statuses: Draft, Published, Registration Open, Registration Closed, Ongoing, Completed, and Cancelled.</p>
+            <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Update status</button>
+        </form>
     </section>
 
     <aside class="sx-card sx-card-pad ox-ops-card">
         <h2 class="sx-card-title">Manage participants</h2>
         <div class="ox-ops-actions ox-ops-actions-tight">
-            <a class="sx-btn sx-btn-outline sx-btn-block" href="javascript:void(0)">
-                <partial name="_Icon" model='"users"' />View participants
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="ScanPass" asp-route-id="@Model.Event.Id">
+                <partial name="_Icon" model='"qr"' />Scan student pass
             </a>
-            <a class="sx-btn sx-btn-outline sx-btn-block" href="javascript:void(0)">
-                <partial name="_Icon" model='"attendance"' />Attendance table
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.Event.Id">
+                <partial name="_Icon" model='"user-plus"' />Register walk-in
             </a>
             <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@Model.Event.Id">
-                <partial name="_Icon" model='"qr"' />Display event QR
+                <partial name="_Icon" model='"qr-frame"' />Display event QR
             </a>
             <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Reports" asp-route-id="@Model.Event.Id">
                 <partial name="_Icon" model='"document"' />Event reports
@@ -110,3 +173,34 @@
 </div>
 
 <partial name="_OrganizerSubnav" model='""' />
+
+<script>
+    (function () {
+        var toggleBtn = document.getElementById('toggleCancelModalBtn');
+        var closeBtn = document.getElementById('closeCancelPanelBtn');
+        var panel = document.getElementById('cancelEventPanel');
+        if (toggleBtn && panel) {
+            toggleBtn.addEventListener('click', function () {
+                panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+            });
+        }
+        if (closeBtn && panel) {
+            closeBtn.addEventListener('click', function () {
+                panel.style.display = 'none';
+            });
+        }
+
+        var statusSelect = document.getElementById('eventStatusSelect');
+        var reasonWrap = document.getElementById('statusCancelReasonWrap');
+        var reasonInput = document.getElementById('statusCancelReasonInput');
+        if (statusSelect && reasonWrap && reasonInput) {
+            function syncReasonVisibility() {
+                var isCancel = statusSelect.value === 'Cancelled';
+                reasonWrap.style.display = isCancel ? 'block' : 'none';
+                reasonInput.required = isCancel;
+            }
+            statusSelect.addEventListener('change', syncReasonVisibility);
+            syncReasonVisibility();
+        }
+    })();
+</script>

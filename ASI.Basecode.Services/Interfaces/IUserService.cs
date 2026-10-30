@@ -14,6 +14,7 @@ namespace ASI.Basecode.Services.Interfaces
         string AddOrganizationAccount(OrganizationRegisterViewModel model);
         string GenerateOrganizationId(string course = null);
         List<string> GetTakenCourses();
+        List<RegisteredCourseOrgItem> GetRegisteredCourseOrganizations();
         bool CourseHasOrganization(string course);
         void AssignStudentAsStaff(string studentNumber, string role, string accountStatus);
     }

@@ -1,44 +1,70 @@
 @model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerCreateEventViewModel
 @{
     Layout = "_OrganizerLayout";
-    ViewData["Title"] = "Create event - AttendX";
-    ViewData["ActiveNav"] = "events";
+    var isEdit = Model != null && Model.IsEdit;
+    ViewData["Title"] = (isEdit ? "Edit event" : "Create event") + " - AttendX";
+    ViewData["ActiveNav"] = "history";
+    var formAction = isEdit ? "/Organizer/EditEvent" : "/Organizer/CreateEvent";
 }
 
 <div class="sx-page-head">
     <div>
-        <h1 class="sx-h1">Create event</h1>
-        <p class="sx-subtitle">Fields marked * are required. All dates are in Philippine time.</p>
+        <h1 class="sx-h1">@(isEdit ? "Edit event" : "Create event")</h1>
+        <p class="sx-subtitle">Fields marked * are required. All dates are in Philippine time (PHT).</p>
     </div>
-    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Events"><partial name="_Icon" model='"arrow-left"' />Back to events</a>
+    @if (isEdit)
+    {
+        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="ManageEvent" asp-route-id="@Model.Id"><partial name="_Icon" model='"arrow-left"' />Back to event</a>
+    }
+    else
+    {
+        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="History"><partial name="_Icon" model='"arrow-left"' />Back to event history</a>
+    }
 </div>
 
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice" style="margin-bottom: 16px; border-color: #fca5a5; background: #fef2f2; color: #b91c1c;">
+        <partial name="_Icon" model='"info"' /><span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
 <section class="sx-card sx-card-pad ox-form-card">
-    <form class="sx-form" onsubmit="return false;">
+    <form method="post" action="@formAction" enctype="multipart/form-data" class="sx-form">
+        @Html.AntiForgeryToken()
+        @if (isEdit)
+        {
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="ExistingPosterUrl" />
+            <input type="hidden" asp-for="Status" />
+        }
+
         <label class="sx-field">
             <span>Event title *</span>
-            <input type="text" />
+            <input type="text" asp-for="Title" required placeholder="e.g. Campus Innovation Summit 2026" />
+            <span asp-validation-for="Title" class="sx-muted-sm" style="color: #dc2626;"></span>
         </label>
 
         <label class="sx-field">
             <span>Description *</span>
-            <textarea class="ox-textarea" rows="4"></textarea>
+            <textarea class="ox-textarea" asp-for="Description" rows="4" required placeholder="Describe the event purpose, speakers, and what participants should bring."></textarea>
+            <span asp-validation-for="Description" class="sx-muted-sm" style="color: #dc2626;"></span>
         </label>
 
         <div class="ox-form-grid-2">
             <label class="sx-field">
-                <span>Category</span>
-                <select class="sx-select ox-select-full">
+                <span>Category *</span>
+                <select class="sx-select ox-select-full" asp-for="Category">
                     @foreach (var category in Model.Categories)
                     {
-                        <option>@category</option>
+                        <option value="@category">@category</option>
                     }
                 </select>
             </label>
             <div class="sx-field">
                 <label class="sx-field">
                     <span>Venue *</span>
-                    <input type="text" />
+                    <input type="text" asp-for="Venue" required placeholder="e.g. University Auditorium" />
                 </label>
                 <span class="sx-muted-sm">Overlapping venue bookings are checked before publishing.</span>
             </div>
@@ -47,11 +73,17 @@
         <div class="ox-form-grid-2">
             <label class="sx-field">
                 <span>Start date and time *</span>
-                <input type="text" />
+                <input type="datetime-local"
+                       name="StartTime"
+                       value="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")"
+                       required />
             </label>
             <label class="sx-field">
                 <span>End date and time *</span>
-                <input type="text" />
+                <input type="datetime-local"
+                       name="EndTime"
+                       value="@Model.EndTime.ToString("yyyy-MM-ddTHH:mm")"
+                       required />
             </label>
         </div>
 
@@ -59,37 +91,82 @@
             <div class="sx-field">
                 <label class="sx-field">
                     <span>Registration deadline *</span>
-                    <input type="text" />
+                    <input type="datetime-local"
+                           name="RegistrationDeadline"
+                           value="@Model.RegistrationDeadline.ToString("yyyy-MM-ddTHH:mm")"
+                           required />
                 </label>
                 <span class="sx-muted-sm">On or before the event starts.</span>
             </div>
             <div class="sx-field">
                 <label class="sx-field">
                     <span>Capacity *</span>
-                    <input type="text" />
+                    <input type="number" asp-for="Capacity" min="1" max="100000" required />
                 </label>
-                <span class="sx-muted-sm">Maximum confirmed participants.</span>
+                <span class="sx-muted-sm">Maximum confirmed participants. Registrations cannot exceed this capacity.</span>
             </div>
         </div>
 
         <label class="ox-waitlist-check">
-            <input type="checkbox" class="ox-checkbox" />
+            <input type="checkbox" class="ox-checkbox" asp-for="AllowWaitlist" />
             <span class="ox-waitlist-text">
                 <strong>Allow students to join a waitlist when the event is full.</strong>
-                <small>Waitlisted students do not receive a confirmed pass.</small>
+                <small>Waitlisted students do not receive a confirmed pass unless a slot opens.</small>
             </span>
         </label>
 
         <div class="sx-field">
-            <span>Event poster</span>
-            <div class="sx-dropzone">PNG, JPEG, or WebP. Preview only; server upload limits are not yet configured.</div>
+            <span>Event poster / banner</span>
+            @if (!string.IsNullOrWhiteSpace(Model.ExistingPosterUrl))
+            {
+                <div style="margin-bottom: 10px;">
+                    <img src="@Model.ExistingPosterUrl" alt="Current event poster" style="max-height: 180px; border-radius: 10px; border: 1px solid #e2e8f0; object-fit: cover;" />
+                </div>
+            }
+            <label class="sx-dropzone" style="cursor: pointer; display: flex; flex-direction: column; gap: 6px; align-items: flex-start;">
+                <input type="file" name="posterFile" id="posterFileInput" accept=".png,.jpg,.jpeg,.webp" style="font-size: 13px;" />
+                <span id="posterFileHint">Upload PNG, JPEG, or WebP banner image to display on the event page.</span>
+                <img id="posterLivePreview" alt="Poster preview" style="display: none; max-height: 180px; border-radius: 10px; margin-top: 6px; object-fit: cover;" />
+            </label>
         </div>
 
         <div class="ox-form-actions">
-            <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Publish event</button>
-            <button type="button" class="sx-btn sx-btn-outline sx-btn-sm">Save draft</button>
-            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Events">Cancel</a>
+            @if (isEdit)
+            {
+                <button type="submit" name="SubmitAction" value="Update" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+                @if (Model.Status == "Draft")
+                {
+                    <button type="submit" name="SubmitAction" value="Publish" class="sx-btn sx-btn-outline sx-btn-sm">Publish event</button>
+                }
+                <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="ManageEvent" asp-route-id="@Model.Id">Cancel</a>
+            }
+            else
+            {
+                <button type="submit" name="SubmitAction" value="Publish" class="sx-btn sx-btn-primary sx-btn-sm">Publish event</button>
+                <button type="submit" name="SubmitAction" value="Draft" class="sx-btn sx-btn-outline sx-btn-sm">Save draft</button>
+                <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="History">Cancel</a>
+            }
         </div>
     </form>
 </section>
 
+<script>
+    (function () {
+        var fileInput = document.getElementById('posterFileInput');
+        var preview = document.getElementById('posterLivePreview');
+        if (fileInput && preview) {
+            fileInput.addEventListener('change', function () {
+                if (fileInput.files && fileInput.files[0]) {
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        preview.src = e.target.result;
+                        preview.style.display = 'block';
+                    };
+                    reader.readAsDataURL(fileInput.files[0]);
+                } else {
+                    preview.style.display = 'none';
+                }
+            });
+        }
+    })();
+</script>
