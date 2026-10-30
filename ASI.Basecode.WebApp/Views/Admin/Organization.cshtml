@@ -1,0 +1,512 @@
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Organization - AttendX";
+    ViewData["ActiveNav"] = "organization";
+}
+
+<!-- Page Header -->
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Organization</h1>
+        <p class="sx-subtitle">Review organization registrations, track active chapters, and manage institutional recognition.</p>
+    </div>
+
+
+
+</div>
+
+<!-- Toolbar -->
+<div class="org-toolbar">
+    <div class="org-toolbar-left">
+        <!-- Search -->
+        <div class="org-search-box">
+            <span class="org-search-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </span>
+            <input type="text" class="org-search-input" placeholder="Search" />
+        </div>
+
+        <!-- Filter: Status -->
+        <label class="org-filter-pill">
+            <span class="org-filter-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+            </span>
+            <select class="org-filter-select">
+                <option value="">Status</option>
+                <option value="Pending">Pending</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+            </select>
+            <span class="org-filter-chevron">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </span>
+        </label>
+
+        <!-- Filter: Department -->
+        <label class="org-filter-pill">
+            <span class="org-filter-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                    <path d="M2 17l10 5 10-5"></path>
+                    <path d="M2 12l10 5 10-5"></path>
+                </svg>
+            </span>
+            <select class="org-filter-select">
+                <option value="">Department</option>
+                <option value="BSCS">BS Computer Science</option>
+                <option value="BSIT">BS Information Technology</option>
+                <option value="BSCPE">BS Computer Engineering</option>
+            </select>
+            <span class="org-filter-chevron">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </span>
+        </label>
+    </div>
+
+    <!-- View Switcher -->
+    <div class="org-view-toggle">
+        <button type="button" id="btnViewTable" class="org-view-btn" title="List table view">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+        </button>
+        <button type="button" id="btnViewGrid" class="org-view-btn is-active" title="Floating card view">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- 1. FLOATING CARDS GRID VIEW (DEFAULT ACTIVE)              -->
+<!-- ========================================================= -->
+<div id="orgGridView" style="display: block;">
+    <!-- Pending Section -->
+    <div class="org-section-header">
+        <div class="org-section-title">
+            <span>Pending</span>
+            <span class="org-badge-count badge-pending">2</span>
+        </div>
+    </div>
+
+    <div class="org-grid">
+        <!-- Card 1 -->
+        <div class="org-card" style="border-top: 3px solid #F59E0B;">
+            <div>
+                <div class="org-card-top">
+                    <span class="org-pill pill-pending">Pending</span>
+                    <button type="button" class="org-card-menu-btn" title="Options">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                    </button>
+                </div>
+                <div class="org-identity">
+                    <div class="org-avatar avatar-pending">JP</div>
+                    <div class="org-name">Junior Philippine Computer Society</div>
+                    <div class="org-category">Academic Student Chapter</div>
+                </div>
+                <div class="org-inner-box">
+                    <div class="org-code-row"><span class="sx-mono"># ORG-BSIT-1008</span></div>
+                    <div><span class="org-tag-pill">BS Information Technology</span></div>
+                    <div class="org-contact-pill">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                        <span>jpcs.officers@attendx.edu</span>
+                        <button type="button" class="org-copy-btn" onclick="navigator.clipboard.writeText('jpcs.officers@attendx.edu')" title="Copy email">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </div>
+                    <div class="sx-muted-sm">Applicant: <strong>Denise Nicole Yap</strong></div>
+                </div>
+            </div>
+            <div>
+                <div class="org-approval-actions">
+                    <button type="button" class="btn-approve">Approve</button>
+                    <button type="button" class="btn-reject">Decline</button>
+                </div>
+                <div class="org-card-footer" style="margin-top: 10px;">
+                    <span>Applied 2 hours ago</span>
+                    <a href="javascript:void(0)" class="org-action-link">Review dossier &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="org-card" style="border-top: 3px solid #F59E0B;">
+            <div>
+                <div class="org-card-top">
+                    <span class="org-pill pill-pending">Pending</span>
+                    <button type="button" class="org-card-menu-btn" title="Options">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                    </button>
+                </div>
+                <div class="org-identity">
+                    <div class="org-avatar avatar-pending">AD</div>
+                    <div class="org-name">Alliance of Developers & Creatives</div>
+                    <div class="org-category">Interdisciplinary Guild</div>
+                </div>
+                <div class="org-inner-box">
+                    <div class="org-code-row"><span class="sx-mono"># ORG-GEN-1011</span></div>
+                    <div><span class="org-tag-pill">Cross-Department</span></div>
+                    <div class="org-contact-pill">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                        <span>alliance.dev@attendx.edu</span>
+                        <button type="button" class="org-copy-btn" onclick="navigator.clipboard.writeText('alliance.dev@attendx.edu')" title="Copy email">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </div>
+                    <div class="sx-muted-sm">Applicant: <strong>Carlos Gomez</strong></div>
+                </div>
+            </div>
+            <div>
+                <div class="org-approval-actions">
+                    <button type="button" class="btn-approve">Approve</button>
+                    <button type="button" class="btn-reject">Decline</button>
+                </div>
+                <div class="org-card-footer" style="margin-top: 10px;">
+                    <span>Applied yesterday</span>
+                    <a href="javascript:void(0)" class="org-action-link">Review dossier &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Section -->
+    <div class="org-section-header">
+        <div class="org-section-title">
+            <span>Active</span>
+            <span class="org-badge-count badge-active">3</span>
+        </div>
+    </div>
+
+    <div class="org-grid">
+        <!-- Card 3 -->
+        <div class="org-card" style="border-top: 3px solid #10B981;">
+            <div>
+                <div class="org-card-top">
+                    <span class="org-pill pill-active">Active</span>
+                    <button type="button" class="org-card-menu-btn" title="Options">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                    </button>
+                </div>
+                <div class="org-identity">
+                    <div class="org-avatar">PS</div>
+                    <div class="org-name">Phil. Society of Info. Tech. Students</div>
+                    <div class="org-category">Academic Department Organization</div>
+                </div>
+                <div class="org-inner-box">
+                    <div class="org-code-row"><span class="sx-mono"># ORG-BSCS-1004</span></div>
+                    <div><span class="org-tag-pill">BS Computer Science</span></div>
+                    <div class="org-contact-pill">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                        <span>alentejas123@gmail.com</span>
+                        <button type="button" class="org-copy-btn" onclick="navigator.clipboard.writeText('alentejas123@gmail.com')" title="Copy email">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </div>
+                    <div class="sx-muted-sm">Admin: <strong>Anton Lentejas</strong></div>
+                </div>
+            </div>
+            <div class="org-card-footer">
+                <span>Registered Oct 2026</span>
+                <a href="javascript:void(0)" class="org-action-link">View details &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="org-card" style="border-top: 3px solid #10B981;">
+            <div>
+                <div class="org-card-top">
+                    <span class="org-pill pill-active">Active</span>
+                    <button type="button" class="org-card-menu-btn" title="Options">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                    </button>
+                </div>
+                <div class="org-identity">
+                    <div class="org-avatar">TT</div>
+                    <div class="org-name">TrishTonOrg</div>
+                    <div class="org-category">Recognized Student Club</div>
+                </div>
+                <div class="org-inner-box">
+                    <div class="org-code-row"><span class="sx-mono"># ORG-GEN-1001</span></div>
+                    <div><span class="org-tag-pill">General University Club</span></div>
+                    <div class="org-contact-pill">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                        <span>contact@trishton.org</span>
+                        <button type="button" class="org-copy-btn" onclick="navigator.clipboard.writeText('contact@trishton.org')" title="Copy email">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </div>
+                    <div class="sx-muted-sm">Admin: <strong>Anton Cruz</strong></div>
+                </div>
+            </div>
+            <div class="org-card-footer">
+                <span>Registered Oct 2026</span>
+                <a href="javascript:void(0)" class="org-action-link">View details &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Card 5 -->
+        <div class="org-card" style="border-top: 3px solid #10B981;">
+            <div>
+                <div class="org-card-top">
+                    <span class="org-pill pill-active">Active</span>
+                    <button type="button" class="org-card-menu-btn" title="Options">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                    </button>
+                </div>
+                <div class="org-identity">
+                    <div class="org-avatar">ZH</div>
+                    <div class="org-name">ZHsh Computing Guild</div>
+                    <div class="org-category">Technical Special Interest Group</div>
+                </div>
+                <div class="org-inner-box">
+                    <div class="org-code-row"><span class="sx-mono"># ORG-CPE-1003</span></div>
+                    <div><span class="org-tag-pill">BS Computer Engineering</span></div>
+                    <div class="org-contact-pill">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                        <span>contact@zhsh.edu</span>
+                        <button type="button" class="org-copy-btn" onclick="navigator.clipboard.writeText('contact@zhsh.edu')" title="Copy email">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </div>
+                    <div class="sx-muted-sm">Admin: <strong>Dennis Cabahug</strong></div>
+                </div>
+            </div>
+            <div class="org-card-footer">
+                <span>Registered Oct 2026</span>
+                <a href="javascript:void(0)" class="org-action-link">View details &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inactive Section -->
+    <div class="org-section-header">
+        <div class="org-section-title">
+            <span>Inactive</span>
+            <span class="org-badge-count badge-inactive">1</span>
+        </div>
+    </div>
+
+    <div class="org-grid">
+        <!-- Card 6 -->
+        <div class="org-card" style="opacity: 0.85; border-top: 3px solid #94A3B8;">
+            <div>
+                <div class="org-card-top">
+                    <span class="org-pill pill-inactive">Inactive</span>
+                    <button type="button" class="org-card-menu-btn" title="Options">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                    </button>
+                </div>
+                <div class="org-identity">
+                    <div class="org-avatar avatar-inactive">TL</div>
+                    <div class="org-name">TrishaLoveAnton</div>
+                    <div class="org-category">Deactivated Chapter</div>
+                </div>
+                <div class="org-inner-box">
+                    <div class="org-code-row"><span class="sx-mono"># ORG-GEN-1002</span></div>
+                    <div><span class="org-tag-pill">Unassigned</span></div>
+                    <div class="org-contact-pill" style="border-color: #E2E8F0; color: #64748B;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                        <span>archived@attendx.edu</span>
+                    </div>
+                    <div class="sx-muted-sm">Status: <strong>Suspended by Admin</strong></div>
+                </div>
+            </div>
+            <div class="org-card-footer">
+                <span>Deactivated Oct 2026</span>
+                <a href="javascript:void(0)" class="org-action-link" style="color: #64748B;">Reactivate &rarr;</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- 2. TABLE LIST VIEW                                        -->
+<!-- ========================================================= -->
+<div id="orgTableView" style="display: none;">
+    <div class="org-table-card">
+        <table class="org-table">
+            <thead>
+                <tr>
+                    <th style="width: 140px;"># ID</th>
+                    <th>Organization Name</th>
+                    <th>Department / Program</th>
+                    <th>Status</th>
+                    <th>Admin Contact</th>
+                    <th>Registered</th>
+                    <th style="width: 40px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Pending Group Header -->
+                <tr class="org-table-group-header">
+                    <td colspan="7">Pending (2)</td>
+                </tr>
+                <tr>
+                    <td><span class="sx-mono">#ORG-BSIT-1008</span></td>
+                    <td>
+                        <div class="org-cell-name">
+                            <div class="org-table-avatar" style="background:#FEF3C7; color:#B45309; border: 1px dashed #F59E0B;">JP</div>
+                            <div>
+                                <strong>Junior Philippine Computer Society</strong>
+                                <div class="sx-muted-sm">Applicant: Denise Nicole Yap</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span>BS Information Technology</span></td>
+                    <td><span class="org-pill pill-pending">Pending</span></td>
+                    <td>
+                        <div class="org-contact-table-pill">
+                            <span>jpcs.officers@attendx.edu</span>
+                            <button type="button" class="org-copy-btn" onclick="navigator.clipboard.writeText('jpcs.officers@attendx.edu')">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="sx-muted-sm">Oct 30, 2026</td>
+                    <td>
+                        <button type="button" class="org-card-menu-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                        </button>
+                    </td>
+                </tr>
+                <tr>
+                    <td><span class="sx-mono">#ORG-GEN-1011</span></td>
+                    <td>
+                        <div class="org-cell-name">
+                            <div class="org-table-avatar" style="background:#FEF3C7; color:#B45309; border: 1px dashed #F59E0B;">AD</div>
+                            <div>
+                                <strong>Alliance of Developers & Creatives</strong>
+                                <div class="sx-muted-sm">Applicant: Carlos Gomez</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span>Cross-Department</span></td>
+                    <td><span class="org-pill pill-pending">Pending</span></td>
+                    <td>
+                        <div class="org-contact-table-pill">
+                            <span>alliance.dev@attendx.edu</span>
+                            <button type="button" class="org-copy-btn" onclick="navigator.clipboard.writeText('alliance.dev@attendx.edu')">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="sx-muted-sm">Oct 29, 2026</td>
+                    <td>
+                        <button type="button" class="org-card-menu-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- Active Group Header -->
+                <tr class="org-table-group-header">
+                    <td colspan="7">Active (3)</td>
+                </tr>
+                <tr>
+                    <td><span class="sx-mono">#ORG-BSCS-1004</span></td>
+                    <td>
+                        <div class="org-cell-name">
+                            <div class="org-table-avatar">PS</div>
+                            <div>
+                                <strong>Phil. Society of Info. Tech. Students</strong>
+                                <div class="sx-muted-sm">Admin: Anton Lentejas</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span>BS Computer Science</span></td>
+                    <td><span class="org-pill pill-active">Active</span></td>
+                    <td>
+                        <div class="org-contact-table-pill">
+                            <span>alentejas123@gmail.com</span>
+                            <button type="button" class="org-copy-btn" onclick="navigator.clipboard.writeText('alentejas123@gmail.com')">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="sx-muted-sm">Oct 26, 2026</td>
+                    <td>
+                        <button type="button" class="org-card-menu-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                        </button>
+                    </td>
+                </tr>
+                <tr>
+                    <td><span class="sx-mono">#ORG-GEN-1001</span></td>
+                    <td>
+                        <div class="org-cell-name">
+                            <div class="org-table-avatar">TT</div>
+                            <div>
+                                <strong>TrishTonOrg</strong>
+                                <div class="sx-muted-sm">Admin: Anton Cruz</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span>General University Club</span></td>
+                    <td><span class="org-pill pill-active">Active</span></td>
+                    <td>
+                        <div class="org-contact-table-pill">
+                            <span>contact@trishton.org</span>
+                            <button type="button" class="org-copy-btn" onclick="navigator.clipboard.writeText('contact@trishton.org')">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="sx-muted-sm">Oct 24, 2026</td>
+                    <td>
+                        <button type="button" class="org-card-menu-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- Inactive Group Header -->
+                <tr class="org-table-group-header">
+                    <td colspan="7">Inactive (1)</td>
+                </tr>
+                <tr style="opacity: 0.85;">
+                    <td><span class="sx-mono">#ORG-GEN-1002</span></td>
+                    <td>
+                        <div class="org-cell-name">
+                            <div class="org-table-avatar" style="background:#F1F5F9; color:#64748B;">TL</div>
+                            <div>
+                                <strong>TrishaLoveAnton</strong>
+                                <div class="sx-muted-sm">Suspended by Admin</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span>Unassigned</span></td>
+                    <td><span class="org-pill pill-inactive">Inactive</span></td>
+                    <td>
+                        <div class="org-contact-table-pill" style="color:#64748B;">
+                            <span>archived@attendx.edu</span>
+                        </div>
+                    </td>
+                    <td class="sx-muted-sm">Oct 15, 2026</td>
+                    <td>
+                        <button type="button" class="org-card-menu-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

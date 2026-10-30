@@ -1,0 +1,181 @@
+@model ASI.Basecode.Services.ServiceModels.Student.EventDetailViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = Model.Title + " - Events Oversight - AttendX";
+    ViewData["ActiveNav"] = "events";
+
+    var percent = Model.Capacity > 0 ? (int)System.Math.Round((double)Model.Registered / Model.Capacity * 100) : 0;
+    var progressClass = percent >= 95 ? "is-full" : (percent >= 75 ? "is-high" : "");
+}
+
+<!-- Breadcrumb Link Back to Events Oversight -->
+<div style="margin-bottom: 16px;">
+    <a class="sx-link" asp-controller="Admin" asp-action="Events" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; font-weight: 600;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to Events oversight
+    </a>
+</div>
+
+<!-- Header -->
+<div class="sx-page-head">
+    <div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+            <span class="sx-event-category">@Model.Category</span>
+            @if (Model.Status == "Ongoing")
+            {
+                <span class="sx-pill sx-pill-success" style="display: inline-flex; align-items: center; gap: 4px;">
+                    <span style="width: 6px; height: 6px; border-radius: 50%; background-color: #10B981;"></span>
+                    Ongoing Now
+                </span>
+            }
+            else if (Model.Status == "Published")
+            {
+                <span class="sx-badge" style="background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">Published</span>
+            }
+            else
+            {
+                <span class="sx-badge">@Model.Status</span>
+            }
+            <span class="adm-org-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M12 2l10 8H2l10-8z"></path></svg>
+                @Model.Organization
+            </span>
+        </div>
+        <h1 class="sx-h1">@Model.Title</h1>
+        <p class="sx-subtitle">Administrative oversight, capacity verification, and live attendance metrics.</p>
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+        <button type="button" class="sx-btn sx-btn-outline" onclick="window.print()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Export Roster (CSV)
+        </button>
+        <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Logs">
+            <partial name="_Icon" model='"history"' />Activity logs
+        </a>
+    </div>
+</div>
+
+<!-- Event Hero Cover -->
+<div class="sx-event-hero sx-cover-@Model.CoverTone" style="margin-bottom: 24px;">
+    <h2 class="sx-event-cover-title" style="font-size: 1.35rem; margin: 0;">@Model.Title</h2>
+    <span class="sx-event-cover-org" style="font-size: 0.85rem;">Organized by <strong>@Model.Organization</strong> &middot; @Model.Venue</span>
+</div>
+
+<!-- 2-Column Administrative Layout -->
+<div class="ox-main-grid">
+    <!-- Left Column: Details, Capacity & Agenda -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <!-- Capacity & Registration Card -->
+        <section class="sx-card sx-card-pad">
+            <h2 class="sx-card-title" style="margin-bottom: 16px;">Venue Capacity & Registration Status</h2>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px;">
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px;">
+                    <span class="sx-muted-sm" style="display: block;">Confirmed Attendees</span>
+                    <strong style="font-size: 1.25rem; color: #0F172A;">@Model.Registered</strong>
+                </div>
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px;">
+                    <span class="sx-muted-sm" style="display: block;">Venue Safety Cap</span>
+                    <strong style="font-size: 1.25rem; color: #0F172A;">@Model.Capacity</strong>
+                </div>
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px;">
+                    <span class="sx-muted-sm" style="display: block;">Places Remaining</span>
+                    <strong style="font-size: 1.25rem; color: #059669;">@Model.PlacesAvailable</strong>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="adm-capacity-header" style="margin-bottom: 6px;">
+                <span class="sx-muted-sm">Capacity utilization</span>
+                <strong style="font-size: 0.85rem;">@percent% filled</strong>
+            </div>
+            <div class="adm-capacity-track" style="height: 8px;">
+                <div class="adm-capacity-fill @progressClass" style="width: @percent%;"></div>
+            </div>
+
+            <p class="sx-muted-sm" style="margin-top: 10px;">Registration deadline: <strong>@Model.RegistrationDeadline</strong></p>
+        </section>
+
+        <!-- Event Information & Description -->
+        <section class="sx-card sx-card-pad">
+            <h2 class="sx-card-title" style="margin-bottom: 12px;">Event Information</h2>
+            <p style="font-size: 0.92rem; line-height: 1.6; color: #334155; margin-bottom: 16px;">@Model.Description</p>
+
+            <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #F1F5F9; padding-top: 14px;">
+                <div class="sx-icon-line">
+                    <partial name="_Icon" model='"calendar"' />
+                    <span><strong>Schedule:</strong> @Model.Schedule</span>
+                </div>
+                <div class="sx-icon-line">
+                    <partial name="_Icon" model='"pin"' />
+                    <span><strong>Venue:</strong> @Model.Venue</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Agenda Section -->
+        @if (Model.Agenda != null && Model.Agenda.Any())
+        {
+            <section class="sx-card sx-card-pad">
+                <h2 class="sx-card-title" style="margin-bottom: 14px;">Schedule & Agenda</h2>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    @foreach (var item in Model.Agenda)
+                    {
+                        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; font-size: 0.85rem;">
+                            <span style="width: 8px; height: 8px; border-radius: 50%; background: #0D5C52;"></span>
+                            <span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: #0F172A;">@item</span>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+
+    <!-- Right Column: Host Organization & Administrative Actions -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <!-- Host Organization Card -->
+        <section class="sx-card sx-card-pad">
+            <h2 class="sx-card-title" style="margin-bottom: 14px;">Host Organization</h2>
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+                <div class="ux-avatar" style="background-color: #E6F7F3; color: #0D5C52; font-weight: 700; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                    ORG
+                </div>
+                <div>
+                    <strong style="font-size: 0.95rem; color: #0F172A; display: block;">@Model.Organization</strong>
+                    <span class="sx-muted-sm">Recognized Campus Chapter</span>
+                </div>
+            </div>
+
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Admin" asp-action="Organization">
+                <partial name="_Icon" model='"campus"' />View Organization Dossier
+            </a>
+        </section>
+
+        <!-- Admin Oversight Actions -->
+        <section class="sx-card sx-card-pad ox-ops-card">
+            <h2 class="sx-card-title" style="margin-bottom: 12px;">Administrative Actions</h2>
+            <p class="sx-muted" style="margin-bottom: 14px;">Direct administrative oversight over event safety and attendance records.</p>
+
+            <div class="ox-ops-actions">
+                <button type="button" class="sx-btn sx-btn-primary sx-btn-block" onclick="alert('Attendance validation report generated.')">
+                    <partial name="_Icon" model='"user-check"' />Validate Live Check-Ins
+                </button>
+                <button type="button" class="sx-btn sx-btn-outline sx-btn-block" style="color: #DC2626; border-color: #FECACA;" onclick="if(confirm('Are you sure you want to cancel this event? You will be prompted to record a cancellation reason.')) { prompt('Please provide the official cancellation reason for the historical record:'); }">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                    Cancel Event (with Reason)
+                </button>
+            </div>
+        </section>
+    </div>
+</div>

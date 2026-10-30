@@ -1,0 +1,292 @@
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Users - AttendX";
+    ViewData["ActiveNav"] = "users";
+}
+
+<!-- Page Header -->
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Users</h1>
+        <p class="sx-subtitle">Review registrations, manage permissions, and update user account statuses.</p>
+    </div>
+    <button type="button" class="sx-btn sx-btn-primary" onclick="openAddUserModal()" style="color: #FFFFFF;">
+        <partial name="_Icon" model='"plus"' />Add user
+    </button>
+</div>
+
+<!-- Toolbar -->
+<div class="ux-toolbar">
+    <div class="ux-search-box">
+        <span class="ux-search-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+        </span>
+        <input type="text" class="ux-search-input" placeholder="Search by name, student number, or email..." />
+    </div>
+
+    <div class="ux-filter-group">
+        <select class="sx-select">
+            <option value="">All roles</option>
+            <option value="student">Participant / Student</option>
+            <option value="staff">Staff</option>
+            <option value="admin">Administrator</option>
+        </select>
+        <select class="sx-select">
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+        </select>
+    </div>
+</div>
+
+<!-- Grouped Table -->
+<div class="ux-table-card">
+    <table class="ux-table">
+        <thead>
+            <tr style="border-bottom: 1px solid #E2E8F0; color: #475569; font-size: 0.8rem;">
+                <th style="width: 40px; padding: 12px 18px;"><input type="checkbox" class="ux-checkbox" /></th>
+                <th style="padding: 12px 18px; text-align: left;">User</th>
+                <th style="padding: 12px 18px; text-align: left;">Joined Date</th>
+                <th style="padding: 12px 18px; text-align: left;">Email Address</th>
+                <th style="padding: 12px 18px; text-align: left;">Permission / Role</th>
+                <th style="padding: 12px 18px; text-align: left;">Status</th>
+                <th style="width: 40px; padding: 12px 18px;"></th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- USERS (STUDENTS / PARTICIPANTS) -->
+            <tr class="ux-group-row">
+                <td colspan="7">Users (Participants & Students)</td>
+            </tr>
+
+            <tr class="ux-row">
+                <td><input type="checkbox" class="ux-checkbox" /></td>
+                <td>
+                    <div class="ux-user-cell">
+                        <div class="ux-avatar">SL</div>
+                        <div class="ux-user-info">
+                            <strong>Shawn Levi Godinez</strong>
+                            <small class="sx-mono">ID: 18991216</small>
+                        </div>
+                    </div>
+                </td>
+                <td class="sx-muted-sm">Oct 26, 2026</td>
+                <td>
+                    <div class="sx-mono">godinezshawnlevi@gmail.com</div>
+                    <button class="ux-copy-btn" onclick="navigator.clipboard.writeText('godinezshawnlevi@gmail.com')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        Copy
+                    </button>
+                </td>
+                <td><span class="sx-muted-sm">Participant / Student</span></td>
+                <td><span class="ux-pill-active">Active</span></td>
+                <td>
+                    <button class="ux-action-btn" title="Options">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="1"></circle>
+                            <circle cx="12" cy="5" r="1"></circle>
+                            <circle cx="12" cy="19" r="1"></circle>
+                        </svg>
+                    </button>
+                </td>
+            </tr>
+
+            <tr class="ux-row">
+                <td><input type="checkbox" class="ux-checkbox" /></td>
+                <td>
+                    <div class="ux-user-cell">
+                        <div class="ux-avatar">DC</div>
+                        <div class="ux-user-info">
+                            <strong>Dennis Cabahug</strong>
+                            <small class="sx-mono">ID: 18991217</small>
+                        </div>
+                    </div>
+                </td>
+                <td class="sx-muted-sm">Oct 26, 2026</td>
+                <td>
+                    <div class="sx-mono">denniscabahug@gmailc.om</div>
+                    <button class="ux-copy-btn" onclick="navigator.clipboard.writeText('denniscabahug@gmailc.om')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        Copy
+                    </button>
+                </td>
+                <td><span class="sx-muted-sm">Participant / Student</span></td>
+                <td><span class="ux-pill-active">Active</span></td>
+                <td>
+                    <button class="ux-action-btn" title="Options">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="1"></circle>
+                            <circle cx="12" cy="5" r="1"></circle>
+                            <circle cx="12" cy="19" r="1"></circle>
+                        </svg>
+                    </button>
+                </td>
+            </tr>
+
+            <!-- ADMINISTRATORS -->
+            <tr class="ux-group-row">
+                <td colspan="7">Administrators</td>
+            </tr>
+
+            <tr class="ux-row">
+                <td><input type="checkbox" class="ux-checkbox" /></td>
+                <td>
+                    <div class="ux-user-cell">
+                        <div class="ux-avatar" style="background-color: #D1FAE5; color: #0D5C52;">SA</div>
+                        <div class="ux-user-info">
+                            <strong>System Administrator</strong>
+                            <small>Super Admin</small>
+                        </div>
+                    </div>
+                </td>
+                <td class="sx-muted-sm">Oct 23, 2026</td>
+                <td>
+                    <div class="sx-mono">admin@attendx.edu</div>
+                    <button class="ux-copy-btn" onclick="navigator.clipboard.writeText('admin@attendx.edu')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        Copy
+                    </button>
+                </td>
+                <td><span class="sx-muted-sm">Full Administrative Privileges</span></td>
+                <td><span class="ux-pill-active">Active</span></td>
+                <td>
+                    <button class="ux-action-btn" title="Options">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="1"></circle>
+                            <circle cx="12" cy="5" r="1"></circle>
+                            <circle cx="12" cy="19" r="1"></circle>
+                        </svg>
+                    </button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- ========================================================= -->
+<!-- ADD USER MODAL POPUP (WBS Standard Fields Only)           -->
+<!-- ========================================================= -->
+<div id="addUserModal" class="ux-modal-overlay" onclick="if(event.target === this) closeAddUserModal();">
+    <div class="ux-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalAddUserTitle">
+        <div class="ux-modal-header">
+            <div>
+                <h2 id="modalAddUserTitle" class="ux-modal-title">Add user</h2>
+                <p class="ux-modal-subtitle">Create a new student, staff, or administrator account.</p>
+            </div>
+            <button type="button" class="ux-modal-close-btn" onclick="closeAddUserModal()" title="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <form method="post" asp-controller="Admin" asp-action="Users">
+            <div class="ux-modal-body">
+                <div class="ux-modal-grid">
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">First name <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <input type="text" class="ux-form-input" placeholder="e.g. Juan" required />
+                    </div>
+
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">Last name <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <input type="text" class="ux-form-input" placeholder="e.g. Dela Cruz" required />
+                    </div>
+
+                    <div class="ux-form-group ux-modal-full">
+                        <label class="ux-form-label">Institutional email <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <input type="email" class="ux-form-input" placeholder="e.g. juan.delacruz@attendx.edu" required />
+                    </div>
+
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">Student ID number <small class="sx-muted-sm">(If student)</small></label>
+                        <input type="text" class="ux-form-input sx-mono" placeholder="e.g. 2024-00123" />
+                    </div>
+
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">Temporary password <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <input type="password" class="ux-form-input" value="AttendX@2026" required />
+                    </div>
+
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">Degree program / Course</label>
+                        <select class="ux-form-select">
+                            <option value="">Select course...</option>
+                            <option value="BSCS">BS Computer Science</option>
+                            <option value="BSIT">BS Information Technology</option>
+                            <option value="BSCPE">BS Computer Engineering</option>
+                            <option value="General">Other / Non-STEM</option>
+                        </select>
+                    </div>
+
+                    <!-- System Roles strictly from WBS using On/Off style -->
+                    <div class="ux-form-group ux-modal-full">
+                        <label class="ux-form-label" style="font-weight: 700; color: #0F172A; margin-bottom: 8px; display: block;">System Roles</label>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <!-- Participant / Student -->
+                            <div class="ux-toggle-card">
+                                <div>
+                                    <strong style="font-size: 0.88rem; color: #0F172A;">Participant / Student</strong>
+                                    <small class="sx-muted-sm" style="display: block;">Can view events and check in via QR code</small>
+                                </div>
+                                <label class="ux-toggle-wrapper">
+                                    <input type="checkbox" name="Roles" value="Participant" class="ux-toggle-input" checked />
+                                    <span class="ux-toggle-slider"></span>
+                                    <span class="ux-toggle-status">Active</span>
+                                </label>
+                            </div>
+
+                            <!-- Staff -->
+                            <div class="ux-toggle-card">
+                                <div>
+                                    <strong style="font-size: 0.88rem; color: #0F172A;">Staff</strong>
+                                    <small class="sx-muted-sm" style="display: block;">Can scan attendance and manage event check-ins</small>
+                                </div>
+                                <label class="ux-toggle-wrapper">
+                                    <input type="checkbox" name="Roles" value="Staff" class="ux-toggle-input" />
+                                    <span class="ux-toggle-slider"></span>
+                                    <span class="ux-toggle-status">Disabled</span>
+                                </label>
+                            </div>
+
+                            <!-- Administrator -->
+                            <div class="ux-toggle-card">
+                                <div>
+                                    <strong style="font-size: 0.88rem; color: #0F172A;">Administrator</strong>
+                                    <small class="sx-muted-sm" style="display: block;">Full management over users, organizations, and logs</small>
+                                </div>
+                                <label class="ux-toggle-wrapper">
+                                    <input type="checkbox" name="Roles" value="Admin" class="ux-toggle-input" />
+                                    <span class="ux-toggle-slider"></span>
+                                    <span class="ux-toggle-status">Disabled</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ux-modal-footer">
+                <button type="button" class="sx-btn sx-btn-outline" onclick="closeAddUserModal()">
+                    Discard
+                </button>
+                <button type="submit" class="sx-btn sx-btn-primary" style="background-color: #0D5C52; color: #FFFFFF;">
+                    Save User
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
