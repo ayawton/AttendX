@@ -2,7 +2,7 @@
 @model UserViewModel
 @{
     ViewBag.LoginView = true;
-    ViewData["Title"] = "AttendX - Registration";
+    ViewData["Title"] = "AttendX - Student Registration";
 }
 @section styles {
     <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
@@ -27,17 +27,26 @@
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
             </svg>
-            <span>Back to Home</span>
+            <span>Back to Sign In</span>
         </a>
     </header>
 
     <!-- Main Registration White Card -->
     <div class="reg-card">
+        <div class="reg-type-tabs" role="tablist" aria-label="Account registration type">
+            <a asp-controller="Account" asp-action="Register" class="reg-type-tab is-active" role="tab" aria-selected="true">
+                Student Account
+            </a>
+            <a asp-controller="Account" asp-action="RegisterOrganization" class="reg-type-tab" role="tab" aria-selected="false">
+                Organization Account
+            </a>
+        </div>
+
         <div class="reg-header">
-            <h1 class="reg-title">Registration</h1>
+            <h1 class="reg-title">Student Registration</h1>
             <p class="reg-subtitle">
-                Create your account.<br />
-                Let's get you all set up so you can access your personal account.
+                Create your student account.<br />
+                You will sign in using your <strong>Student ID Number</strong>.
             </p>
         </div>
 
@@ -66,19 +75,10 @@
                 </div>
             </div>
 
-            <!-- Row 2: Email & Student ID Number -->
+            <!-- Row 2: Student ID Number & Contact Email -->
             <div class="reg-form-grid-2">
                 <div class="reg-form-group">
-                    <label class="reg-label" for="Email">Email</label>
-                    <input type="email"
-                           id="Email"
-                           class="reg-input"
-                           asp-for="Email"
-                           placeholder="john.doe@gmail.com" />
-                    <span asp-validation-for="Email" class="reg-val-error"></span>
-                </div>
-                <div class="reg-form-group">
-                    <label class="reg-label" for="StudentIdNumber">Student ID Number</label>
+                    <label class="reg-label" for="StudentIdNumber">Student ID Number (Login ID)</label>
                     <input type="text"
                            id="StudentIdNumber"
                            class="reg-input"
@@ -86,14 +86,23 @@
                            placeholder="Student ID (e.g. 25266347)" />
                     <span asp-validation-for="StudentIdNumber" class="reg-val-error"></span>
                 </div>
+                <div class="reg-form-group">
+                    <label class="reg-label" for="Email">Contact Email</label>
+                    <input type="email"
+                           id="Email"
+                           class="reg-input"
+                           asp-for="Email"
+                           placeholder="john.doe@gmail.com" />
+                    <span asp-validation-for="Email" class="reg-val-error"></span>
+                </div>
             </div>
 
-            <!-- Row 3: Program -->
+            <!-- Row 3: Program / Course -->
             <div class="reg-form-group">
-                <label class="reg-label" for="Program">Program</label>
+                <label class="reg-label" for="Program">Course / Program</label>
                 <div class="reg-select-wrapper">
                     <select id="Program" class="reg-select" asp-for="Program">
-                        <option value="" disabled selected>Select Program (e.g. Bachelor of Science Computer Science)</option>
+                        <option value="" disabled selected>Select Course / Program (e.g. Bachelor of Science in Computer Science)</option>
                         <option value="Bachelor of Science in Computer Science">Bachelor of Science in Computer Science</option>
                         <option value="Bachelor of Science in Information Technology">Bachelor of Science in Information Technology</option>
                         <option value="Bachelor of Science in Information Systems">Bachelor of Science in Information Systems</option>
@@ -172,7 +181,7 @@
             <!-- Submit Button: Create Account -->
             <div class="reg-action-row">
                 <button type="submit" class="reg-submit-btn">
-                    Create Account
+                    Create Student Account
                 </button>
             </div>
 
@@ -187,7 +196,6 @@
 @section scripts {
     <script>
         (function () {
-            // Password toggle logic
             function setupPasswordToggle(btnId, inputId, offIconId, onIconId) {
                 var btn = document.getElementById(btnId);
                 var input = document.getElementById(inputId);
@@ -212,7 +220,6 @@
             setupPasswordToggle('togglePasswordBtn', 'Password', 'pwdEyeOff', 'pwdEyeOn');
             setupPasswordToggle('toggleConfirmPasswordBtn', 'ConfirmPassword', 'cpwdEyeOff', 'cpwdEyeOn');
 
-            // Toastr notifications
             var errorMessage = '@TempData["ErrorMessage"]';
             if (errorMessage) {
                 toastr.error(errorMessage);

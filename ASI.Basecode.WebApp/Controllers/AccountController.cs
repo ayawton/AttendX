@@ -27,18 +27,6 @@ namespace ASI.Basecode.WebApp.Controllers
         private readonly IConfiguration _appConfiguration;
         private readonly IUserService _userService;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="AccountController"/> class.
-        /// </summary>
-        /// <param name="signInManager">The sign in manager.</param>
-        /// <param name="localizer">The localizer.</param>
-        /// <param name="userService">The user service.</param>
-        /// <param name="httpContextAccessor">The HTTP context accessor.</param>
-        /// <param name="loggerFactory">The logger factory.</param>
-        /// <param name="configuration">The configuration.</param>
-        /// <param name="mapper">The mapper.</param>
-        /// <param name="tokenValidationParametersFactory">The token validation parameters factory.</param>
-        /// <param name="tokenProviderOptionsFactory">The token provider options factory.</param>
         public AccountController(
                             SignInManager signInManager,
                             IHttpContextAccessor httpContextAccessor,
@@ -58,9 +46,8 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         /// <summary>
-        /// Login Method
+        /// Login Method (Student ID Number or Organization ID only).
         /// </summary>
-        /// <returns>Created response view</returns>
         [HttpGet]
         [AllowAnonymous]
         public ActionResult Login()
@@ -68,20 +55,32 @@ namespace ASI.Basecode.WebApp.Controllers
             TempData["returnUrl"] = System.Net.WebUtility.UrlDecode(HttpContext.Request.Query["ReturnUrl"]);
             this._sessionManager.Clear();
             this._session.SetString("SessionId", System.Guid.NewGuid().ToString());
-            return this.View();
+
+            var model = new LoginViewModel();
+            if (TempData.Peek("GeneratedOrgId") is string generatedOrgId && !string.IsNullOrWhiteSpace(generatedOrgId))
+            {
+                model.UserId = generatedOrgId;
+            }
+
+            return this.View(model);
         }
 
         /// <summary>
-        /// Authenticate user and signs the user in when successful.
+        /// Authenticates user by Student ID or Organization ID, identifies whether the ID belongs
+        /// to a Student, Staff, or Organizer account, and redirects to the proper workspace.
         /// </summary>
-        /// <param name="model">The model.</param>
-        /// <param name="returnUrl">The return URL.</param>
-        /// <returns> Created response view </returns>
         [HttpPost]
         [AllowAnonymous]
         public async Task<IActionResult> Login(LoginViewModel model, string returnUrl)
         {
             this._session.SetString("HasSession", "Exist");
+
+            if (!string.IsNullOrWhiteSpace(model?.UserId) && model.UserId.Contains("@"))
+            {
+                ModelState.AddModelError(nameof(model.UserId), "Email login is disabled. Please sign in using your Student ID Number or Organization ID.");
+                TempData["ErrorMessage"] = "Email login is disabled. Use your Student ID or Organization ID.";
+                return View(model);
+            }
 
             if (!ModelState.IsValid)
             {
@@ -92,25 +91,46 @@ namespace ASI.Basecode.WebApp.Controllers
             var loginResult = _userService.AuthenticateUser(model.UserId, model.Password, ref user);
             if (loginResult == LoginResult.Success && user != null)
             {
+                var accountRole = _userService.ResolveAccountRole(user, out var organizationName);
+                user.UserId = accountRole;
+
                 await this._signInManager.SignInAsync(user, model.RememberMe);
+
                 var displayName = $"{user.FirstName} {user.LastName}".Trim();
                 if (string.IsNullOrWhiteSpace(displayName))
                 {
                     displayName = user.StudentNumber ?? user.UserId;
                 }
+
                 this._session.SetString("UserName", displayName);
-                this._session.SetString("UserId", user.StudentNumber ?? user.UserId ?? user.Id.ToString());
+                this._session.SetString("UserId", user.StudentNumber ?? user.Id.ToString());
+                this._session.SetString("UserRole", accountRole);
+                this._session.SetString("OrganizationName", organizationName ?? string.Empty);
+
+                if (string.Equals(accountRole, "Organizer", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["SuccessMessage"] = $"Signed in as Organizer Account ({organizationName ?? displayName}).";
+                    return RedirectToAction("Index", "Organizer");
+                }
+
+                if (string.Equals(accountRole, "Staff", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["SuccessMessage"] = $"Signed in as Organization Staff ({displayName}).";
+                    return RedirectToAction("Index", "Organizer");
+                }
+
+                TempData["SuccessMessage"] = $"Signed in as Student ({displayName}).";
 
                 if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 {
                     return Redirect(returnUrl);
                 }
 
-                return RedirectToAction("Index", "Home");
+                return RedirectToAction("Index", "Student");
             }
             else
             {
-                TempData["ErrorMessage"] = "Incorrect Student ID or Password";
+                TempData["ErrorMessage"] = "Incorrect Student ID / Organization ID or Password.";
                 return View(model);
             }
         }
@@ -143,27 +163,82 @@ namespace ASI.Basecode.WebApp.Controllers
                 }
 
                 _userService.AddUser(model);
-                TempData["SuccessMessage"] = "Account created successfully! Please sign in.";
+                TempData["SuccessMessage"] = $"Student account created! Sign in using your Student ID ({model.StudentIdNumber}).";
                 return RedirectToAction("Login", "Account");
             }
-            catch(InvalidDataException ex)
+            catch (InvalidDataException ex)
             {
                 TempData["ErrorMessage"] = ex.Message;
             }
-            catch(Exception)
+            catch (Exception)
             {
                 TempData["ErrorMessage"] = Resources.Messages.Errors.ServerError;
             }
             return View(model);
         }
 
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult RegisterOrganization()
+        {
+            var model = new OrganizationRegisterViewModel
+            {
+                GeneratedOrganizationId = _userService.GenerateOrganizationId("Bachelor of Science in Computer Science"),
+                TakenCourses = _userService.GetTakenCourses()
+            };
+            return View(model);
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        public IActionResult RegisterOrganization(OrganizationRegisterViewModel model)
+        {
+            model.TakenCourses = _userService.GetTakenCourses();
+            model.GeneratedOrganizationId = _userService.GenerateOrganizationId(model.Course);
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            try
+            {
+                var generatedOrgId = _userService.AddOrganizationAccount(model);
+                TempData["GeneratedOrgId"] = generatedOrgId;
+                TempData["GeneratedOrgName"] = model.OrganizationName;
+                TempData["SuccessMessage"] = $"Organization account created! Your Organization ID is {generatedOrgId}.";
+                return RedirectToAction("Login", "Account");
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = Resources.Messages.Errors.ServerError;
+            }
+
+            return View(model);
+        }
+
+        /// <summary>
+        /// Identifies whether an entered ID is a Student, Staff, or Organizer account for the Login UI.
+        /// </summary>
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult CheckAccountType(string id)
+        {
+            var accountType = _userService.IdentifyAccountById(id, out var label);
+            return Json(new { accountType = accountType ?? "", label = label ?? "" });
+        }
+
         /// <summary>
         /// Sign Out current account and return login view.
         /// </summary>
-        /// <returns>Created response view</returns>
         [AllowAnonymous]
         public async Task<IActionResult> SignOutUser()
         {
+            this._sessionManager.Clear();
             await this._signInManager.SignOutAsync();
             return RedirectToAction("Login", "Account");
         }

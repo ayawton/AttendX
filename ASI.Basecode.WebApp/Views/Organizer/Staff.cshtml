@@ -13,6 +13,13 @@
     <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="AddStaff"><partial name="_Icon" model='"user-plus"' />Add staff</a>
 </div>
 
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sx-notice sx-notice-mint" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' /><span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+
 <div class="ox-events-toolbar">
     <input type="search" class="ox-search-input ox-search-wide" placeholder="Search staff name, ID, or email" aria-label="Search staff name, ID, or email" />
     <select class="sx-select ox-select-narrow" aria-label="Filter staff">
@@ -70,4 +77,3 @@
         </div>
     </div>
 </div>
-

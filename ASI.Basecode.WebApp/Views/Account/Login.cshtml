@@ -2,6 +2,8 @@
 @{
     ViewBag.LoginView = true;
     ViewData["Title"] = "AttendX - Campus Events & Accountable Attendance";
+    var generatedOrgId = TempData["GeneratedOrgId"] as string;
+    var generatedOrgName = TempData["GeneratedOrgName"] as string;
 }
 @section styles {
     <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
@@ -74,16 +76,37 @@
             <div class="auth-header">
                 <h2 class="auth-header-title">Welcome!</h2>
                 <p class="auth-header-subtitle">
-                    Enter your details to sign in to your<br />
-                    account
+                    Sign in using your <strong>Student ID Number</strong> or<br />
+                    generated <strong>Organization ID</strong>
                 </p>
             </div>
+
+            @if (!string.IsNullOrWhiteSpace(generatedOrgId))
+            {
+                <div class="auth-org-id-banner" role="status">
+                    <div class="auth-org-id-banner-head">
+                        <strong>Organization ID Generated!</strong>
+                        @if (!string.IsNullOrWhiteSpace(generatedOrgName))
+                        {
+                            <span>@generatedOrgName</span>
+                        }
+                    </div>
+                    <p class="auth-org-id-banner-desc">Save this Organization ID to sign in to your organization workspace:</p>
+                    <div class="auth-org-id-box">
+                        <code id="generatedOrgIdText">@generatedOrgId</code>
+                        <button type="button" class="auth-copy-btn" id="copyOrgIdBtn">Copy ID</button>
+                    </div>
+                </div>
+            }
 
             <form method="post" action="/Account/Login" id="loginForm" class="auth-form">
                 @Html.AntiForgeryToken()
 
                 <div class="auth-form-group">
-                    <label class="auth-field-label" for="UserId">Student ID</label>
+                    <div class="auth-label-row">
+                        <label class="auth-field-label" for="UserId">Student ID / Organization ID</label>
+                        <span id="accountTypeBadge" class="auth-role-badge" style="display:none;"></span>
+                    </div>
                     <div class="auth-input-wrapper" id="userIdWrapper">
                         <span class="auth-field-icon">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -95,10 +118,10 @@
                                id="UserId"
                                class="auth-text-input"
                                asp-for="UserId"
-                               placeholder="e.g. 12345678"
+                               placeholder="e.g. 25266347 or ORG-BSCS-1001"
                                autocomplete="username" />
                     </div>
-                    <span asp-validation-for="UserId" class="auth-validation-message"></span>
+                    <span asp-validation-for="UserId" class="auth-validation-message" id="userIdValMsg"></span>
                 </div>
 
                 <div class="auth-form-group">
@@ -144,8 +167,13 @@
                     Sign in
                 </button>
 
-                <div class="auth-switch-prompt">
-                    Don't have an account yet? <a asp-controller="Account" asp-action="Register" class="auth-register-link">Register Now</a>
+                <div class="auth-registration-choices">
+                    <div class="auth-switch-prompt">
+                        New student? <a asp-controller="Account" asp-action="Register" class="auth-register-link">Register Student Account</a>
+                    </div>
+                    <div class="auth-org-prompt">
+                        Course organization officer? <a asp-controller="Account" asp-action="RegisterOrganization" class="auth-org-register-link">Create Organization Account</a>
+                    </div>
                 </div>
             </form>
         </div>
@@ -173,6 +201,82 @@
                         eyeOpenIcon.style.display = 'none';
                     }
                 });
+            }
+
+            // Copy generated Organization ID button
+            var copyBtn = document.getElementById('copyOrgIdBtn');
+            var orgIdText = document.getElementById('generatedOrgIdText');
+            if (copyBtn && orgIdText) {
+                copyBtn.addEventListener('click', function () {
+                    var text = orgIdText.textContent.trim();
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(text);
+                    }
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(function () { copyBtn.textContent = 'Copy ID'; }, 2000);
+                });
+            }
+
+            // Live Account Type Identification (Student, Staff, or Organizer)
+            var userIdInput = document.getElementById('UserId');
+            var badge = document.getElementById('accountTypeBadge');
+            var valMsg = document.getElementById('userIdValMsg');
+            var debounceTimer = null;
+
+            function renderBadge(type, label) {
+                if (!badge) return;
+                if (!type) {
+                    badge.style.display = 'none';
+                    badge.className = 'auth-role-badge';
+                    return;
+                }
+                badge.style.display = 'inline-flex';
+                badge.className = 'auth-role-badge auth-role-' + type.toLowerCase();
+                badge.textContent = label;
+            }
+
+            function inspectUserId() {
+                if (!userIdInput) return;
+                var val = userIdInput.value.trim();
+                if (!val) {
+                    renderBadge('', '');
+                    return;
+                }
+
+                if (val.indexOf('@@') !== -1) {
+                    renderBadge('invalidemail', 'Email login disabled');
+                    if (valMsg) valMsg.textContent = 'Please use your Student ID Number or Organization ID instead of email.';
+                    return;
+                } else if (valMsg && valMsg.textContent.indexOf('Please use your Student ID') !== -1) {
+                    valMsg.textContent = '';
+                }
+
+                // Instant client-side preview before server verification completes
+                if (val.toUpperCase().indexOf('ORG-') === 0) {
+                    renderBadge('organizer', 'Organizer Account');
+                } else {
+                    renderBadge('student', 'Checking ID...');
+                }
+
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(function () {
+                    fetch('/Account/CheckAccountType?id=' + encodeURIComponent(val))
+                        .then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            if (data && data.accountType) {
+                                renderBadge(data.accountType, data.label);
+                            }
+                        })
+                        .catch(function () { });
+                }, 200);
+            }
+
+            if (userIdInput) {
+                userIdInput.addEventListener('input', inspectUserId);
+                userIdInput.addEventListener('blur', inspectUserId);
+                if (userIdInput.value) {
+                    inspectUserId();
+                }
             }
 
             // Check for notifications and display Toastr

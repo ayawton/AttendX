@@ -1,15 +1,32 @@
 @using ASI.Basecode.Services.ServiceModels.Organizer
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
 @{
     var organizer = OrganizerSampleData.Organizer;
+    var session = HttpContextAccessor.HttpContext?.Session;
+    var sessionName = session?.GetString("UserName");
+    var sessionRole = session?.GetString("UserRole");
+
+    var fullName = !string.IsNullOrWhiteSpace(sessionName) ? sessionName : organizer.FullName;
+    var roleText = string.Equals(sessionRole, "Staff", System.StringComparison.OrdinalIgnoreCase)
+        ? "Organization staff"
+        : (string.Equals(sessionRole, "Organizer", System.StringComparison.OrdinalIgnoreCase)
+            ? "Organization admin"
+            : organizer.Role);
+
+    var parts = fullName.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length >= 2
+        ? $"{parts[0][0]}{parts[parts.Length - 1][0]}".ToUpperInvariant()
+        : (fullName.Length >= 2 ? fullName.Substring(0, 2).ToUpperInvariant() : "OR");
 }
 <header class="sx-topbar">
     <span class="sx-topbar-title">Organization workspace</span>
     <div class="sx-topbar-right">
         <a class="sx-user" asp-controller="Organizer" asp-action="Profile">
-            <span class="sx-avatar">@organizer.Initials</span>
+            <span class="sx-avatar">@initials</span>
             <span class="sx-user-text">
-                <strong>@organizer.FullName</strong>
-                <small>@organizer.Role</small>
+                <strong>@fullName</strong>
+                <small>@roleText</small>
             </span>
         </a>
     </div>

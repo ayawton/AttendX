@@ -5,6 +5,7 @@ using ASI.Basecode.Services.Manager;
 using ASI.Basecode.Services.ServiceModels;
 using AutoMapper;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using static ASI.Basecode.Resources.Constants.Enums;
@@ -22,6 +23,10 @@ namespace ASI.Basecode.Services.Services
             _repository = repository;
         }
 
+        /// <summary>
+        /// Authenticates a user strictly by Student ID Number (in dbo.users) or
+        /// generated Organization ID (in dbo.organizations). Email login is disabled.
+        /// </summary>
         public LoginResult AuthenticateUser(string userId, string password, ref User user)
         {
             user = null;
@@ -31,34 +36,207 @@ namespace ASI.Basecode.Services.Services
             }
 
             var cleanUserId = userId.Trim();
-            var passwordKey = PasswordManager.EncryptPassword(password);
 
+            // Explicitly disallow email login: login is restricted to Student ID or Organization ID only.
+            if (cleanUserId.Contains("@"))
+            {
+                return LoginResult.Failed;
+            }
+
+            var passwordKey = PasswordManager.EncryptPassword(password);
+            var normalizedId = cleanUserId.ToUpperInvariant();
+
+            // 1. Check Organization accounts in dbo.organizations
+            var org = _repository.GetOrganizations().FirstOrDefault(o =>
+                o.OrganizationId != null &&
+                o.OrganizationId.ToUpper() == normalizedId &&
+                o.PasswordHash == passwordKey &&
+                o.Status == "Active");
+
+            if (org != null)
+            {
+                user = new User
+                {
+                    Id = org.Id,
+                    UserId = "Organizer",
+                    StudentNumber = org.OrganizationId,
+                    FirstName = !string.IsNullOrWhiteSpace(org.AdminFirstName) ? org.AdminFirstName : org.Name,
+                    LastName = org.AdminLastName ?? string.Empty,
+                    Email = org.ContactEmail ?? string.Empty,
+                    Program = org.Course,
+                    Status = org.Status
+                };
+                return LoginResult.Success;
+            }
+
+            // 2. Check Student / Staff accounts in dbo.users
             user = _repository.GetUsers().FirstOrDefault(x =>
-                (x.StudentNumber == cleanUserId || x.Email == cleanUserId || x.UserId == cleanUserId) &&
-                x.PasswordHash == passwordKey);
+                x.StudentNumber != null &&
+                x.StudentNumber.ToUpper() == normalizedId &&
+                x.PasswordHash == passwordKey &&
+                x.Status == "Active");
 
             return user != null ? LoginResult.Success : LoginResult.Failed;
         }
 
+        /// <summary>
+        /// Identifies whether the authenticated account is an "Organizer", "Staff", or "Student" account.
+        /// </summary>
+        public string ResolveAccountRole(User user, out string organizationName)
+        {
+            organizationName = null;
+            if (user == null)
+            {
+                return "Student";
+            }
+
+            var loginId = user.StudentNumber?.Trim();
+
+            // Check if authenticated from dbo.organizations
+            if (!string.IsNullOrWhiteSpace(loginId))
+            {
+                var normalized = loginId.ToUpperInvariant();
+                var orgById = _repository.GetOrganizations()
+                    .FirstOrDefault(o => o.OrganizationId != null && o.OrganizationId.ToUpper() == normalized && o.Status == "Active");
+
+                if (orgById != null)
+                {
+                    organizationName = orgById.Name;
+                    return "Organizer";
+                }
+            }
+
+            if (string.Equals(user.UserId, "Organizer", StringComparison.OrdinalIgnoreCase))
+            {
+                organizationName = $"{user.FirstName} {user.LastName}".Trim();
+                return "Organizer";
+            }
+
+            // Check if Student has Staff permissions in dbo.users or dbo.organization_members
+            var activeMemberships = _repository.GetOrganizationMembers()
+                .Where(m => m.UserId == user.Id && m.Status == "Active")
+                .ToList();
+
+            var staffMembership = activeMemberships.FirstOrDefault(m =>
+                string.Equals(m.MemberRole, "Staff", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(m.MemberRole, "Officer", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(m.MemberRole, "Admin", StringComparison.OrdinalIgnoreCase));
+
+            var isStaffRole = string.Equals(user.UserId, "Staff", StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(user.UserId, "Officer", StringComparison.OrdinalIgnoreCase);
+
+            if (isStaffRole || staffMembership != null)
+            {
+                if (staffMembership != null)
+                {
+                    var org = _repository.GetOrganizations().FirstOrDefault(o => o.Id == staffMembership.OrganizationId);
+                    organizationName = org?.Name;
+                }
+                return "Staff";
+            }
+
+            return "Student";
+        }
+
+        /// <summary>
+        /// Looks up a login ID (Student ID in dbo.users or Organization ID in dbo.organizations)
+        /// and identifies whether it belongs to a Student, Staff, or Organizer account.
+        /// </summary>
+        public string IdentifyAccountById(string loginId, out string accountLabel)
+        {
+            accountLabel = null;
+            if (string.IsNullOrWhiteSpace(loginId))
+            {
+                return null;
+            }
+
+            var cleanId = loginId.Trim();
+            if (cleanId.Contains("@"))
+            {
+                accountLabel = "Email login is disabled. Use Student ID or Organization ID.";
+                return "InvalidEmail";
+            }
+
+            var normalized = cleanId.ToUpperInvariant();
+
+            // 1. Check dbo.organizations by organization_id
+            var org = _repository.GetOrganizations().FirstOrDefault(o =>
+                o.OrganizationId != null &&
+                o.OrganizationId.ToUpper() == normalized &&
+                o.Status == "Active");
+
+            if (org != null)
+            {
+                accountLabel = $"Organizer Account · {org.Name}";
+                return "Organizer";
+            }
+
+            // 2. Check dbo.users by student_number
+            var user = _repository.GetUsers().FirstOrDefault(x =>
+                x.StudentNumber != null &&
+                x.StudentNumber.ToUpper() == normalized &&
+                x.Status == "Active");
+
+            if (user != null)
+            {
+                var role = ResolveAccountRole(user, out var orgName);
+                if (role == "Staff")
+                {
+                    accountLabel = !string.IsNullOrWhiteSpace(orgName)
+                        ? $"Staff Account · {orgName}"
+                        : "Staff Account (Student with Organizer Access)";
+                    return "Staff";
+                }
+
+                accountLabel = "Student Account (Student ID)";
+                return "Student";
+            }
+
+            if (cleanId.StartsWith("ORG-", StringComparison.OrdinalIgnoreCase))
+            {
+                accountLabel = "Organizer Account (Organization ID)";
+                return "Organizer";
+            }
+
+            accountLabel = "Student / Staff ID";
+            return "Student";
+        }
+
         public void AddUser(UserViewModel model)
         {
-            var studentNumber = !string.IsNullOrWhiteSpace(model.StudentIdNumber) 
-                ? model.StudentIdNumber.Trim() 
+            var studentNumber = !string.IsNullOrWhiteSpace(model.StudentIdNumber)
+                ? model.StudentIdNumber.Trim()
                 : model.UserId?.Trim();
-            var email = model.Email?.Trim();
 
-            if (_repository.GetUsers().Any(x => (studentNumber != null && x.StudentNumber == studentNumber) || (email != null && x.Email == email)))
+            if (string.IsNullOrWhiteSpace(studentNumber))
+            {
+                throw new InvalidDataException("Student ID Number is required.");
+            }
+
+            if (studentNumber.StartsWith("ORG-", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException("Student ID Number cannot start with 'ORG-'.");
+            }
+
+            var email = !string.IsNullOrWhiteSpace(model.Email)
+                ? model.Email.Trim()
+                : $"{studentNumber.ToLowerInvariant()}@student.attendx.edu";
+
+            if (_repository.GetUsers().Any(x => x.StudentNumber == studentNumber || x.Email == email))
             {
                 throw new InvalidDataException(Resources.Messages.Errors.UserExists);
             }
 
+            _repository.EnsureRoleExists("Student", "Student", "Student member account");
+
             var user = new User
             {
-                UserId = "Student", // References dbo.roles.id
+                UserId = "Student",
                 StudentNumber = studentNumber,
                 FirstName = model.FirstName?.Trim() ?? string.Empty,
                 LastName = model.LastName?.Trim() ?? string.Empty,
-                Email = email ?? string.Empty,
+                Email = email,
+                Program = model.Program?.Trim(),
                 PasswordHash = PasswordManager.EncryptPassword(model.Password),
                 Status = "Active",
                 CreatedTime = DateTime.Now,
@@ -66,6 +244,225 @@ namespace ASI.Basecode.Services.Services
             };
 
             _repository.AddUser(user);
+
+            // Automatically link student as a Member of their Course's organization if one exists in dbo.organizations
+            if (!string.IsNullOrWhiteSpace(model.Program))
+            {
+                var cleanProgram = model.Program.Trim();
+                var courseOrg = _repository.GetOrganizations()
+                    .FirstOrDefault(o => o.Course == cleanProgram && o.Status == "Active");
+
+                if (courseOrg != null)
+                {
+                    _repository.AddOrganizationMember(new OrganizationMember
+                    {
+                        OrganizationId = courseOrg.Id,
+                        UserId = user.Id,
+                        MemberRole = "Member",
+                        Status = "Active",
+                        CreatedBy = user.Id,
+                        CreatedTime = DateTime.Now,
+                        UpdatedTime = DateTime.Now
+                    });
+                }
+            }
+        }
+
+        public List<string> GetTakenCourses()
+        {
+            return _repository.GetOrganizations()
+                .Where(o => o.Status == "Active" && o.Course != null)
+                .Select(o => o.Course)
+                .Distinct()
+                .ToList();
+        }
+
+        public bool CourseHasOrganization(string course)
+        {
+            if (string.IsNullOrWhiteSpace(course))
+            {
+                return false;
+            }
+
+            var cleanCourse = course.Trim();
+            return _repository.GetOrganizations()
+                .Any(o => o.Status == "Active" && o.Course == cleanCourse);
+        }
+
+        public string GenerateOrganizationId(string course = null)
+        {
+            var courseCode = GetCourseAcronym(course);
+            var existingIds = _repository.GetOrganizations()
+                .Where(o => o.OrganizationId != null)
+                .Select(o => o.OrganizationId.ToUpper())
+                .ToHashSet();
+
+            var orgCount = _repository.GetOrganizations().Count() + 1;
+            var suffix = 1000 + orgCount;
+            var candidate = $"ORG-{courseCode}-{suffix}";
+
+            while (existingIds.Contains(candidate.ToUpperInvariant()))
+            {
+                suffix++;
+                candidate = $"ORG-{courseCode}-{suffix}";
+            }
+
+            return candidate;
+        }
+
+        /// <summary>
+        /// Registers a new Course Organization directly in dbo.organizations with its generated Organization ID.
+        /// </summary>
+        public string AddOrganizationAccount(OrganizationRegisterViewModel model)
+        {
+            var course = model.Course?.Trim();
+            var orgName = model.OrganizationName?.Trim();
+            var contactEmail = model.ContactEmail?.Trim();
+
+            if (string.IsNullOrWhiteSpace(course))
+            {
+                throw new InvalidDataException("Please select a course/program for this organization.");
+            }
+
+            if (CourseHasOrganization(course))
+            {
+                throw new InvalidDataException($"An organization is already registered for '{course}'. Each course can only have 1 organization.");
+            }
+
+            if (_repository.GetOrganizations().Any(o => o.Name == orgName && o.Status != "Inactive"))
+            {
+                throw new InvalidDataException("An organization with this name already exists.");
+            }
+
+            var generatedOrgId = GenerateOrganizationId(course);
+
+            var organization = new Organization
+            {
+                OrganizationId = generatedOrgId,
+                Name = orgName,
+                Course = course,
+                Description = model.Description?.Trim(),
+                ContactEmail = contactEmail,
+                PasswordHash = PasswordManager.EncryptPassword(model.Password),
+                AdminFirstName = model.FirstName?.Trim(),
+                AdminLastName = model.LastName?.Trim(),
+                Status = "Active",
+                CreatedTime = DateTime.Now,
+                UpdatedTime = DateTime.Now
+            };
+
+            _repository.AddOrganization(organization);
+
+            // Link existing students in this course as Members of the newly created organization
+            var courseStudents = _repository.GetUsers()
+                .Where(u => u.Program == course && u.Status == "Active")
+                .ToList();
+
+            foreach (var student in courseStudents)
+            {
+                if (!_repository.GetOrganizationMembers().Any(m => m.OrganizationId == organization.Id && m.UserId == student.Id))
+                {
+                    _repository.AddOrganizationMember(new OrganizationMember
+                    {
+                        OrganizationId = organization.Id,
+                        UserId = student.Id,
+                        MemberRole = "Member",
+                        Status = "Active",
+                        CreatedBy = student.Id,
+                        CreatedTime = DateTime.Now,
+                        UpdatedTime = DateTime.Now
+                    });
+                }
+            }
+
+            return generatedOrgId;
+        }
+
+        /// <summary>
+        /// Grants or updates Staff permission for an existing student account using their Student ID Number.
+        /// </summary>
+        public void AssignStudentAsStaff(string studentNumber, string role, string accountStatus)
+        {
+            if (string.IsNullOrWhiteSpace(studentNumber))
+            {
+                throw new InvalidDataException("Student ID Number is required to assign staff permissions.");
+            }
+
+            var cleanStudentNo = studentNumber.Trim();
+            var student = _repository.GetUsers().FirstOrDefault(u => u.StudentNumber == cleanStudentNo);
+            if (student == null)
+            {
+                throw new InvalidDataException($"No student account found with Student ID '{cleanStudentNo}'. The student must register a student account first.");
+            }
+
+            var normalizedStatus = string.Equals(accountStatus?.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase)
+                ? "Inactive"
+                : "Active";
+
+            // Map UI role labels to valid CK_org_members_role values ('Admin', 'Officer', 'Staff', 'Member')
+            var dbMemberRole = "Staff";
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                if (role.IndexOf("admin", StringComparison.OrdinalIgnoreCase) >= 0) dbMemberRole = "Admin";
+                else if (role.IndexOf("officer", StringComparison.OrdinalIgnoreCase) >= 0) dbMemberRole = "Officer";
+                else dbMemberRole = "Staff";
+            }
+
+            _repository.EnsureRoleExists("Staff", "Staff", "Student granted organization staff permissions");
+            _repository.EnsureRoleExists("Student", "Student", "Student member account");
+
+            student.UserId = normalizedStatus == "Inactive" ? "Student" : "Staff";
+            student.UpdatedTime = DateTime.Now;
+            _repository.UpdateUser(student);
+
+            var org = _repository.GetOrganizations()
+                .FirstOrDefault(o => o.Status == "Active" && (student.Program == null || o.Course == student.Program))
+                ?? _repository.GetOrganizations().FirstOrDefault(o => o.Status == "Active");
+
+            if (org != null)
+            {
+                var existingMember = _repository.GetOrganizationMembers()
+                    .FirstOrDefault(m => m.OrganizationId == org.Id && m.UserId == student.Id);
+
+                if (existingMember != null)
+                {
+                    existingMember.MemberRole = normalizedStatus == "Inactive" ? "Member" : dbMemberRole;
+                    existingMember.Status = "Active";
+                    existingMember.UpdatedTime = DateTime.Now;
+                    _repository.UpdateOrganizationMember(existingMember);
+                }
+                else
+                {
+                    _repository.AddOrganizationMember(new OrganizationMember
+                    {
+                        OrganizationId = org.Id,
+                        UserId = student.Id,
+                        MemberRole = normalizedStatus == "Inactive" ? "Member" : dbMemberRole,
+                        Status = "Active",
+                        CreatedBy = student.Id,
+                        CreatedTime = DateTime.Now,
+                        UpdatedTime = DateTime.Now
+                    });
+                }
+            }
+        }
+
+        private static string GetCourseAcronym(string course)
+        {
+            if (string.IsNullOrWhiteSpace(course))
+            {
+                return "CAMPUS";
+            }
+
+            var c = course.Trim();
+            if (c.IndexOf("Computer Science", StringComparison.OrdinalIgnoreCase) >= 0) return "BSCS";
+            if (c.IndexOf("Information Technology", StringComparison.OrdinalIgnoreCase) >= 0) return "BSIT";
+            if (c.IndexOf("Information Systems", StringComparison.OrdinalIgnoreCase) >= 0) return "BSIS";
+            if (c.IndexOf("Software Engineering", StringComparison.OrdinalIgnoreCase) >= 0) return "BSSE";
+            if (c.IndexOf("Computer Engineering", StringComparison.OrdinalIgnoreCase) >= 0) return "BSCPE";
+            if (c.IndexOf("Business Administration", StringComparison.OrdinalIgnoreCase) >= 0) return "BSBA";
+
+            return "ORG";
         }
     }
 }
