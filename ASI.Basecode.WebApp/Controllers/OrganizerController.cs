@@ -1,3 +1,4 @@
+using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.ServiceModels.Organizer;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
@@ -6,23 +7,28 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using System;
+using System.IO;
 
 namespace ASI.Basecode.WebApp.Controllers
 {
     /// <summary>
     /// Organizer workspace screens (Dashboard, Scan student pass, Event QR, Register walk-in,
-    /// Manage event, Create event, Your events, Event reports, Event history,
+    /// Manage event, Create event, Event reports, Event history,
     /// Organization profile, Organization staff, Add staff, Organization members, My profile).
-    /// UI and navigation only: the screens show sample data from <see cref="OrganizerSampleData"/>.
     /// </summary>
     [AllowAnonymous]
     public class OrganizerController : ControllerBase<OrganizerController>
     {
+        private readonly IUserService _userService;
+
         public OrganizerController(IHttpContextAccessor httpContextAccessor,
                               ILoggerFactory loggerFactory,
                               IConfiguration configuration,
+                              IUserService userService,
                               IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper)
         {
+            _userService = userService;
         }
 
         /// <summary>Page 1: Organizer dashboard.</summary>
@@ -139,7 +145,8 @@ namespace ASI.Basecode.WebApp.Controllers
             return View(model);
         }
 
-        /// <summary>Page 13: Add staff.</summary>
+        /// <summary>Page 13: Add staff (GET).</summary>
+        [HttpGet]
         public IActionResult AddStaff()
         {
             var model = new OrganizerAddStaffViewModel
@@ -148,6 +155,35 @@ namespace ASI.Basecode.WebApp.Controllers
                 AssignedEvents = OrganizerSampleData.StaffAssignedEvents,
                 AccountStatuses = OrganizerSampleData.StaffAccountStatuses
             };
+            return View(model);
+        }
+
+        /// <summary>Page 13: Add staff (POST) - grants Staff permission to a student account by Student ID Number.</summary>
+        [HttpPost]
+        public IActionResult AddStaff(string studentIdNumber, string fullName, string email, string role, string assignedEvent, string accountStatus)
+        {
+            var model = new OrganizerAddStaffViewModel
+            {
+                Roles = OrganizerSampleData.StaffRoles,
+                AssignedEvents = OrganizerSampleData.StaffAssignedEvents,
+                AccountStatuses = OrganizerSampleData.StaffAccountStatuses
+            };
+
+            try
+            {
+                _userService.AssignStudentAsStaff(studentIdNumber, role, accountStatus);
+                TempData["SuccessMessage"] = $"Student ID '{studentIdNumber}' has been granted {role ?? "Staff"} permissions.";
+                return RedirectToAction(nameof(Staff));
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Unable to update staff permissions.";
+            }
+
             return View(model);
         }
 

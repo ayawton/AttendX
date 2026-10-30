@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace ASI.Basecode.Data.Models;
@@ -28,6 +28,8 @@ public partial class User
     public int? UpdatedBy { get; set; }
 
     public DateTime UpdatedTime { get; set; }
+
+    public string Program { get; set; }
 
     public virtual ICollection<ActivityLog> ActivityLogCreatedByNavigations { get; set; } = new List<ActivityLog>();
 

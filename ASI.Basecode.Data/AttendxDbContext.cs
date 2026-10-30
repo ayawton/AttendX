@@ -40,7 +40,7 @@ public partial class AttendxDbContext : DbContext
     {
         if (!optionsBuilder.IsConfigured)
         {
-            optionsBuilder.UseSqlServer("Server=.\\DEV; Database=attendx_db; Trusted_Connection=True; MultipleActiveResultSets=true; TrustServerCertificate=True");
+            optionsBuilder.UseSqlServer("Server=localhost; Database=attendx_db; Trusted_Connection=True; MultipleActiveResultSets=true; TrustServerCertificate=True");
         }
     }
 
@@ -332,7 +332,23 @@ public partial class AttendxDbContext : DbContext
         {
             entity.ToTable("organizations");
 
+            entity.HasIndex(e => e.OrganizationId, "UQ_organizations_organization_id")
+                .IsUnique()
+                .HasFilter("([organization_id] IS NOT NULL)");
+
             entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.AdminFirstName)
+                .HasMaxLength(100)
+                .HasColumnName("admin_first_name");
+            entity.Property(e => e.AdminLastName)
+                .HasMaxLength(100)
+                .HasColumnName("admin_last_name");
+            entity.Property(e => e.ContactEmail)
+                .HasMaxLength(150)
+                .HasColumnName("contact_email");
+            entity.Property(e => e.Course)
+                .HasMaxLength(150)
+                .HasColumnName("course");
             entity.Property(e => e.CreatedBy).HasColumnName("created_by");
             entity.Property(e => e.CreatedTime).HasColumnName("created_time");
             entity.Property(e => e.Description).HasColumnName("description");
@@ -343,6 +359,12 @@ public partial class AttendxDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(150)
                 .HasColumnName("name");
+            entity.Property(e => e.OrganizationId)
+                .HasMaxLength(50)
+                .HasColumnName("organization_id");
+            entity.Property(e => e.PasswordHash)
+                .HasMaxLength(255)
+                .HasColumnName("password_hash");
             entity.Property(e => e.Status)
                 .IsRequired()
                 .HasMaxLength(20)
@@ -469,6 +491,9 @@ public partial class AttendxDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(255)
                 .HasColumnName("password_hash");
+            entity.Property(e => e.Program)
+                .HasMaxLength(150)
+                .HasColumnName("program");
             entity.Property(e => e.Status)
                 .IsRequired()
                 .HasMaxLength(20)

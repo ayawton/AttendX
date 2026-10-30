@@ -1,7 +1,12 @@
 @using ASI.Basecode.Services.ServiceModels.Organizer
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
 @{
     var active = ViewData["ActiveNav"] as string ?? "";
-    var orgName = OrganizerSampleData.Organizer.OrganizationName;
+    var sessionOrg = HttpContextAccessor.HttpContext?.Session?.GetString("OrganizationName");
+    var orgName = !string.IsNullOrWhiteSpace(sessionOrg)
+        ? sessionOrg
+        : OrganizerSampleData.Organizer.OrganizationName;
 }
 <aside class="sx-sidebar" aria-label="Organizer navigation">
     <div class="sx-sidebar-brand">

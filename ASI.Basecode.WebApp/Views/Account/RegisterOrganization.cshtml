@@ -1,0 +1,283 @@
+@using ASI.Basecode.Services.ServiceModels
+@model OrganizationRegisterViewModel
+@{
+    ViewBag.LoginView = true;
+    ViewData["Title"] = "AttendX - Create Organization Account";
+    var takenCourses = Model?.TakenCourses ?? new List<string>();
+}
+@section styles {
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+}
+
+<div class="reg-page-wrapper">
+    <!-- Decorative Green Hue Background Elements -->
+    <div class="reg-bg-decorations" aria-hidden="true">
+        <div class="reg-bg-circle-1"></div>
+        <div class="reg-bg-circle-2"></div>
+        <div class="reg-bg-circle-3"></div>
+        <div class="reg-bg-organic-top"></div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="reg-top-bar">
+        <a asp-controller="Account" asp-action="Login" class="brand-logo-container">
+            <span class="brand-logo-text"><span class="brand-logo-attend">Attend</span><span class="brand-logo-x">X</span></span>
+        </a>
+        <a asp-controller="Account" asp-action="Login" class="reg-back-link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Back to Sign In</span>
+        </a>
+    </header>
+
+    <!-- Main Registration White Card -->
+    <div class="reg-card">
+        <div class="reg-type-tabs" role="tablist" aria-label="Account registration type">
+            <a asp-controller="Account" asp-action="Register" class="reg-type-tab" role="tab" aria-selected="false">
+                Student Account
+            </a>
+            <a asp-controller="Account" asp-action="RegisterOrganization" class="reg-type-tab is-active" role="tab" aria-selected="true">
+                Organization Account
+            </a>
+        </div>
+
+        <div class="reg-header">
+            <h1 class="reg-title">Create Organization Account</h1>
+            <p class="reg-subtitle">
+                Register the official student organization for your course.<br />
+                Each course is limited to <strong>1 organization</strong>. Your <strong>Organization ID</strong> is generated upon creation for signing in.
+            </p>
+        </div>
+
+        <!-- Auto-generated Organization ID preview -->
+        <div class="reg-org-id-preview">
+            <div class="reg-org-id-info">
+                <span class="reg-org-id-label">Generated Organization Login ID (Preview)</span>
+                <strong class="reg-org-id-value" id="orgIdPreview">@(Model?.GeneratedOrganizationId ?? "ORG-BSCS-1001")</strong>
+            </div>
+            <span class="reg-org-id-badge">Auto-generated on creation</span>
+        </div>
+
+        <form method="post" action="/Account/RegisterOrganization" id="registerOrgForm" class="reg-form">
+            @Html.AntiForgeryToken()
+
+            <!-- Row 1: Organization Name & Course (1 Org per Course) -->
+            <div class="reg-form-grid-2">
+                <div class="reg-form-group">
+                    <label class="reg-label" for="OrganizationName">Organization Name *</label>
+                    <input type="text"
+                           id="OrganizationName"
+                           class="reg-input"
+                           asp-for="OrganizationName"
+                           placeholder="e.g. Campus Computing Society" />
+                    <span asp-validation-for="OrganizationName" class="reg-val-error"></span>
+                </div>
+                <div class="reg-form-group">
+                    <label class="reg-label" for="Course">Course / Program (1 Organization per Course) *</label>
+                    <div class="reg-select-wrapper">
+                        <select id="Course" class="reg-select" asp-for="Course">
+                            <option value="" disabled selected>Select Course / Program</option>
+                            @foreach (var course in OrganizationRegisterViewModel.AvailableCourses)
+                            {
+                                var isTaken = takenCourses.Contains(course);
+                                if (isTaken)
+                                {
+                                    <option value="@course" disabled>@course (Organization already registered)</option>
+                                }
+                                else
+                                {
+                                    <option value="@course">@course</option>
+                                }
+                            }
+                        </select>
+                        <span class="reg-select-arrow">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </span>
+                    </div>
+                    <span asp-validation-for="Course" class="reg-val-error"></span>
+                </div>
+            </div>
+
+            <!-- Row 2: Mission & Description -->
+            <div class="reg-form-group">
+                <label class="reg-label" for="Description">Mission &amp; Description *</label>
+                <textarea id="Description"
+                          class="reg-textarea"
+                          asp-for="Description"
+                          rows="2"
+                          placeholder="Describe your organization's mission and purpose for students in this course"></textarea>
+                <span asp-validation-for="Description" class="reg-val-error"></span>
+            </div>
+
+            <!-- Row 3: Admin/President First Name & Last Name -->
+            <div class="reg-form-grid-2">
+                <div class="reg-form-group">
+                    <label class="reg-label" for="FirstName">Admin / President First Name *</label>
+                    <input type="text"
+                           id="FirstName"
+                           class="reg-input"
+                           asp-for="FirstName"
+                           placeholder="e.g. Jamie" />
+                    <span asp-validation-for="FirstName" class="reg-val-error"></span>
+                </div>
+                <div class="reg-form-group">
+                    <label class="reg-label" for="LastName">Admin / President Last Name *</label>
+                    <input type="text"
+                           id="LastName"
+                           class="reg-input"
+                           asp-for="LastName"
+                           placeholder="e.g. Dela Cruz" />
+                    <span asp-validation-for="LastName" class="reg-val-error"></span>
+                </div>
+            </div>
+
+            <!-- Row 4: Contact Email -->
+            <div class="reg-form-group">
+                <label class="reg-label" for="ContactEmail">Organization Contact Email *</label>
+                <input type="email"
+                       id="ContactEmail"
+                       class="reg-input"
+                       asp-for="ContactEmail"
+                       placeholder="e.g. computing.society@university.edu (for contact only; login uses Organization ID)" />
+                <span asp-validation-for="ContactEmail" class="reg-val-error"></span>
+            </div>
+
+            <!-- Row 5: Password & Confirm Password -->
+            <div class="reg-form-grid-2">
+                <div class="reg-form-group">
+                    <label class="reg-label" for="Password">Password *</label>
+                    <div class="reg-input-with-icon">
+                        <input type="password"
+                               id="Password"
+                               class="reg-input"
+                               asp-for="Password"
+                               placeholder="Enter password"
+                               autocomplete="new-password" />
+                        <button type="button" class="reg-pwd-toggle" id="togglePasswordBtn" aria-label="Toggle password visibility">
+                            <svg id="pwdEyeOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                                <line x1="1" y1="1" x2="23" y2="23" />
+                            </svg>
+                            <svg id="pwdEyeOn" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="reg-val-error"></span>
+                </div>
+
+                <div class="reg-form-group">
+                    <label class="reg-label" for="ConfirmPassword">Confirm Password *</label>
+                    <div class="reg-input-with-icon">
+                        <input type="password"
+                               id="ConfirmPassword"
+                               class="reg-input"
+                               asp-for="ConfirmPassword"
+                               placeholder="Confirm password"
+                               autocomplete="new-password" />
+                        <button type="button" class="reg-pwd-toggle" id="toggleConfirmPasswordBtn" aria-label="Toggle confirm password visibility">
+                            <svg id="cpwdEyeOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                                <line x1="1" y1="1" x2="23" y2="23" />
+                            </svg>
+                            <svg id="cpwdEyeOn" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="reg-val-error"></span>
+                </div>
+            </div>
+
+            <!-- Row 6: Terms and Conditions -->
+            <div class="reg-terms-row">
+                <label class="reg-terms-label">
+                    <input type="checkbox"
+                           class="reg-checkbox"
+                           asp-for="AgreeToTerms"
+                           id="AgreeToTerms" />
+                    <span>I agree to <a href="javascript:void(0)" class="reg-terms-link">Terms &amp; Condition</a></span>
+                </label>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="reg-action-row">
+                <button type="submit" class="reg-submit-btn">
+                    Create Organization Account
+                </button>
+            </div>
+
+            <!-- Footer -->
+            <div class="reg-login-prompt">
+                Already have an Organization ID or Student ID? <a asp-controller="Account" asp-action="Login" class="reg-login-link">Login</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        (function () {
+            function setupPasswordToggle(btnId, inputId, offIconId, onIconId) {
+                var btn = document.getElementById(btnId);
+                var input = document.getElementById(inputId);
+                var offIcon = document.getElementById(offIconId);
+                var onIcon = document.getElementById(onIconId);
+
+                if (btn && input && offIcon && onIcon) {
+                    btn.addEventListener('click', function () {
+                        var isPassword = input.getAttribute('type') === 'password';
+                        input.setAttribute('type', isPassword ? 'text' : 'password');
+                        if (isPassword) {
+                            offIcon.style.display = 'none';
+                            onIcon.style.display = 'block';
+                        } else {
+                            offIcon.style.display = 'block';
+                            onIcon.style.display = 'none';
+                        }
+                    });
+                }
+            }
+
+            setupPasswordToggle('togglePasswordBtn', 'Password', 'pwdEyeOff', 'pwdEyeOn');
+            setupPasswordToggle('toggleConfirmPasswordBtn', 'ConfirmPassword', 'cpwdEyeOff', 'cpwdEyeOn');
+
+            // Update Organization ID preview when Course changes
+            var courseSelect = document.getElementById('Course');
+            var orgIdPreview = document.getElementById('orgIdPreview');
+            var suffix = '@((Model?.GeneratedOrganizationId ?? "ORG-BSCS-1001").Split('-').LastOrDefault() ?? "1001")';
+
+            var acronyms = {
+                'Bachelor of Science in Computer Science': 'BSCS',
+                'Bachelor of Science in Information Technology': 'BSIT',
+                'Bachelor of Science in Information Systems': 'BSIS',
+                'Bachelor of Science in Software Engineering': 'BSSE',
+                'Bachelor of Science in Computer Engineering': 'BSCPE',
+                'Bachelor of Science in Business Administration': 'BSBA'
+            };
+
+            if (courseSelect && orgIdPreview) {
+                courseSelect.addEventListener('change', function () {
+                    var code = acronyms[courseSelect.value] || 'ORG';
+                    orgIdPreview.textContent = 'ORG-' + code + '-' + suffix;
+                });
+            }
+
+            var errorMessage = '@TempData["ErrorMessage"]';
+            if (errorMessage) {
+                toastr.error(errorMessage);
+            }
+            var successMessage = '@TempData["SuccessMessage"]';
+            if (successMessage) {
+                toastr.success(successMessage);
+            }
+        })();
+    </script>
+}
+
