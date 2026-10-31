@@ -1,0 +1,182 @@
+@model System.Collections.Generic.IList<ASI.Basecode.Services.ServiceModels.Student.EventDetailViewModel>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Events oversight - AttendX";
+    ViewData["ActiveNav"] = "events";
+}
+
+<!-- Page Header -->
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Events oversight</h1>
+        <p class="sx-subtitle">Campus-wide monitoring of organization events, capacity compliance, and live attendance check-ins.</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+        <button type="button" class="sx-btn sx-btn-outline" onclick="window.print()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Export event summary
+        </button>
+    </div>
+</div>
+
+<!-- 4 Admin Oversight KPI Metric Cards -->
+<div class="adm-events-kpi">
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Total campus events</span>
+            <partial name="_Icon" model='"calendar"' />
+        </div>
+        <p class="ox-stat-value">158</p>
+        <p class="ox-stat-sub">Across 42 student organizations</p>
+    </div>
+
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Active / ongoing now</span>
+            <partial name="_Icon" model='"user-check"' />
+        </div>
+        <p class="ox-stat-value">2</p>
+        <p class="ox-stat-sub" style="color: #059669; font-weight: 600;">Live QR check-in active</p>
+    </div>
+
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Avg. capacity booked</span>
+            <partial name="_Icon" model='"users"' />
+        </div>
+        <p class="ox-stat-value">84.5%</p>
+        <p class="ox-stat-sub">Within venue safety limits</p>
+    </div>
+
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Check-in validation rate</span>
+            <partial name="_Icon" model='"ticket"' />
+        </div>
+        <p class="ox-stat-value">94.2%</p>
+        <p class="ox-stat-sub">Verified attendance scans</p>
+    </div>
+</div>
+
+<!-- Filter Row (Matching Browse Events Style) -->
+<div class="sx-filter-row">
+    <label class="sx-search">
+        <partial name="_Icon" model='"search"' />
+        <input type="search" placeholder="Search events, venues, or host organizations" aria-label="Search events" id="adminEventSearch" />
+    </label>
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <!-- Event Statuses Filter -->
+        <select class="sx-select" aria-label="Status filter" id="adminEventStatusFilter">
+            <option value="">All event statuses</option>
+            <option value="Ongoing">Ongoing (Active now)</option>
+            <option value="Published">Published</option>
+            <option value="Draft">Draft</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+        </select>
+
+        <select class="sx-select" aria-label="Sort events">
+            <option>Date: soonest first</option>
+            <option>Capacity: highest first</option>
+            <option>Registrations: most booked</option>
+        </select>
+    </div>
+</div>
+
+<!-- Category Chips (Matching Browse Events Style) -->
+<div class="sx-chips" role="group" aria-label="Event categories" style="margin-bottom: 20px;">
+    <button type="button" class="sx-chip is-active">All events</button>
+    <button type="button" class="sx-chip">Tech</button>
+    <button type="button" class="sx-chip">Academic</button>
+    <button type="button" class="sx-chip">Leadership</button>
+    <button type="button" class="sx-chip">Cultural</button>
+    <button type="button" class="sx-chip">Sports</button>
+</div>
+
+<p class="sx-muted-sm sx-count">Showing <strong>@Model.Count</strong> campus events under administration</p>
+
+<!-- Event Cards Grid (Browse Events Style with Admin Oversight Data) -->
+<div class="sx-event-grid" id="adminEventsGrid">
+    @foreach (var item in Model)
+    {
+        var percent = item.Capacity > 0 ? (int)System.Math.Round((double)item.Registered / item.Capacity * 100) : 0;
+        var progressClass = percent >= 95 ? "is-full" : (percent >= 75 ? "is-high" : "");
+
+        <article class="adm-event-card" data-status="@item.Status" data-category="@item.Category">
+            <!-- Native Cover -->
+            <div class="sx-event-cover sx-cover-@item.CoverTone">
+                <h3 class="sx-event-cover-title">
+                    @foreach (var line in item.CoverTitleLines ?? new[] { item.Title })
+                    {
+                        <span>@line</span>
+                    }
+                </h3>
+                <span class="sx-event-cover-org">
+                    <span class="adm-org-badge">
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 21h18M3 10h18M12 2l10 8H2l10-8z"></path></svg>
+                        @item.Organization
+                    </span>
+                </span>
+            </div>
+
+            <!-- Card Body -->
+            <div class="sx-event-body">
+                <div class="sx-event-topline">
+                    <span class="sx-event-category">@item.Category</span>
+
+                    @if (item.Status == "Ongoing")
+                    {
+                        <span class="sx-pill sx-pill-success" style="display: inline-flex; align-items: center; gap: 4px;">
+                            <span style="width: 6px; height: 6px; border-radius: 50%; background-color: #10B981;"></span>
+                            Ongoing Now
+                        </span>
+                    }
+                    else if (item.Status == "Published")
+                    {
+                        <span class="sx-badge" style="background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">Published</span>
+                    }
+                    else if (item.Status == "Draft")
+                    {
+                        <span class="sx-badge" style="background-color: #F1F5F9; color: #475569;">Draft</span>
+                    }
+                    else
+                    {
+                        <span class="sx-badge">@item.Status</span>
+                    }
+                </div>
+
+                <h3 class="sx-event-title">@item.Title</h3>
+                <p class="sx-event-org" style="color: #64748B; font-size: 0.8rem;">Hosted by <strong>@item.Organization</strong></p>
+
+                <p class="sx-icon-line"><partial name="_Icon" model='"calendar"' /><span>@item.Schedule</span></p>
+                <p class="sx-icon-line"><partial name="_Icon" model='"pin"' /><span>@item.Venue</span></p>
+
+                <!-- Capacity & Safety Cap Progress -->
+                <div class="adm-capacity-box">
+                    <div class="adm-capacity-header">
+                        <span style="color: #64748B;">Venue capacity</span>
+                        <strong>@item.Registered / @item.Capacity booked (@percent%)</strong>
+                    </div>
+                    <div class="adm-capacity-track">
+                        <div class="adm-capacity-fill @progressClass" style="width: @percent%;"></div>
+                    </div>
+                </div>
+
+                <!-- Admin Card Footer -->
+                <div class="adm-event-actions-bar">
+                    <span class="sx-muted-sm">@item.AvailabilityText</span>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <a class="sx-link" asp-controller="Admin" asp-action="EventDetails" asp-route-id="@item.Id" title="Inspect event details">
+                            Inspect <partial name="_Icon" model='"arrow-right"' />
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    }
+</div>

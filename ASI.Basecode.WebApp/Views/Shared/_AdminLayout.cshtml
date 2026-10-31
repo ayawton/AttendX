@@ -1,0 +1,81 @@
+@{
+    var active = ViewData["ActiveNav"] as string ?? "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "AttendX - Admin")</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/css/student.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @RenderSection("Styles", required: false)
+</head>
+<body class="sx-body">
+    <div class="sx-shell">
+        <!-- Native Admin Sidebar -->
+        <aside class="sx-sidebar" aria-label="Admin navigation">
+            <div class="sx-sidebar-brand">
+                <a class="sx-logo" asp-controller="Admin" asp-action="Dashboard" aria-label="AttendX home">
+                    <span class="sx-logo-attend">Attend</span><span class="sx-logo-x">X</span>
+                </a>
+            </div>
+
+            <div class="sx-campus">
+                <span class="sx-campus-icon"><partial name="_Icon" model='"campus"' /></span>
+                <span class="sx-campus-text">
+                    <strong>System Administration</strong>
+                    <small>Admin workspace</small>
+                </span>
+            </div>
+
+            <nav class="sx-nav">
+                <a class="sx-nav-item @(active == "dashboard" ? "is-active" : "")" asp-controller="Admin" asp-action="Dashboard" aria-current="@(active == "dashboard" ? "page" : null)">
+                    <partial name="_Icon" model='"dashboard"' /><span>Dashboard</span>
+                </a>
+                <a class="sx-nav-item @(active == "users" ? "is-active" : "")" asp-controller="Admin" asp-action="Users" aria-current="@(active == "users" ? "page" : null)">
+                    <partial name="_Icon" model='"users"' /><span>Users</span>
+                </a>
+                <a class="sx-nav-item @(active == "organization" ? "is-active" : "")" asp-controller="Admin" asp-action="Organization" aria-current="@(active == "organization" ? "page" : null)">
+                    <partial name="_Icon" model='"campus"' /><span>Organization</span>
+                </a>
+                <a class="sx-nav-item @(active == "events" ? "is-active" : "")" asp-controller="Admin" asp-action="Events" aria-current="@(active == "events" ? "page" : null)">
+                    <partial name="_Icon" model='"calendar"' /><span>Events oversight</span>
+                </a>
+                <a class="sx-nav-item @(active == "logs" || active == "history" ? "is-active" : "")" asp-controller="Admin" asp-action="Logs" aria-current="@(active == "logs" || active == "history" ? "page" : null)">
+                    <partial name="_Icon" model='"history"' /><span>Activity logs</span>
+                </a>
+            </nav>
+
+            <div class="sx-sidebar-bottom">
+                <a class="sx-nav-item sx-nav-item-small @(active == "profile" ? "is-active" : "")" asp-controller="Admin" asp-action="Dashboard" aria-current="@(active == "profile" ? "page" : null)">
+                    <partial name="_Icon" model='"gear"' /><span>My profile</span>
+                </a>
+                <a class="sx-nav-item sx-nav-item-small" asp-controller="Account" asp-action="SignOutUser">
+                    <partial name="_Icon" model='"logout"' /><span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <div class="sx-main">
+            <partial name="_OrganizerTopbar" />
+
+            @RenderSection("Banner", required: false)
+
+            <main class="sx-content" role="main">
+                @RenderBody()
+
+                <p class="sx-footnote">All event times are shown in Philippine time (PHT, UTC+8). Sample organizations and records are illustrative.</p>
+            </main>
+        </div>
+    </div>
+
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>
