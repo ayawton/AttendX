@@ -1,31 +1,46 @@
-using ASI.Basecode.Services.ServiceModels.Student;
+using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using System.Linq;
 
 namespace ASI.Basecode.WebApp.Controllers
 {
     /// <summary>
-    /// Notifications screen.
-    /// UI and navigation only: the screens show sample data from <see cref="StudentSampleData"/>.
+    /// Notifications screen: list, mark as read, mark all as read.
     /// </summary>
-    public class NotificationsController : ControllerBase<NotificationsController>
+    public class NotificationsController : StudentControllerBase<NotificationsController>
     {
         public NotificationsController(IHttpContextAccessor httpContextAccessor,
                               ILoggerFactory loggerFactory,
                               IConfiguration configuration,
-                              IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper)
+                              IStudentService studentService,
+                              IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper, studentService)
         {
         }
 
         /// <summary>Notification list.</summary>
         public IActionResult Index()
         {
-            return View(StudentSampleData.Notifications);
+            return View(StudentService.GetNotifications(StudentId));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult MarkRead(int id)
+        {
+            StudentService.MarkNotificationRead(StudentId, id);
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult MarkAllRead()
+        {
+            StudentService.MarkAllNotificationsRead(StudentId);
+            return RedirectToAction("Index");
         }
     }
 }

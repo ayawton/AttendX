@@ -1,7 +1,7 @@
 @using ASI.Basecode.Services.ServiceModels.Student
 @{
     var active = ViewData["ActiveNav"] as string ?? "";
-    var unread = StudentSampleData.UnreadNotificationCount;
+    var unread = (ViewData["Shell"] as ShellViewModel)?.UnreadNotifications ?? 0;
 }
 <aside class="sx-sidebar" aria-label="Student navigation">
     <div class="sx-sidebar-brand">

@@ -5,10 +5,6 @@
     ViewData["ActiveNav"] = "browse";
 }
 
-@section Banner {
-    <partial name="_PreviewBanner" />
-}
-
 <a class="sx-back-link" asp-controller="Events" asp-action="Index">Back to events <partial name="_Icon" model='"arrow-left"' /></a>
 
 <div class="sx-page-head sx-page-head-tight">
@@ -36,13 +32,16 @@
             <div><dt>Category</dt><dd>@Model.Category</dd></div>
         </dl>
 
-        <h2 class="sx-card-title sx-expect-title">What to expect</h2>
-        <ul class="sx-expect-list">
-            @foreach (var item in Model.Agenda)
-            {
-                <li>@item</li>
-            }
-        </ul>
+        @if (Model.Agenda.Count > 0)
+        {
+            <h2 class="sx-card-title sx-expect-title">What to expect</h2>
+            <ul class="sx-expect-list">
+                @foreach (var item in Model.Agenda)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        }
     </section>
 
     <aside class="sx-card sx-card-pad sx-place-card">
@@ -60,16 +59,36 @@
         {
             <div class="sx-notice sx-notice-success"><partial name="_Icon" model='"check-circle"' /><span>You already have a confirmed registration.</span></div>
             <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Registrations" asp-action="Pass" asp-route-id="@Model.Id">View my pass</a>
+            @if (Model.CanCancel)
+            {
+                <form class="sx-inline-form sx-place-cancel" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@Model.Id" data-confirm="Cancel your registration for @(Model.Title)?">
+                    <input type="hidden" name="returnTo" value="details" />
+                    <button type="submit" class="sx-link-danger">Cancel registration</button>
+                </form>
+            }
         }
         else if (Model.RegistrationState == "Waitlisted")
         {
             <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>You are on the waitlist for this event.</span></div>
             <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Registrations" asp-action="Index">View my registrations</a>
+            @if (Model.CanCancel)
+            {
+                <form class="sx-inline-form sx-place-cancel" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@Model.Id" data-confirm="Leave the waitlist for @(Model.Title)?">
+                    <input type="hidden" name="returnTo" value="details" />
+                    <button type="submit" class="sx-link-danger">Leave waitlist</button>
+                </form>
+            }
+        }
+        else if (Model.CanRegister)
+        {
+            <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>@(Model.PlacesAvailable > 0 ? "Registration is open for this event." : "This event is full. You can join the waitlist and we'll tell you if a place opens up.")</span></div>
+            <form method="post" asp-controller="Events" asp-action="Register" asp-route-id="@Model.Id">
+                <button type="submit" class="sx-btn sx-btn-primary sx-btn-block">@Model.RegisterLabel</button>
+            </form>
         }
         else
         {
-            <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>Registration is open for this event.</span></div>
-            <button type="button" class="sx-btn sx-btn-primary sx-btn-block">Register for this event</button>
+            <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>@Model.RegistrationNotice</span></div>
         }
     </aside>
 </div>

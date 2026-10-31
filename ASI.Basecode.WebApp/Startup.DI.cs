@@ -35,10 +35,15 @@ namespace ASI.Basecode.WebApp
             // Services
             this._services.TryAddSingleton<TokenValidationParametersFactory>();
             this._services.AddScoped<IUserService, UserService>();
+            this._services.AddScoped<IStudentService, StudentService>();
           
 
             // Repositories
             this._services.AddScoped<IUserRepository, UserRepository>();
+            this._services.AddScoped<IEventRepository, EventRepository>();
+            this._services.AddScoped<IEventRegistrationRepository, EventRegistrationRepository>();
+            this._services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+            this._services.AddScoped<INotificationRepository, NotificationRepository>();
 
             // Manager Class
             this._services.AddScoped<SignInManager>();

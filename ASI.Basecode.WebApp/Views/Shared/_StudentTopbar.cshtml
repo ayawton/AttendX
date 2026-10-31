@@ -1,22 +1,31 @@
 @using ASI.Basecode.Services.ServiceModels.Student
 @{
-    var student = StudentSampleData.Student;
+    var shell = ViewData["Shell"] as ShellViewModel ?? new ShellViewModel { FullName = "Student", Initials = "?", Role = "Student" };
 }
 <header class="sx-topbar">
     <span class="sx-topbar-title">Student workspace</span>
     <div class="sx-topbar-right">
-        <a class="sx-bell" asp-controller="Notifications" asp-action="Index" aria-label="Notifications">
+        <a class="sx-bell" asp-controller="Notifications" asp-action="Index" aria-label="Notifications@(shell.UnreadNotifications > 0 ? " (" + shell.UnreadNotifications + " unread)" : "")">
             <partial name="_Icon" model='"bell"' />
-            @if (StudentSampleData.UnreadNotificationCount > 0)
+            @if (shell.UnreadNotifications > 0)
             {
                 <span class="sx-bell-dot"></span>
             }
         </a>
         <a class="sx-user" asp-controller="Profile" asp-action="Index">
-            <span class="sx-avatar">@student.Initials</span>
+            <span class="sx-avatar">
+                @if (!string.IsNullOrWhiteSpace(shell.AvatarUrl))
+                {
+                    <img src="@Url.Content("~/" + shell.AvatarUrl.TrimStart('/'))" alt="" />
+                }
+                else
+                {
+                    @shell.Initials
+                }
+            </span>
             <span class="sx-user-text">
-                <strong>@student.FullName</strong>
-                <small>@student.Role</small>
+                <strong>@shell.FullName</strong>
+                <small>@shell.Role</small>
             </span>
         </a>
     </div>

@@ -1,0 +1,56 @@
+/* ==========================================================================
+   AttendX - Student workspace: additions for the working screens.
+   Loaded after student.css. Only adds what the live behaviour needs (messages,
+   empty states, links styled as tabs/chips, camera video, form errors, avatar
+   photos); the designed layout and colours are untouched.
+   ========================================================================== */
+
+/* Messages shown after an action (registered, cancelled, saved...) */
+.sx-flash { margin-bottom: 16px; }
+.sx-notice-error { background: #FDECEA; border-color: #F5C9C5; color: #A3231C; }
+
+/* Forms that sit inside layouts built for a single button or link */
+.sx-inline-form { display: inline; margin: 0; }
+.sx-place-cancel { display: block; text-align: center; margin-top: 12px; }
+.sx-btn[disabled], .sx-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Empty states */
+.sx-empty { padding: 32px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.sx-empty strong { font-size: 15px; }
+.sx-empty .sx-btn { margin-top: 10px; }
+
+/* Links that look like the designed tabs and chips */
+a.sx-tab { display: inline-block; text-decoration: none; }
+a.sx-chip { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+.sx-filter-row .sx-search { flex: 1 1 320px; }
+
+/* Pass QR is drawn as SVG inside the designed 190px box */
+.sx-pass-qr svg { display: block; width: 100%; height: 100%; }
+@media print {
+    .sx-sidebar, .sx-topbar, .sx-flash, .sx-footnote, .sx-pass .sx-btn, .sx-page-head { display: none !important; }
+}
+
+/* Avatar photo */
+.sx-avatar { overflow: hidden; }
+.sx-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Scan: live camera */
+.sx-camera { position: relative; overflow: hidden; }
+.sx-camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sx-camera-idle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.sx-camera.is-live .sx-camera-idle { display: none; }
+.sx-scan-code { margin: 12px 0; }
+.sx-scan-code input { text-transform: uppercase; letter-spacing: .04em; }
+
+/* Profile: validation and file picker */
+.sx-field.has-error input { border-color: var(--sx-danger); }
+.sx-field > .sx-field-error, .sx-field-error { font-size: 12px; font-weight: 400; color: var(--sx-danger); min-height: 0; }
+.sx-field-error:empty { display: none; }
+.sx-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.sx-dropzone { cursor: pointer; }
+.sx-field:focus-within .sx-dropzone { border-color: var(--sx-teal); box-shadow: 0 0 0 3px rgba(15, 118, 110, .12); }
+.sx-field.has-error .sx-dropzone { border-color: var(--sx-danger); }
+.sx-password-card { margin-top: 20px; }
+.sx-password-card .sx-card-title { margin-bottom: 16px; }
+.sx-scan-code input::placeholder { text-transform: none; letter-spacing: 0; }
+.sx-profile-name { max-width: none; white-space: nowrap; }
