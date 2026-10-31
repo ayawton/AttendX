@@ -8,6 +8,21 @@
 <h1 class="sx-h1">Register walk-in</h1>
 <p class="sx-subtitle">Register an existing student on site, including after the deadline.</p>
 
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sx-notice sx-notice-success" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"check-circle"' />
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
 <div class="sx-card ox-event-bar">
     <div>
         <h2 class="sx-card-title">@Model.CurrentEvent.Title</h2>
@@ -15,10 +30,17 @@
     </div>
     <div class="ox-event-bar-right">
         <span class="sx-badge">@Model.CurrentEvent.Status</span>
-        <select class="sx-select ox-event-select" aria-label="Select event">
-            @foreach (var ev in Model.Events)
+        <select class="sx-select ox-event-select" aria-label="Select event" onchange="if(this.value) window.location.href='@Url.Action("RegisterWalkIn", "Organizer")?id=' + this.value;">
+            @if (Model.Events == null || Model.Events.Count == 0)
             {
-                <option value="@ev.Id" selected="@(ev.Id == Model.CurrentEvent.Id ? "selected" : null)">@ev.Title</option>
+                <option value="">No events yet</option>
+            }
+            else
+            {
+                @foreach (var ev in Model.Events)
+                {
+                    <option value="@ev.Id" selected="@(ev.Id == Model.CurrentEvent.Id ? "selected" : null)">@ev.Title</option>
+                }
             }
         </select>
     </div>
@@ -29,9 +51,10 @@
     <span>Walk-in registration bypasses the deadline only. @Model.CurrentEvent.AvailableCapacity places remain; capacity is still enforced.</span>
 </div>
 
-<div class="ox-walkin-toolbar">
-    <input type="search" class="ox-search-input" placeholder="Search Student ID or name" aria-label="Search Student ID or name" />
-</div>
+<form method="get" asp-controller="Organizer" asp-action="RegisterWalkIn" class="ox-walkin-toolbar">
+    <input type="hidden" name="id" value="@Model.CurrentEvent.Id" />
+    <input type="search" name="search" value="@ViewBag.SearchQuery" class="ox-search-input" placeholder="Search Student ID or name" aria-label="Search Student ID or name" />
+</form>
 
 <div class="sx-card ox-table-card">
     <table class="ox-table">
@@ -44,28 +67,43 @@
             </tr>
         </thead>
         <tbody>
-            @foreach (var student in Model.Students)
+            @if (Model.Students == null || Model.Students.Count == 0)
             {
                 <tr>
-                    <td class="sx-mono">@student.StudentNumber</td>
-                    <td>@student.FullName</td>
-                    <td>@student.Program</td>
-                    <td>
-                        <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Register student</button>
+                    <td colspan="4" style="text-align: center; padding: 28px; color: #64748b;">
+                        No registered student accounts found.
                     </td>
                 </tr>
+            }
+            else
+            {
+                @foreach (var student in Model.Students)
+                {
+                    <tr>
+                        <td class="sx-mono">@student.StudentNumber</td>
+                        <td>@student.FullName</td>
+                        <td>@student.Program</td>
+                        <td>
+                            <form method="post" asp-controller="Organizer" asp-action="RegisterWalkInStudent" style="display:inline;">
+                                <input type="hidden" name="eventId" value="@Model.CurrentEvent.Id" />
+                                <input type="hidden" name="studentNumber" value="@student.StudentNumber" />
+                                <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm" @(Model.CurrentEvent.Id == 0 || Model.CurrentEvent.AvailableCapacity <= 0 ? "disabled" : null)>Register student</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
             }
         </tbody>
     </table>
 
     <div class="ox-table-footer">
-        <span class="ox-table-count">1&ndash;10 of @Model.TotalRecords records</span>
+        <span class="ox-table-count">@(Model.TotalRecords == 0 ? "0" : $"1–{Model.TotalRecords}") of @Model.TotalRecords records</span>
         <div class="ox-pagination">
             <button type="button" class="ox-page-btn" disabled aria-label="Previous page">
                 <partial name="_Icon" model='"chevron-left"' />
             </button>
             <span class="ox-page-label">Page @Model.CurrentPage of @Model.TotalPages</span>
-            <button type="button" class="ox-page-btn" aria-label="Next page">
+            <button type="button" class="ox-page-btn" disabled aria-label="Next page">
                 <partial name="_Icon" model='"chevron-right"' />
             </button>
         </div>
@@ -73,4 +111,3 @@
 </div>
 
 <partial name="_OrganizerSubnav" model='"walkin"' />
-

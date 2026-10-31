@@ -9,10 +9,6 @@ namespace ASI.Basecode.Data.Models;
 /// </summary>
 public partial class Event
 {
-    [Column("category")]
-    [StringLength(30)]
-    public string Category { get; set; }
-
     /// <summary>"What to expect" items, one per line.</summary>
     [Column("agenda")]
     public string Agenda { get; set; }

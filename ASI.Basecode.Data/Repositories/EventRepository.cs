@@ -14,7 +14,77 @@ namespace ASI.Basecode.Data.Repositories
 
         public IQueryable<Event> GetEvents()
         {
-            return this.GetDbSet<Event>().Include(e => e.Organization);
+            return this.GetDbSet<Event>()
+                .Include(e => e.Organization)
+                .Include(e => e.EventRegistrations)
+                .Include(e => e.Attendances);
+        }
+
+        public IQueryable<EventRegistration> GetEventRegistrations()
+        {
+            return this.GetDbSet<EventRegistration>()
+                .Include(r => r.Event)
+                .ThenInclude(e => e.Organization)
+                .Include(r => r.Student)
+                .Include(r => r.Attendance);
+        }
+
+        public IQueryable<Attendance> GetAttendances()
+        {
+            return this.GetDbSet<Attendance>()
+                .Include(a => a.Student)
+                .Include(a => a.Event);
+        }
+
+        public IQueryable<Organization> GetOrganizations()
+        {
+            return this.GetDbSet<Organization>();
+        }
+
+        public IQueryable<OrganizationMember> GetOrganizationMembers()
+        {
+            return this.GetDbSet<OrganizationMember>()
+                .Include(m => m.User)
+                .Include(m => m.Organization);
+        }
+
+        public IQueryable<User> GetUsers()
+        {
+            return this.GetDbSet<User>();
+        }
+
+        public Event GetEventById(int id)
+        {
+            return this.GetDbSet<Event>()
+                .Include(e => e.Organization)
+                .Include(e => e.EventRegistrations)
+                .Include(e => e.Attendances)
+                .FirstOrDefault(e => e.Id == id);
+        }
+
+        public void AddEvent(Event ev)
+        {
+            this.GetDbSet<Event>().Add(ev);
+            UnitOfWork.SaveChanges();
+        }
+
+        public void UpdateEvent(Event ev)
+        {
+            this.SetEntityState(ev, EntityState.Modified);
+            UnitOfWork.SaveChanges();
+        }
+
+        public void AddEventRegistration(EventRegistration registration)
+        {
+            this.GetDbSet<EventRegistration>().Add(registration);
+            UnitOfWork.SaveChanges();
+        }
+
+        public void UpdateEventRegistration(EventRegistration registration)
+        {
+            this.SetEntityState(registration, EntityState.Modified);
+            UnitOfWork.SaveChanges();
         }
     }
 }
+

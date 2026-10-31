@@ -5,7 +5,17 @@ namespace ASI.Basecode.Data.Interfaces
 {
     public interface IEventRepository
     {
-        /// <summary>All events with their organization loaded.</summary>
         IQueryable<Event> GetEvents();
+        IQueryable<EventRegistration> GetEventRegistrations();
+        IQueryable<Attendance> GetAttendances();
+        IQueryable<Organization> GetOrganizations();
+        IQueryable<OrganizationMember> GetOrganizationMembers();
+        IQueryable<User> GetUsers();
+        Event GetEventById(int id);
+        void AddEvent(Event ev);
+        void UpdateEvent(Event ev);
+        void AddEventRegistration(EventRegistration registration);
+        void UpdateEventRegistration(EventRegistration registration);
     }
 }
+

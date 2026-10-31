@@ -186,8 +186,12 @@ public partial class AttendxDbContext : DbContext
             entity.HasIndex(e => e.EventQrCode, "UQ_events_event_qr_code").IsUnique();
 
             entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.AllowWaitlist).HasColumnName("allow_waitlist");
             entity.Property(e => e.CancellationReason).HasColumnName("cancellation_reason");
             entity.Property(e => e.Capacity).HasColumnName("capacity");
+            entity.Property(e => e.Category)
+                .HasMaxLength(50)
+                .HasColumnName("category");
             entity.Property(e => e.CreatedBy).HasColumnName("created_by");
             entity.Property(e => e.CreatedTime).HasColumnName("created_time");
             entity.Property(e => e.Description).HasColumnName("description");
@@ -219,7 +223,6 @@ public partial class AttendxDbContext : DbContext
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EventCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_events_created_by");
 
             entity.HasOne(d => d.Organization).WithMany(p => p.Events)

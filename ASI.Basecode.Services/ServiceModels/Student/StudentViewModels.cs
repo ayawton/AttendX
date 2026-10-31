@@ -39,6 +39,9 @@ namespace ASI.Basecode.Services.ServiceModels.Student
     /// </summary>
     public class EventCardViewModel
     {
+        /// <summary>Poster/banner image URL set by the organizer (optional).</summary>
+        public string PosterUrl { get; set; }
+
         public int Id { get; set; }
         public string Title { get; set; }
         public string Organization { get; set; }
@@ -73,6 +76,10 @@ namespace ASI.Basecode.Services.ServiceModels.Student
 
     public class EventDetailViewModel : EventCardViewModel
     {
+        public bool AllowWaitlist { get; set; }
+        public bool IsRegistrationOpen { get; set; }
+        public string CancellationReason { get; set; }
+
         public string Description { get; set; }
         public int Registered { get; set; }
         public int Capacity { get; set; }
@@ -123,6 +130,8 @@ namespace ASI.Basecode.Services.ServiceModels.Student
 
     public class RegistrationItemViewModel
     {
+        public string IndividualQrCode { get; set; }
+
         public int EventId { get; set; }
         public EventCardViewModel Event { get; set; }
 
@@ -150,6 +159,8 @@ namespace ASI.Basecode.Services.ServiceModels.Student
 
     public class PassViewModel
     {
+        public string IndividualQrCode { get; set; }
+
         public EventCardViewModel Event { get; set; }
         public StudentSummaryViewModel Student { get; set; }
         public string RegistrationStatus { get; set; }

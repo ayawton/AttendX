@@ -37,7 +37,6 @@ namespace ASI.Basecode.Services.Services
 
             var cleanUserId = userId.Trim();
 
-            // Explicitly disallow email login: login is restricted to Student ID or Organization ID only.
             if (cleanUserId.Contains("@"))
             {
                 return LoginResult.Failed;
@@ -92,7 +91,6 @@ namespace ASI.Basecode.Services.Services
 
             var loginId = user.StudentNumber?.Trim();
 
-            // Check if authenticated from dbo.organizations
             if (!string.IsNullOrWhiteSpace(loginId))
             {
                 var normalized = loginId.ToUpperInvariant();
@@ -112,7 +110,6 @@ namespace ASI.Basecode.Services.Services
                 return "Organizer";
             }
 
-            // Check if Student has Staff permissions in dbo.users or dbo.organization_members
             var activeMemberships = _repository.GetOrganizationMembers()
                 .Where(m => m.UserId == user.Id && m.Status == "Active")
                 .ToList();
@@ -159,7 +156,6 @@ namespace ASI.Basecode.Services.Services
 
             var normalized = cleanId.ToUpperInvariant();
 
-            // 1. Check dbo.organizations by organization_id
             var org = _repository.GetOrganizations().FirstOrDefault(o =>
                 o.OrganizationId != null &&
                 o.OrganizationId.ToUpper() == normalized &&
@@ -171,7 +167,6 @@ namespace ASI.Basecode.Services.Services
                 return "Organizer";
             }
 
-            // 2. Check dbo.users by student_number
             var user = _repository.GetUsers().FirstOrDefault(x =>
                 x.StudentNumber != null &&
                 x.StudentNumber.ToUpper() == normalized &&
@@ -218,6 +213,11 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException("Student ID Number cannot start with 'ORG-'.");
             }
 
+            if (!CourseHasOrganization(model.Program))
+            {
+                throw new InvalidDataException("Please select a course that has a registered organization.");
+            }
+
             var email = !string.IsNullOrWhiteSpace(model.Email)
                 ? model.Email.Trim()
                 : $"{studentNumber.ToLowerInvariant()}@student.attendx.edu";
@@ -245,7 +245,6 @@ namespace ASI.Basecode.Services.Services
 
             _repository.AddUser(user);
 
-            // Automatically link student as a Member of their Course's organization if one exists in dbo.organizations
             if (!string.IsNullOrWhiteSpace(model.Program))
             {
                 var cleanProgram = model.Program.Trim();
@@ -274,6 +273,20 @@ namespace ASI.Basecode.Services.Services
                 .Where(o => o.Status == "Active" && o.Course != null)
                 .Select(o => o.Course)
                 .Distinct()
+                .ToList();
+        }
+
+        public List<RegisteredCourseOrgItem> GetRegisteredCourseOrganizations()
+        {
+            return _repository.GetOrganizations()
+                .Where(o => o.Status == "Active" && o.Course != null && o.Course != "")
+                .OrderBy(o => o.Course)
+                .Select(o => new RegisteredCourseOrgItem
+                {
+                    OrganizationId = o.Id,
+                    OrganizationName = o.Name,
+                    Course = o.Course
+                })
                 .ToList();
         }
 
@@ -353,7 +366,6 @@ namespace ASI.Basecode.Services.Services
 
             _repository.AddOrganization(organization);
 
-            // Link existing students in this course as Members of the newly created organization
             var courseStudents = _repository.GetUsers()
                 .Where(u => u.Program == course && u.Status == "Active")
                 .ToList();
@@ -399,7 +411,6 @@ namespace ASI.Basecode.Services.Services
                 ? "Inactive"
                 : "Active";
 
-            // Map UI role labels to valid CK_org_members_role values ('Admin', 'Officer', 'Staff', 'Member')
             var dbMemberRole = "Staff";
             if (!string.IsNullOrWhiteSpace(role))
             {

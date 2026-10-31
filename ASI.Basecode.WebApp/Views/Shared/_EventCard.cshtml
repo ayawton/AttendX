@@ -1,14 +1,29 @@
 @model ASI.Basecode.Services.ServiceModels.Student.EventCardViewModel
 <article class="sx-event-card">
-    <div class="sx-event-cover sx-cover-@Model.CoverTone">
-        <h3 class="sx-event-cover-title">
-            @foreach (var line in Model.CoverTitleLines ?? new[] { Model.Title })
-            {
-                <span>@line</span>
-            }
-        </h3>
-        <span class="sx-event-cover-org">@Model.Organization</span>
-    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.PosterUrl))
+    {
+        <div class="sx-event-cover sx-cover-@Model.CoverTone" style="background-image: linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.65)), url('@Model.PosterUrl'); background-size: cover; background-position: center; color: #ffffff;">
+            <h3 class="sx-event-cover-title" style="color: #ffffff;">
+                @foreach (var line in Model.CoverTitleLines ?? new[] { Model.Title })
+                {
+                    <span>@line</span>
+                }
+            </h3>
+            <span class="sx-event-cover-org" style="color: rgba(255, 255, 255, 0.9);">@Model.Organization</span>
+        </div>
+    }
+    else
+    {
+        <div class="sx-event-cover sx-cover-@Model.CoverTone">
+            <h3 class="sx-event-cover-title">
+                @foreach (var line in Model.CoverTitleLines ?? new[] { Model.Title })
+                {
+                    <span>@line</span>
+                }
+            </h3>
+            <span class="sx-event-cover-org">@Model.Organization</span>
+        </div>
+    }
     <div class="sx-event-body">
         <div class="sx-event-topline">
             <span class="sx-event-category">@Model.Category</span>
