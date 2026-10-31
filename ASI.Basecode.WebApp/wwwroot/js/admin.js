@@ -10,6 +10,8 @@ document.addEventListener('DOMContentLoaded', function () {
     initLogFilterButtons();
     initLogSearch();
     initAdminEventFilters();
+    initUserAdmin();
+    initOrgAdmin();
 });
 
 /**
@@ -58,7 +60,20 @@ window.openAddUserModal = function () {
 };
 
 window.closeAddUserModal = function () {
-    var modal = document.getElementById('addUserModal');
+    window.closeAdminModal('addUserModal');
+};
+
+// Generic open / close for the admin modals (add user, edit user, edit organization)
+window.openAdminModal = function (id) {
+    var modal = document.getElementById(id);
+    if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+};
+
+window.closeAdminModal = function (id) {
+    var modal = document.getElementById(id);
     if (modal) {
         modal.style.display = 'none';
         document.body.style.overflow = '';
@@ -68,7 +83,11 @@ window.closeAddUserModal = function () {
 function initModalEscClose() {
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
-            closeAddUserModal();
+            document.querySelectorAll('.ux-modal-overlay').forEach(function (m) {
+                if (m.style.display === 'flex') {
+                    window.closeAdminModal(m.id);
+                }
+            });
         }
     });
 }
@@ -184,3 +203,129 @@ function initAdminEventFilters() {
     if (searchInput) searchInput.addEventListener('input', filterEvents);
     if (statusSelect) statusSelect.addEventListener('change', filterEvents);
 }
+
+
+/**
+ * Users page: edit modal, staff organization field, auto-submitting filters
+ */
+function initUserAdmin() {
+    // Show the organization choice only for the Staff role
+    function syncOrgField(select) {
+        var form = select.closest('form');
+        if (!form) return;
+        var wrap = form.querySelector('[data-org-field]');
+        if (wrap) wrap.style.display = select.value === 'Staff' ? '' : 'none';
+    }
+
+    document.querySelectorAll('select[data-role-select]').forEach(function (select) {
+        syncOrgField(select);
+        select.addEventListener('change', function () { syncOrgField(select); });
+    });
+
+    // Filters re-load the list when changed
+    document.querySelectorAll('form[data-auto-filter] select').forEach(function (select) {
+        select.addEventListener('change', function () { select.form.submit(); });
+    });
+
+    // Edit buttons carry the row data
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-edit-user]');
+        if (!btn) return;
+        var form = document.getElementById('editUserForm');
+        if (!form) return;
+        window.fillEditUserForm({
+            id: btn.getAttribute('data-id'),
+            firstName: btn.getAttribute('data-first'),
+            lastName: btn.getAttribute('data-last'),
+            email: btn.getAttribute('data-email'),
+            loginId: btn.getAttribute('data-login'),
+            program: btn.getAttribute('data-program'),
+            role: btn.getAttribute('data-role'),
+            organizationId: btn.getAttribute('data-org')
+        });
+        window.openAdminModal('editUserModal');
+    });
+}
+
+window.fillEditUserForm = function (d) {
+    var form = document.getElementById('editUserForm');
+    if (!form) return;
+    form.elements['Id'].value = d.id || '';
+    form.elements['FirstName'].value = d.firstName || '';
+    form.elements['LastName'].value = d.lastName || '';
+    form.elements['Email'].value = d.email || '';
+    form.elements['LoginId'].value = d.loginId || '';
+    form.elements['Password'].value = '';
+
+    var program = form.elements['Program'];
+    var wanted = d.program || '';
+    var found = false;
+    for (var i = 0; i < program.options.length; i++) {
+        if (program.options[i].value === wanted) { found = true; }
+    }
+    if (!found && wanted) {
+        var opt = document.createElement('option');
+        opt.value = wanted;
+        opt.textContent = wanted;
+        program.appendChild(opt);
+    }
+    program.value = wanted;
+
+    var role = form.elements['Role'];
+    var roleFound = false;
+    for (var j = 0; j < role.options.length; j++) {
+        if (role.options[j].value === d.role) { roleFound = true; }
+    }
+    if (!roleFound && d.role) {
+        var ro = document.createElement('option');
+        ro.value = d.role;
+        ro.textContent = d.role + ' (current)';
+        role.appendChild(ro);
+    }
+    role.value = d.role || 'Student';
+    role.dispatchEvent(new Event('change'));
+
+    if (form.elements['OrganizationId']) {
+        form.elements['OrganizationId'].value = d.organizationId || '';
+    }
+};
+
+/**
+ * Organization page: edit modal and filters
+ */
+function initOrgAdmin() {
+    document.querySelectorAll('form[data-org-filter] select').forEach(function (select) {
+        select.addEventListener('change', function () { select.form.submit(); });
+    });
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-edit-org]');
+        if (!btn) return;
+        window.fillEditOrgForm({
+            id: btn.getAttribute('data-id'),
+            name: btn.getAttribute('data-name'),
+            description: btn.getAttribute('data-description'),
+            program: btn.getAttribute('data-program'),
+            contactEmail: btn.getAttribute('data-email'),
+            firstName: btn.getAttribute('data-first'),
+            lastName: btn.getAttribute('data-last'),
+            code: btn.getAttribute('data-code')
+        });
+        window.openAdminModal('editOrgModal');
+    });
+}
+
+window.fillEditOrgForm = function (d) {
+    var form = document.getElementById('editOrgForm');
+    if (!form) return;
+    form.elements['Id'].value = d.id || '';
+    form.elements['Name'].value = d.name || '';
+    form.elements['Description'].value = d.description || '';
+    form.elements['Program'].value = d.program || '';
+    form.elements['ContactEmail'].value = d.contactEmail || '';
+    form.elements['AdminFirstName'].value = d.firstName || '';
+    form.elements['AdminLastName'].value = d.lastName || '';
+    form.elements['NewPassword'].value = '';
+    var code = document.getElementById('editOrgCode');
+    if (code) code.textContent = d.code || '';
+};

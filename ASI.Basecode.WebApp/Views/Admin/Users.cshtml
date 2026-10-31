@@ -1,7 +1,30 @@
+@model ASI.Basecode.Services.ServiceModels.Admin.AdminUsersPageViewModel
+@using ASI.Basecode.Services.ServiceModels.Admin
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Users - AttendX";
     ViewData["ActiveNav"] = "users";
+
+    var reopen = ViewBag.ReopenForm as string;
+    var posted = ViewBag.Form as AdminUserFormModel;
+    string ReopenJson()
+    {
+        if (posted == null) return "null";
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            id = posted.Id.ToString(),
+            firstName = posted.FirstName,
+            lastName = posted.LastName,
+            email = posted.Email,
+            loginId = posted.LoginId,
+            program = posted.Program,
+            role = posted.Role,
+            organizationId = posted.OrganizationId?.ToString()
+        });
+    }
+
+    string lastGroup = null;
+    string GroupOf(string role) => role == "Admin" ? "Administrators" : (role == "Student" ? "Users (Participants & Students)" : "Staff & organization officers");
 }
 
 <!-- Page Header -->
@@ -10,13 +33,13 @@
         <h1 class="sx-h1">Users</h1>
         <p class="sx-subtitle">Review registrations, manage permissions, and update user account statuses.</p>
     </div>
-    <button type="button" class="sx-btn sx-btn-primary" onclick="openAddUserModal()" style="color: #FFFFFF;">
+    <button type="button" class="sx-btn sx-btn-primary" onclick="openAdminModal('addUserModal')" style="color: #FFFFFF;">
         <partial name="_Icon" model='"plus"' />Add user
     </button>
 </div>
 
 <!-- Toolbar -->
-<div class="ux-toolbar">
+<form method="get" asp-controller="Admin" asp-action="Users" class="ux-toolbar" data-auto-filter>
     <div class="ux-search-box">
         <span class="ux-search-icon">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -24,269 +47,327 @@
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
         </span>
-        <input type="text" class="ux-search-input" placeholder="Search by name, student number, or email..." />
+        <input type="text" name="q" value="@Model.Query" class="ux-search-input" placeholder="Search by name, student number, or email..." />
     </div>
 
     <div class="ux-filter-group">
-        <select class="sx-select">
+        <select name="role" class="sx-select" aria-label="Filter by role">
             <option value="">All roles</option>
-            <option value="student">Participant / Student</option>
-            <option value="staff">Staff</option>
-            <option value="admin">Administrator</option>
+            <option value="student" selected="@(Model.RoleFilter == "student")">Participant / Student</option>
+            <option value="staff" selected="@(Model.RoleFilter == "staff")">Staff</option>
+            <option value="admin" selected="@(Model.RoleFilter == "admin")">Administrator</option>
         </select>
-        <select class="sx-select">
+        <select name="status" class="sx-select" aria-label="Filter by status">
             <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
+            <option value="active" selected="@(Model.StatusFilter == "active")">Active</option>
+            <option value="inactive" selected="@(Model.StatusFilter == "inactive")">Inactive</option>
         </select>
+        <button type="submit" class="sx-btn sx-btn-outline">Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Query) || !string.IsNullOrWhiteSpace(Model.RoleFilter) || !string.IsNullOrWhiteSpace(Model.StatusFilter))
+        {
+            <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Users">Clear</a>
+        }
     </div>
-</div>
+</form>
 
-<!-- Grouped Table -->
+<p class="ux-count-line">Showing <strong>@Model.Users.Count</strong> of @Model.TotalUsers users &middot; @Model.ActiveUsers active</p>
+
+<!-- Table -->
 <div class="ux-table-card">
     <table class="ux-table">
         <thead>
             <tr style="border-bottom: 1px solid #E2E8F0; color: #475569; font-size: 0.8rem;">
-                <th style="width: 40px; padding: 12px 18px;"><input type="checkbox" class="ux-checkbox" /></th>
                 <th style="padding: 12px 18px; text-align: left;">User</th>
                 <th style="padding: 12px 18px; text-align: left;">Joined Date</th>
                 <th style="padding: 12px 18px; text-align: left;">Email Address</th>
                 <th style="padding: 12px 18px; text-align: left;">Permission / Role</th>
                 <th style="padding: 12px 18px; text-align: left;">Status</th>
-                <th style="width: 40px; padding: 12px 18px;"></th>
+                <th style="padding: 12px 18px; text-align: right;">Actions</th>
             </tr>
         </thead>
         <tbody>
-            <!-- USERS (STUDENTS / PARTICIPANTS) -->
-            <tr class="ux-group-row">
-                <td colspan="7">Users (Participants & Students)</td>
-            </tr>
-
-            <tr class="ux-row">
-                <td><input type="checkbox" class="ux-checkbox" /></td>
-                <td>
-                    <div class="ux-user-cell">
-                        <div class="ux-avatar">SL</div>
-                        <div class="ux-user-info">
-                            <strong>Shawn Levi Godinez</strong>
-                            <small class="sx-mono">ID: 18991216</small>
+            @if (Model.Users.Count == 0)
+            {
+                <tr><td colspan="6" class="ux-empty">No users match your search.</td></tr>
+            }
+            @foreach (var u in Model.Users)
+            {
+                var group = GroupOf(u.Role);
+                if (group != lastGroup)
+                {
+                    lastGroup = group;
+                    <tr class="ux-group-row">
+                        <td colspan="6">@group</td>
+                    </tr>
+                }
+                <tr class="ux-row" style="@(u.IsActive ? "" : "opacity: 0.75;")">
+                    <td>
+                        <div class="ux-user-cell">
+                            <div class="ux-avatar" style="@(u.Role == "Admin" ? "background-color: #D1FAE5; color: #0D5C52;" : "")">@u.Initials</div>
+                            <div class="ux-user-info">
+                                <strong>
+                                    @u.FullName
+                                    @if (u.IsSelf)
+                                    {
+                                        <span class="ux-self-tag">You</span>
+                                    }
+                                </strong>
+                                <small class="sx-mono">ID: @u.LoginId</small>
+                            </div>
                         </div>
-                    </div>
-                </td>
-                <td class="sx-muted-sm">Oct 26, 2026</td>
-                <td>
-                    <div class="sx-mono">godinezshawnlevi@gmail.com</div>
-                    <button class="ux-copy-btn" onclick="navigator.clipboard.writeText('godinezshawnlevi@gmail.com')">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                        Copy
-                    </button>
-                </td>
-                <td><span class="sx-muted-sm">Participant / Student</span></td>
-                <td><span class="ux-pill-active">Active</span></td>
-                <td>
-                    <button class="ux-action-btn" title="Options">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="1"></circle>
-                            <circle cx="12" cy="5" r="1"></circle>
-                            <circle cx="12" cy="19" r="1"></circle>
-                        </svg>
-                    </button>
-                </td>
-            </tr>
-
-            <tr class="ux-row">
-                <td><input type="checkbox" class="ux-checkbox" /></td>
-                <td>
-                    <div class="ux-user-cell">
-                        <div class="ux-avatar">DC</div>
-                        <div class="ux-user-info">
-                            <strong>Dennis Cabahug</strong>
-                            <small class="sx-mono">ID: 18991217</small>
+                    </td>
+                    <td class="sx-muted-sm">@u.JoinedDate.ToString("MMM d, yyyy")</td>
+                    <td>
+                        <div class="sx-mono">@u.Email</div>
+                        <button type="button" class="ux-copy-btn" onclick="navigator.clipboard.writeText(this.getAttribute('data-copy'))" data-copy="@u.Email">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            Copy
+                        </button>
+                    </td>
+                    <td>
+                        <span class="sx-muted-sm">@u.RoleLabel</span>
+                        @if (!string.IsNullOrWhiteSpace(u.OrganizationName) && u.Role != "Student")
+                        {
+                            <small class="ux-hint">@u.OrganizationName</small>
+                        }
+                    </td>
+                    <td>
+                        @if (u.IsActive)
+                        {
+                            <span class="ux-pill-active">Active</span>
+                        }
+                        else
+                        {
+                            <span class="ux-pill-inactive">Inactive</span>
+                        }
+                    </td>
+                    <td>
+                        <div class="ux-row-actions">
+                            <button type="button" class="ux-row-btn" data-edit-user
+                                    data-id="@u.Id" data-first="@u.FirstName" data-last="@u.LastName"
+                                    data-email="@u.Email" data-login="@u.LoginId" data-program="@u.Program"
+                                    data-role="@u.Role" data-org="@u.OrganizationId">Edit</button>
+                            <form method="post" asp-controller="Admin" asp-action="SetUserStatus" class="ux-inline-form"
+                                  onsubmit="return confirm('@(u.IsActive ? "Deactivate" : "Reactivate") this account?');">
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <input type="hidden" name="active" value="@(u.IsActive ? "false" : "true")" />
+                                @if (u.IsActive)
+                                {
+                                    <button type="submit" class="ux-row-btn ux-row-btn-danger" disabled="@u.IsSelf" title="@(u.IsSelf ? "You cannot deactivate your own account" : "Deactivate account")">Deactivate</button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="ux-row-btn ux-row-btn-ok">Activate</button>
+                                }
+                            </form>
                         </div>
-                    </div>
-                </td>
-                <td class="sx-muted-sm">Oct 26, 2026</td>
-                <td>
-                    <div class="sx-mono">denniscabahug@gmailc.om</div>
-                    <button class="ux-copy-btn" onclick="navigator.clipboard.writeText('denniscabahug@gmailc.om')">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                        Copy
-                    </button>
-                </td>
-                <td><span class="sx-muted-sm">Participant / Student</span></td>
-                <td><span class="ux-pill-active">Active</span></td>
-                <td>
-                    <button class="ux-action-btn" title="Options">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="1"></circle>
-                            <circle cx="12" cy="5" r="1"></circle>
-                            <circle cx="12" cy="19" r="1"></circle>
-                        </svg>
-                    </button>
-                </td>
-            </tr>
-
-            <!-- ADMINISTRATORS -->
-            <tr class="ux-group-row">
-                <td colspan="7">Administrators</td>
-            </tr>
-
-            <tr class="ux-row">
-                <td><input type="checkbox" class="ux-checkbox" /></td>
-                <td>
-                    <div class="ux-user-cell">
-                        <div class="ux-avatar" style="background-color: #D1FAE5; color: #0D5C52;">SA</div>
-                        <div class="ux-user-info">
-                            <strong>System Administrator</strong>
-                            <small>Super Admin</small>
-                        </div>
-                    </div>
-                </td>
-                <td class="sx-muted-sm">Oct 23, 2026</td>
-                <td>
-                    <div class="sx-mono">admin@attendx.edu</div>
-                    <button class="ux-copy-btn" onclick="navigator.clipboard.writeText('admin@attendx.edu')">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                        Copy
-                    </button>
-                </td>
-                <td><span class="sx-muted-sm">Full Administrative Privileges</span></td>
-                <td><span class="ux-pill-active">Active</span></td>
-                <td>
-                    <button class="ux-action-btn" title="Options">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="1"></circle>
-                            <circle cx="12" cy="5" r="1"></circle>
-                            <circle cx="12" cy="19" r="1"></circle>
-                        </svg>
-                    </button>
-                </td>
-            </tr>
+                    </td>
+                </tr>
+            }
         </tbody>
     </table>
 </div>
 
+@functions {
+    private static readonly string[] ProgramCodes = { "BSCS", "BSIT", "BSCPE", "General" };
+    private static string ProgramLabel(string code)
+    {
+        switch (code)
+        {
+            case "BSCS": return "BS Computer Science";
+            case "BSIT": return "BS Information Technology";
+            case "BSCPE": return "BS Computer Engineering";
+            default: return "Other / Non-STEM";
+        }
+    }
+}
+
 <!-- ========================================================= -->
-<!-- ADD USER MODAL POPUP (WBS Standard Fields Only)           -->
+<!-- ADD USER MODAL                                             -->
 <!-- ========================================================= -->
-<div id="addUserModal" class="ux-modal-overlay" onclick="if(event.target === this) closeAddUserModal();">
+<div id="addUserModal" class="ux-modal-overlay" onclick="if(event.target === this) closeAdminModal('addUserModal');">
     <div class="ux-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalAddUserTitle">
         <div class="ux-modal-header">
             <div>
                 <h2 id="modalAddUserTitle" class="ux-modal-title">Add user</h2>
                 <p class="ux-modal-subtitle">Create a new student, staff, or administrator account.</p>
             </div>
-            <button type="button" class="ux-modal-close-btn" onclick="closeAddUserModal()" title="Close">
+            <button type="button" class="ux-modal-close-btn" onclick="closeAdminModal('addUserModal')" title="Close">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
             </button>
         </div>
-
-        <form method="post" asp-controller="Admin" asp-action="Users">
+        <form id="addUserForm" method="post" asp-controller="Admin" asp-action="CreateUser">
             <div class="ux-modal-body">
                 <div class="ux-modal-grid">
                     <div class="ux-form-group">
                         <label class="ux-form-label">First name <span class="sx-mono" style="color: #DC2626;">*</span></label>
-                        <input type="text" class="ux-form-input" placeholder="e.g. Juan" required />
+                        <input type="text" name="FirstName" maxlength="100" class="ux-form-input" placeholder="e.g. Juan" required />
                     </div>
-
                     <div class="ux-form-group">
                         <label class="ux-form-label">Last name <span class="sx-mono" style="color: #DC2626;">*</span></label>
-                        <input type="text" class="ux-form-input" placeholder="e.g. Dela Cruz" required />
+                        <input type="text" name="LastName" maxlength="100" class="ux-form-input" placeholder="e.g. Dela Cruz" required />
                     </div>
-
                     <div class="ux-form-group ux-modal-full">
                         <label class="ux-form-label">Institutional email <span class="sx-mono" style="color: #DC2626;">*</span></label>
-                        <input type="email" class="ux-form-input" placeholder="e.g. juan.delacruz@attendx.edu" required />
+                        <input type="email" name="Email" maxlength="150" class="ux-form-input" placeholder="e.g. juan.delacruz@attendx.edu" required />
                     </div>
-
                     <div class="ux-form-group">
-                        <label class="ux-form-label">Student ID number <small class="sx-muted-sm">(If student)</small></label>
-                        <input type="text" class="ux-form-input sx-mono" placeholder="e.g. 2024-00123" />
+                        <label class="ux-form-label">Login ID / Student number <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <input type="text" name="LoginId" maxlength="50" class="ux-form-input sx-mono" placeholder="e.g. 2024-00123" required />
+                        <small class="ux-hint">Used to sign in. Letters, numbers, dot, dash, underscore.</small>
                     </div>
-
                     <div class="ux-form-group">
                         <label class="ux-form-label">Temporary password <span class="sx-mono" style="color: #DC2626;">*</span></label>
-                        <input type="password" class="ux-form-input" value="AttendX@2026" required />
+                        <input type="password" name="Password" maxlength="100" class="ux-form-input" autocomplete="new-password" required />
+                        <small class="ux-hint">At least 8 characters with a letter and a number.</small>
                     </div>
-
                     <div class="ux-form-group">
                         <label class="ux-form-label">Degree program / Course</label>
-                        <select class="ux-form-select">
+                        <select name="Program" class="ux-form-select">
                             <option value="">Select course...</option>
-                            <option value="BSCS">BS Computer Science</option>
-                            <option value="BSIT">BS Information Technology</option>
-                            <option value="BSCPE">BS Computer Engineering</option>
-                            <option value="General">Other / Non-STEM</option>
+                            @foreach (var code in ProgramCodes)
+                            {
+                                <option value="@code">@ProgramLabel(code)</option>
+                            }
                         </select>
                     </div>
-
-                    <!-- System Roles strictly from WBS using On/Off style -->
-                    <div class="ux-form-group ux-modal-full">
-                        <label class="ux-form-label" style="font-weight: 700; color: #0F172A; margin-bottom: 8px; display: block;">System Roles</label>
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <!-- Participant / Student -->
-                            <div class="ux-toggle-card">
-                                <div>
-                                    <strong style="font-size: 0.88rem; color: #0F172A;">Participant / Student</strong>
-                                    <small class="sx-muted-sm" style="display: block;">Can view events and check in via QR code</small>
-                                </div>
-                                <label class="ux-toggle-wrapper">
-                                    <input type="checkbox" name="Roles" value="Participant" class="ux-toggle-input" checked />
-                                    <span class="ux-toggle-slider"></span>
-                                    <span class="ux-toggle-status">Active</span>
-                                </label>
-                            </div>
-
-                            <!-- Staff -->
-                            <div class="ux-toggle-card">
-                                <div>
-                                    <strong style="font-size: 0.88rem; color: #0F172A;">Staff</strong>
-                                    <small class="sx-muted-sm" style="display: block;">Can scan attendance and manage event check-ins</small>
-                                </div>
-                                <label class="ux-toggle-wrapper">
-                                    <input type="checkbox" name="Roles" value="Staff" class="ux-toggle-input" />
-                                    <span class="ux-toggle-slider"></span>
-                                    <span class="ux-toggle-status">Disabled</span>
-                                </label>
-                            </div>
-
-                            <!-- Administrator -->
-                            <div class="ux-toggle-card">
-                                <div>
-                                    <strong style="font-size: 0.88rem; color: #0F172A;">Administrator</strong>
-                                    <small class="sx-muted-sm" style="display: block;">Full management over users, organizations, and logs</small>
-                                </div>
-                                <label class="ux-toggle-wrapper">
-                                    <input type="checkbox" name="Roles" value="Admin" class="ux-toggle-input" />
-                                    <span class="ux-toggle-slider"></span>
-                                    <span class="ux-toggle-status">Disabled</span>
-                                </label>
-                            </div>
-                        </div>
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">System role <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <select name="Role" class="ux-form-select" data-role-select>
+                            <option value="Student" selected>Participant / Student</option>
+                            <option value="Staff">Staff</option>
+                            <option value="Admin">Administrator</option>
+                        </select>
+                        <small class="ux-hint">Student: events and QR check-in. Staff: organizer tools. Administrator: full management.</small>
+                    </div>
+                    <div class="ux-form-group ux-modal-full" data-org-field style="display: none;">
+                        <label class="ux-form-label">Organization (for staff)</label>
+                        <select name="OrganizationId" class="ux-form-select">
+                            <option value="">No organization yet</option>
+                            @foreach (var o in Model.Organizations)
+                            {
+                                <option value="@o.Id">@o.Name</option>
+                            }
+                        </select>
                     </div>
                 </div>
             </div>
-
             <div class="ux-modal-footer">
-                <button type="button" class="sx-btn sx-btn-outline" onclick="closeAddUserModal()">
-                    Discard
-                </button>
-                <button type="submit" class="sx-btn sx-btn-primary" style="background-color: #0D5C52; color: #FFFFFF;">
-                    Save User
-                </button>
+                <button type="button" class="sx-btn sx-btn-outline" onclick="closeAdminModal('addUserModal')">Discard</button>
+                <button type="submit" class="sx-btn sx-btn-primary" style="background-color: #0D5C52; color: #FFFFFF;">Save User</button>
             </div>
         </form>
     </div>
 </div>
+
+<!-- ========================================================= -->
+<!-- EDIT USER MODAL                                            -->
+<!-- ========================================================= -->
+<div id="editUserModal" class="ux-modal-overlay" onclick="if(event.target === this) closeAdminModal('editUserModal');">
+    <div class="ux-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalEditUserTitle">
+        <div class="ux-modal-header">
+            <div>
+                <h2 id="modalEditUserTitle" class="ux-modal-title">Edit user</h2>
+                <p class="ux-modal-subtitle">Update account details and role. Leave the password blank to keep it.</p>
+            </div>
+            <button type="button" class="ux-modal-close-btn" onclick="closeAdminModal('editUserModal')" title="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <form id="editUserForm" method="post" asp-controller="Admin" asp-action="UpdateUser">
+            <input type="hidden" name="Id" value="" />
+            <div class="ux-modal-body">
+                <div class="ux-modal-grid">
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">First name <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <input type="text" name="FirstName" maxlength="100" class="ux-form-input" required />
+                    </div>
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">Last name <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <input type="text" name="LastName" maxlength="100" class="ux-form-input" required />
+                    </div>
+                    <div class="ux-form-group ux-modal-full">
+                        <label class="ux-form-label">Institutional email <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <input type="email" name="Email" maxlength="150" class="ux-form-input" required />
+                    </div>
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">Login ID / Student number <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <input type="text" name="LoginId" maxlength="50" class="ux-form-input sx-mono" required />
+                    </div>
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">New password <small class="sx-muted-sm">(optional)</small></label>
+                        <input type="password" name="Password" maxlength="100" class="ux-form-input" autocomplete="new-password" />
+                    </div>
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">Degree program / Course</label>
+                        <select name="Program" class="ux-form-select">
+                            <option value="">Select course...</option>
+                            @foreach (var code in ProgramCodes)
+                            {
+                                <option value="@code">@ProgramLabel(code)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="ux-form-group">
+                        <label class="ux-form-label">System role <span class="sx-mono" style="color: #DC2626;">*</span></label>
+                        <select name="Role" class="ux-form-select" data-role-select>
+                            <option value="Student">Participant / Student</option>
+                            <option value="Staff">Staff</option>
+                            <option value="Admin">Administrator</option>
+                        </select>
+                    </div>
+                    <div class="ux-form-group ux-modal-full" data-org-field style="display: none;">
+                        <label class="ux-form-label">Organization (for staff)</label>
+                        <select name="OrganizationId" class="ux-form-select">
+                            <option value="">No organization change</option>
+                            @foreach (var o in Model.Organizations)
+                            {
+                                <option value="@o.Id">@o.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="ux-modal-footer">
+                <button type="button" class="sx-btn sx-btn-outline" onclick="closeAdminModal('editUserModal')">Cancel</button>
+                <button type="submit" class="sx-btn sx-btn-primary" style="background-color: #0D5C52; color: #FFFFFF;">Save changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @if (reopen != null && posted != null)
+    {
+        <script>
+            (function () {
+                var data = @Html.Raw(ReopenJson());
+                var kind = '@reopen';
+                if (kind === 'edit') {
+                    window.fillEditUserForm(data);
+                    window.openAdminModal('editUserModal');
+                } else {
+                    var form = document.getElementById('addUserForm');
+                    form.elements['FirstName'].value = data.firstName || '';
+                    form.elements['LastName'].value = data.lastName || '';
+                    form.elements['Email'].value = data.email || '';
+                    form.elements['LoginId'].value = data.loginId || '';
+                    form.elements['Program'].value = data.program || '';
+                    form.elements['Role'].value = data.role || 'Student';
+                    form.elements['Role'].dispatchEvent(new Event('change'));
+                    if (form.elements['OrganizationId']) form.elements['OrganizationId'].value = data.organizationId || '';
+                    window.openAdminModal('addUserModal');
+                }
+            })();
+        </script>
+    }
+}

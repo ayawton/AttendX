@@ -1,0 +1,24 @@
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    var session = HttpContextAccessor.HttpContext?.Session;
+    var sessionName = session?.GetString("UserName");
+    var fullName = !string.IsNullOrWhiteSpace(sessionName) ? sessionName : "System Administrator";
+
+    var parts = fullName.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length >= 2
+        ? $"{parts[0][0]}{parts[parts.Length - 1][0]}".ToUpperInvariant()
+        : (fullName.Length >= 2 ? fullName.Substring(0, 2).ToUpperInvariant() : "SA");
+}
+<header class="sx-topbar">
+    <span class="sx-topbar-title">System administration</span>
+    <div class="sx-topbar-right">
+        <a class="sx-user" asp-controller="Admin" asp-action="Dashboard">
+            <span class="sx-avatar">@initials</span>
+            <span class="sx-user-text">
+                <strong>@fullName</strong>
+                <small>System administrator</small>
+            </span>
+        </a>
+    </div>
+</header>

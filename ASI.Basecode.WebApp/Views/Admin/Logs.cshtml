@@ -1,31 +1,42 @@
+@model ASI.Basecode.Services.ServiceModels.Admin.AdminLogsPageViewModel
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Activity log - AttendX";
     ViewData["ActiveNav"] = "logs";
+
+    string DayLabel(System.DateTime d)
+    {
+        var today = System.DateTime.Today;
+        if (d.Date == today) return "Today";
+        if (d.Date == today.AddDays(-1)) return "Yesterday";
+        return d.ToString("ddd");
+    }
+    string ModuleBtn(string label) => string.Equals(Model.ModuleFilter ?? "", label, System.StringComparison.OrdinalIgnoreCase) ? "is-active" : "";
 }
 
 <!-- Page Header -->
 <div class="sx-page-head">
     <div>
         <h1 class="sx-h1">Activity log</h1>
-        <p class="sx-subtitle">Tamper-evident system audit trail of administrative modifications, organization approvals, and attendance overrides.</p>
+        <p class="sx-subtitle">Audit trail of administrative changes to users and organizations.</p>
     </div>
     <div style="display: flex; gap: 8px;">
-        <button type="button" class="sx-btn sx-btn-outline" onclick="window.print()">
+        <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="ExportLogs"
+           asp-route-q="@Model.Query" asp-route-module="@Model.ModuleFilter"
+           asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
             Export CSV
-        </button>
+        </a>
     </div>
 </div>
 
 <!-- Filter Toolbar -->
-<div class="log-toolbar-wrap">
+<form method="get" asp-controller="Admin" asp-action="Logs" class="log-toolbar-wrap">
     <div class="log-filters-row">
-        <!-- Search box -->
         <div class="log-search-box">
             <span class="log-search-icon">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -33,373 +44,94 @@
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
             </span>
-            <input type="text" class="log-search-input" placeholder="Search anything (user, action, reason)..." />
+            <input type="text" name="q" value="@Model.Query" class="log-search-input" placeholder="Search anything (user, action, details)..." />
         </div>
 
-        <!-- Date Range Pickers -->
         <div class="log-date-group">
             <span class="log-date-label">Filter with date</span>
             <div class="log-date-input-wrap">
-                <span class="log-date-icon">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg>
-                </span>
-                <input type="date" class="log-date-input" value="2026-10-01" />
+                <input type="date" name="from" class="log-date-input" value="@(Model.From?.ToString("yyyy-MM-dd"))" aria-label="From date" />
             </div>
-
             <div class="log-date-input-wrap">
-                <span class="log-date-icon">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg>
-                </span>
-                <input type="date" class="log-date-input" value="2026-10-31" />
+                <input type="date" name="to" class="log-date-input" value="@(Model.To?.ToString("yyyy-MM-dd"))" aria-label="To date" />
             </div>
         </div>
 
-        <!-- Module Category Filters -->
+        <input type="hidden" name="module" value="@Model.ModuleFilter" />
+        <button type="submit" class="sx-btn sx-btn-outline">Apply</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Query) || !string.IsNullOrWhiteSpace(Model.ModuleFilter) || Model.From.HasValue || Model.To.HasValue)
+        {
+            <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Logs">Clear</a>
+        }
+    </div>
+
+    <div class="log-filters-row" style="margin-top: 10px;">
         <div class="log-pill-group" role="group" aria-label="Module filter">
-            <button type="button" class="log-filter-btn is-active">All</button>
-            <button type="button" class="log-filter-btn">Organizations</button>
-            <button type="button" class="log-filter-btn">Users</button>
-            <button type="button" class="log-filter-btn">Attendance</button>
-            <button type="button" class="log-filter-btn">Events</button>
-        </div>
-
-        <!-- Status Outcome Filters -->
-        <div class="log-pill-group" role="group" aria-label="Outcome filter">
-            <button type="button" class="log-filter-btn is-active">All</button>
-            <button type="button" class="log-filter-btn">Approved</button>
-            <button type="button" class="log-filter-btn">Override</button>
-            <button type="button" class="log-filter-btn">Updated</button>
+            <a class="log-filter-btn @ModuleBtn("")" asp-controller="Admin" asp-action="Logs" asp-route-q="@Model.Query"
+               asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))">All</a>
+            <a class="log-filter-btn @ModuleBtn("Users")" asp-controller="Admin" asp-action="Logs" asp-route-module="Users" asp-route-q="@Model.Query"
+               asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))">Users</a>
+            <a class="log-filter-btn @ModuleBtn("Organizations")" asp-controller="Admin" asp-action="Logs" asp-route-module="Organizations" asp-route-q="@Model.Query"
+               asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))">Organizations</a>
         </div>
     </div>
 
-    <!-- Meta row: Count & Sort -->
     <div class="log-meta-row">
-        <span><strong class="log-results-count">6 Results</strong> recorded</span>
-        <label style="display: flex; align-items: center; gap: 6px;">
-            <span>Sorting by:</span>
-            <select class="log-sort-select">
-                <option value="recent">Most Recent</option>
-                <option value="oldest">Oldest First</option>
-                <option value="module">Module</option>
-            </select>
-        </label>
+        <span><strong class="log-results-count">@Model.Total Result@(Model.Total == 1 ? "" : "s")</strong> recorded</span>
     </div>
-</div>
+</form>
 
 <!-- Timeline Card -->
 <div class="log-timeline-card">
     <div class="log-timeline">
-
-        <!-- ITEM 1: Organization Approved -->
-        <div class="log-item">
-            <div class="log-date-col">
-                26.10.2026
-                <span class="log-date-col-sub">Today</span>
-            </div>
-
-            <div class="log-spine-wrap">
-                <div class="log-node node-create" title="Approval / Creation">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
+        @if (Model.Items.Count == 0)
+        {
+            <div class="ux-empty">No activity recorded for these filters yet.</div>
+        }
+        @foreach (var item in Model.Items)
+        {
+            <div class="log-item">
+                <div class="log-date-col">
+                    @item.When.ToString("dd.MM.yyyy")
+                    <span class="log-date-col-sub">@DayLabel(item.When)</span>
                 </div>
-                <div class="log-spine-line"></div>
-            </div>
-
-            <div class="log-body">
-                <p class="log-headline">
-                    New organization <strong>Philippine Society of Information Technology Students</strong> approved by <strong>System Administrator</strong>
-                </p>
-                <span class="log-timestamp">26.10.2026, 01:27:14 PM PHT</span>
-
-                <div class="log-detail-card">
-                    <div class="log-tags-wrap">
-                        <span class="log-tag">Organization</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Registration</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">BSCS</span>
-                    </div>
-
-                    <span class="log-note-text">Chapter code <strong>ORG-BSCS-1004</strong> issued; institutional accreditation granted.</span>
-
-                    <span class="log-badge-status badge-approved">Approved</span>
-
-                    <button type="button" class="log-accordion-btn" title="View audit details">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
+                <div class="log-spine-wrap">
+                    <div class="log-node node-@item.NodeKind" title="@item.Action">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            @if (item.NodeKind == "create")
+                            {
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            }
+                            else if (item.NodeKind == "delete")
+                            {
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            }
+                            else
+                            {
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                            }
                         </svg>
-                    </button>
-
-                    <div class="log-accordion-content">
-                        <strong>Audit details:</strong> Constitution dossier and faculty endorsement verified by student affairs panel. President Anton Lentejas granted Organizer privileges.
+                    </div>
+                    <div class="log-spine-line"></div>
+                </div>
+                <div class="log-body">
+                    <p class="log-headline">
+                        <strong>@item.Module</strong> &middot; @item.Action by <strong>@item.ActorName</strong>
+                    </p>
+                    <span class="log-timestamp">@item.When.ToString("dd.MM.yyyy, hh:mm:ss tt") PHT</span>
+                    <div class="log-detail-card">
+                        <div class="log-tags-wrap">
+                            <span class="log-tag">@item.Module</span>
+                            <span class="log-tag-arrow">&rarr;</span>
+                            <span class="log-tag">@item.Action</span>
+                        </div>
+                        <span class="log-note-text">@item.Details</span>
+                        <span class="log-badge-status badge-@item.BadgeKind">@item.Action</span>
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- ITEM 2: User Role Changed to Staff -->
-        <div class="log-item">
-            <div class="log-date-col">
-                26.10.2026
-                <span class="log-date-col-sub">Today</span>
-            </div>
-
-            <div class="log-spine-wrap">
-                <div class="log-node node-modify" title="Role Modification">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 20h9"></path>
-                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                    </svg>
-                </div>
-                <div class="log-spine-line"></div>
-            </div>
-
-            <div class="log-body">
-                <p class="log-headline">
-                    User role for <strong>Xian Lines (123123123)</strong> updated from <strong>Student</strong> to <strong>Staff</strong> by <strong>System Administrator</strong>
-                </p>
-                <span class="log-timestamp">26.10.2026, 01:26:02 PM PHT</span>
-
-                <div class="log-detail-card">
-                    <div class="log-tags-wrap">
-                        <span class="log-tag">Users</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Role Assignment</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Staff</span>
-                    </div>
-
-                    <span class="log-note-text">Elevated permissions to event check-in scanner and facilitator.</span>
-
-                    <span class="log-badge-status badge-updated">Updated</span>
-
-                    <button type="button" class="log-accordion-btn" title="View audit details">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
-
-                    <div class="log-accordion-content">
-                        <strong>Role change note:</strong> Assigned to PSITS facilitation staff. Scanner token generated for mobile attendance check-in stations.
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ITEM 3: Attendance Override (Attendance Modification Log) -->
-        <div class="log-item">
-            <div class="log-date-col">
-                26.10.2026
-                <span class="log-date-col-sub">Today</span>
-            </div>
-
-            <div class="log-spine-wrap">
-                <div class="log-node node-override" title="Attendance Override">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                        <polyline points="9 12 11 14 15 10"></polyline>
-                    </svg>
-                </div>
-                <div class="log-spine-line"></div>
-            </div>
-
-            <div class="log-body">
-                <p class="log-headline">
-                    Attendance record for <strong>Dennis Cabahug</strong> manually corrected from <strong>Absent</strong> to <strong>Present</strong> by <strong>Staff (Xian Lines)</strong>
-                </p>
-                <span class="log-timestamp">26.10.2026, 11:42:18 AM PHT</span>
-
-                <div class="log-detail-card">
-                    <div class="log-tags-wrap">
-                        <span class="log-tag">Attendance</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Manual Override</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">QR Bypass</span>
-                    </div>
-
-                    <span class="log-note-text">Reason: Camera lens failure on device; verified physical presence at registration.</span>
-
-                    <span class="log-badge-status badge-override">Override</span>
-
-                    <button type="button" class="log-accordion-btn" title="View audit details">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
-
-                    <div class="log-accordion-content">
-                        <strong>Attendance override record #1042:</strong> Authorized manual attendance change. Previous status: <em>Absent</em> &rarr; New status: <em>Present</em>. Recorded check-in timestamp: 11:42:18 AM PHT.
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ITEM 4: User Verification -->
-        <div class="log-item">
-            <div class="log-date-col">
-                19.10.2026
-            </div>
-
-            <div class="log-spine-wrap">
-                <div class="log-node node-modify" title="User Verification">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <polyline points="16 11 18 13 22 9"></polyline>
-                    </svg>
-                </div>
-                <div class="log-spine-line"></div>
-            </div>
-
-            <div class="log-body">
-                <p class="log-headline">
-                    Student account <strong>Anton Cruz (2024-00123)</strong> status verified and set to <strong>Active</strong> by <strong>System Administrator</strong>
-                </p>
-                <span class="log-timestamp">19.10.2026, 04:15:20 PM PHT</span>
-
-                <div class="log-detail-card">
-                    <div class="log-tags-wrap">
-                        <span class="log-tag">Users</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Account Status</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Active</span>
-                    </div>
-
-                    <span class="log-note-text">Institutional student ID and enrollment cleared for event participation.</span>
-
-                    <span class="log-badge-status badge-approved">Active</span>
-
-                    <button type="button" class="log-accordion-btn" title="View audit details">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
-
-                    <div class="log-accordion-content">
-                        <strong>Verification note:</strong> User verified against campus registrar database. Initial account activation email confirmed.
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ITEM 5: Event Published -->
-        <div class="log-item">
-            <div class="log-date-col">
-                15.10.2026
-            </div>
-
-            <div class="log-spine-wrap">
-                <div class="log-node node-create" title="Event Published">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg>
-                </div>
-                <div class="log-spine-line"></div>
-            </div>
-
-            <div class="log-body">
-                <p class="log-headline">
-                    Event <strong>Annual IT Department Assembly 2026</strong> published by <strong>PSITS Organizer</strong>
-                </p>
-                <span class="log-timestamp">15.10.2026, 09:30:00 AM PHT</span>
-
-                <div class="log-detail-card">
-                    <div class="log-tags-wrap">
-                        <span class="log-tag">Events</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Publication</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Published</span>
-                    </div>
-
-                    <span class="log-note-text">Event capacity configured to 350 seats; QR registration opened for BSCS/BSIT students.</span>
-
-                    <span class="log-badge-status badge-created">Published</span>
-
-                    <button type="button" class="log-accordion-btn" title="View audit details">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
-
-                    <div class="log-accordion-content">
-                        <strong>Event lifecycle note:</strong> Status transition from Draft to Published. Automated notification dispatches scheduled for registered attendees.
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Month Divider (Matching user reference) -->
-        <div class="log-period-divider">
-            <span class="log-period-label">September</span>
-            <div class="log-period-node"></div>
-            <div class="log-period-line"></div>
-        </div>
-
-        <!-- ITEM 6: Historical Record Preservation / Deactivation -->
-        <div class="log-item">
-            <div class="log-date-col">
-                08.09.2026
-            </div>
-
-            <div class="log-spine-wrap">
-                <div class="log-node node-delete" title="Deactivation">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="3 6 5 6 21 6"></polyline>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    </svg>
-                </div>
-                <div class="log-spine-line"></div>
-            </div>
-
-            <div class="log-body">
-                <p class="log-headline">
-                    Organization <strong>TrishaLoveAnton</strong> deactivated by <strong>System Administrator</strong>
-                </p>
-                <span class="log-timestamp">08.09.2026, 02:10:45 PM PHT</span>
-
-                <div class="log-detail-card">
-                    <div class="log-tags-wrap">
-                        <span class="log-tag">Organization</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Status</span>
-                        <span class="log-tag-arrow">&rarr;</span>
-                        <span class="log-tag">Inactive</span>
-                    </div>
-
-                    <span class="log-note-text">Historical record preserved; public portal listing disabled due to inactive chapter registration.</span>
-
-                    <span class="log-badge-status" style="background-color: #F1F5F9; color: #64748B; border: 1px solid #E2E8F0;">Inactive</span>
-
-                    <button type="button" class="log-accordion-btn" title="View audit details">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
-
-                    <div class="log-accordion-content">
-                        <strong>Record retention note:</strong> All historical attendance and event data are locked and archived. User accounts associated with the organization retained under view-only mode.
-                    </div>
-                </div>
-            </div>
-        </div>
-
+        }
     </div>
 </div>

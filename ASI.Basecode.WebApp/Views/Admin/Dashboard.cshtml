@@ -1,14 +1,21 @@
+@model ASI.Basecode.Services.ServiceModels.Admin.AdminDashboardViewModel
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Admin dashboard - AttendX";
     ViewData["ActiveNav"] = "dashboard";
+
+    string Short(string text, int max)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        return text.Length <= max ? text : text.Substring(0, max - 1) + "…";
+    }
 }
 
 <!-- Page Header -->
 <div class="sx-page-head">
     <div>
         <h1 class="sx-h1">Admin dashboard</h1>
-        <p class="sx-subtitle">Welcome back, Administrator. Overview of campus users, organizations, and events.</p>
+        <p class="sx-subtitle">Overview of campus users, organizations, and events.</p>
     </div>
 </div>
 
@@ -16,22 +23,22 @@
 <div class="sx-card ox-event-bar">
     <div>
         <h2 class="sx-card-title">Campus Administration</h2>
-        <p class="sx-muted-sm ox-event-bar-meta">Academic Term 2026-2027 &middot; Regular Session &middot; Main Campus</p>
+        <p class="sx-muted-sm ox-event-bar-meta">Live figures from the AttendX database</p>
     </div>
     <div class="ox-event-bar-right">
         <span class="sx-badge sx-pill-success">System Active</span>
     </div>
 </div>
 
-<!-- 4 Platform Analytics Cards -->
+<!-- Platform analytics -->
 <div class="ox-stats-grid">
     <div class="sx-card ox-stat-card">
         <div class="ox-stat-top">
             <span class="ox-stat-label">Registered students</span>
             <partial name="_Icon" model='"users"' />
         </div>
-        <p class="ox-stat-value">2,845</p>
-        <p class="ox-stat-sub">+12% this academic term</p>
+        <p class="ox-stat-value">@Model.Students.ToString("N0")</p>
+        <p class="ox-stat-sub">@Model.StaffAndAdmins staff and administrator accounts</p>
     </div>
 
     <div class="sx-card ox-stat-card">
@@ -39,8 +46,8 @@
             <span class="ox-stat-label">Student organizations</span>
             <partial name="_Icon" model='"campus"' />
         </div>
-        <p class="ox-stat-value">42</p>
-        <p class="ox-stat-sub">4 pending approvals</p>
+        <p class="ox-stat-value">@Model.ActiveOrganizations.ToString("N0")</p>
+        <p class="ox-stat-sub">@Model.InactiveOrganizations inactive</p>
     </div>
 
     <div class="sx-card ox-stat-card">
@@ -48,8 +55,8 @@
             <span class="ox-stat-label">Campus events hosted</span>
             <partial name="_Icon" model='"calendar"' />
         </div>
-        <p class="ox-stat-value">158</p>
-        <p class="ox-stat-sub">14 ongoing / upcoming</p>
+        <p class="ox-stat-value">@Model.Events.ToString("N0")</p>
+        <p class="ox-stat-sub">@Model.UpcomingOrOngoingEvents upcoming or ongoing</p>
     </div>
 
     <div class="sx-card ox-stat-card">
@@ -57,14 +64,13 @@
             <span class="ox-stat-label">Attendances logged</span>
             <partial name="_Icon" model='"user-check"' />
         </div>
-        <p class="ox-stat-value">18,420</p>
-        <p class="ox-stat-sub">94.2% average check-in rate</p>
+        <p class="ox-stat-value">@Model.Attendances.ToString("N0")</p>
+        <p class="ox-stat-sub">@Model.CheckInRate.ToString("0.#")% of registrations checked in</p>
     </div>
 </div>
 
 <!-- Main Section: Activity & Operations -->
 <div class="ox-main-grid">
-    <!-- Left: Recent Administrative Activity -->
     <section class="sx-card sx-card-pad">
         <div class="ox-card-head">
             <h2 class="sx-card-title">Recent platform activity</h2>
@@ -72,48 +78,30 @@
                 View all logs <partial name="_Icon" model='"arrow-right"' />
             </a>
         </div>
-        <p class="sx-muted ox-checkins-sub">Real-time log of administrative updates, registrations, and status changes.</p>
+        <p class="sx-muted ox-checkins-sub">Administrative changes to users and organizations.</p>
 
         <div class="ox-checkins-list">
-            <div class="ox-checkin-row">
-                <span class="sx-avatar">PS</span>
-                <div class="ox-checkin-info">
-                    <strong>Philippine Society of Information Technology Students</strong>
-                    <span class="ox-checkin-meta"><span class="sx-mono">ORG-BSCS-1004</span> &middot; New Organization Registered</span>
+            @if (Model.RecentActivity.Count == 0)
+            {
+                <p class="sx-muted-sm" style="padding: 12px 0;">No administrative activity yet. Adding or editing a user or organization will appear here.</p>
+            }
+            @foreach (var item in Model.RecentActivity)
+            {
+                <div class="ox-checkin-row">
+                    <span class="sx-avatar">@(item.Module.Length >= 2 ? item.Module.Substring(0, 2).ToUpperInvariant() : item.Module.ToUpperInvariant())</span>
+                    <div class="ox-checkin-info">
+                        <strong>@item.Module &middot; @item.Action</strong>
+                        <span class="ox-checkin-meta">@Short(item.Details, 110)</span>
+                    </div>
+                    <div class="ox-checkin-right">
+                        <span class="sx-pill @(item.BadgeKind == "inactive" ? "sx-pill-neutral" : "sx-pill-success")">@item.Action</span>
+                        <span class="ox-checkin-time">@item.When.ToString("MMM d, h:mm tt")</span>
+                    </div>
                 </div>
-                <div class="ox-checkin-right">
-                    <span class="sx-pill sx-pill-success">Active</span>
-                    <span class="ox-checkin-time">Today, 1:27 PM</span>
-                </div>
-            </div>
-
-            <div class="ox-checkin-row">
-                <span class="sx-avatar">XL</span>
-                <div class="ox-checkin-info">
-                    <strong>Xian Lines</strong>
-                    <span class="ox-checkin-meta"><span class="sx-mono">123123123</span> &middot; Assigned to Staff Role</span>
-                </div>
-                <div class="ox-checkin-right">
-                    <span class="sx-pill sx-pill-success">Updated</span>
-                    <span class="ox-checkin-time">Today, 1:26 PM</span>
-                </div>
-            </div>
-
-            <div class="ox-checkin-row">
-                <span class="sx-avatar">AC</span>
-                <div class="ox-checkin-info">
-                    <strong>Anton Cruz</strong>
-                    <span class="ox-checkin-meta"><span class="sx-mono">2024-00123</span> &middot; Account Status Verified</span>
-                </div>
-                <div class="ox-checkin-right">
-                    <span class="sx-pill sx-pill-success">Verified</span>
-                    <span class="ox-checkin-time">Yesterday, 4:15 PM</span>
-                </div>
-            </div>
+            }
         </div>
     </section>
 
-    <!-- Right: Quick System Operations -->
     <aside class="sx-card sx-card-pad ox-ops-card">
         <h2 class="sx-card-title">System operations</h2>
         <div class="ox-ops-meta">
