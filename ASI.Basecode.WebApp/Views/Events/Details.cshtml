@@ -5,11 +5,22 @@
     ViewData["ActiveNav"] = "browse";
 }
 
-@section Banner {
-    <partial name="_PreviewBanner" />
-}
-
 <a class="sx-back-link" asp-controller="Events" asp-action="Index">Back to events <partial name="_Icon" model='"arrow-left"' /></a>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sx-notice sx-notice-success" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"check-circle"' />
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>@TempData["ErrorMessage"]</span>
+    </div>
+}
 
 <div class="sx-page-head sx-page-head-tight">
     <div>
@@ -19,10 +30,27 @@
     <span class="sx-badge">@Model.Status</span>
 </div>
 
-<div class="sx-event-hero sx-cover-grey">
-    <h2 class="sx-event-hero-title">@Model.Title</h2>
-    <span class="sx-event-cover-org">@Model.Organization</span>
-</div>
+@if (!string.IsNullOrWhiteSpace(Model.PosterUrl))
+{
+    <div class="sx-card" style="margin-bottom: 20px; overflow: hidden; padding: 0;">
+        <img src="@Model.PosterUrl" alt="@Model.Title banner" style="width: 100%; max-height: 360px; object-fit: cover; display: block;" />
+    </div>
+}
+else
+{
+    <div class="sx-event-hero sx-cover-@Model.CoverTone">
+        <h2 class="sx-event-hero-title">@Model.Title</h2>
+        <span class="sx-event-cover-org">@Model.Organization</span>
+    </div>
+}
+
+@if (Model.Status == "Cancelled" && !string.IsNullOrWhiteSpace(Model.CancellationReason))
+{
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 20px;">
+        <partial name="_Icon" model='"info"' />
+        <span><strong>Event Cancelled:</strong> @Model.CancellationReason</span>
+    </div>
+}
 
 <div class="sx-details-grid">
     <section class="sx-card sx-card-pad">
@@ -36,13 +64,16 @@
             <div><dt>Category</dt><dd>@Model.Category</dd></div>
         </dl>
 
-        <h2 class="sx-card-title sx-expect-title">What to expect</h2>
-        <ul class="sx-expect-list">
-            @foreach (var item in Model.Agenda)
-            {
-                <li>@item</li>
-            }
-        </ul>
+        @if (Model.Agenda != null && Model.Agenda.Count > 0)
+        {
+            <h2 class="sx-card-title sx-expect-title">What to expect</h2>
+            <ul class="sx-expect-list">
+                @foreach (var item in Model.Agenda)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        }
     </section>
 
     <aside class="sx-card sx-card-pad sx-place-card">
@@ -66,10 +97,29 @@
             <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>You are on the waitlist for this event.</span></div>
             <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Registrations" asp-action="Index">View my registrations</a>
         }
+        else if (Model.Status == "Cancelled" || Model.Status == "Completed" || Model.Status == "Registration Closed" || Model.Id == 0)
+        {
+            <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>Registration is closed (@Model.Status).</span></div>
+            <button type="button" class="sx-btn sx-btn-outline sx-btn-block" disabled>Registration unavailable</button>
+        }
+        else if (Model.PlacesAvailable <= 0 && !Model.AllowWaitlist)
+        {
+            <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>This event has reached its maximum capacity (@Model.Capacity).</span></div>
+            <button type="button" class="sx-btn sx-btn-outline sx-btn-block" disabled>Capacity reached</button>
+        }
+        else if (Model.PlacesAvailable <= 0 && Model.AllowWaitlist)
+        {
+            <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>Event capacity is full, but the waitlist is open.</span></div>
+            <form method="post" asp-controller="Events" asp-action="Register" asp-route-id="@Model.Id">
+                <button type="submit" class="sx-btn sx-btn-primary sx-btn-block">Join waitlist</button>
+            </form>
+        }
         else
         {
             <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>Registration is open for this event.</span></div>
-            <button type="button" class="sx-btn sx-btn-primary sx-btn-block">Register for this event</button>
+            <form method="post" asp-controller="Events" asp-action="Register" asp-route-id="@Model.Id">
+                <button type="submit" class="sx-btn sx-btn-primary sx-btn-block">Register for this event</button>
+            </form>
         }
     </aside>
 </div>

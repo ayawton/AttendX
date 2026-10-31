@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace ASI.Basecode.Data.Models;
@@ -13,6 +13,8 @@ public partial class Event
 
     public string Description { get; set; }
 
+    public string Category { get; set; }
+
     public string PosterUrl { get; set; }
 
     public string Venue { get; set; }
@@ -25,13 +27,15 @@ public partial class Event
 
     public int Capacity { get; set; }
 
+    public bool AllowWaitlist { get; set; }
+
     public string EventQrCode { get; set; }
 
     public string Status { get; set; }
 
     public string CancellationReason { get; set; }
 
-    public int CreatedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public DateTime CreatedTime { get; set; }
 

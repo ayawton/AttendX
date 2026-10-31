@@ -28,7 +28,10 @@
                 <p class="sx-icon-line"><partial name="_Icon" model='"clock"' /><span>@Model.NextEvent.Schedule</span></p>
                 <p class="sx-icon-line"><partial name="_Icon" model='"pin"' /><span>@Model.NextEvent.Venue</span></p>
             </div>
-            <a class="sx-btn sx-btn-primary" asp-controller="Registrations" asp-action="Pass" asp-route-id="@Model.NextEvent.Id"><partial name="_Icon" model='"qr"' />View my pass</a>
+            @if (Model.NextEvent.Id > 0)
+            {
+                <a class="sx-btn sx-btn-primary" asp-controller="Events" asp-action="Details" asp-route-id="@Model.NextEvent.Id"><partial name="_Icon" model='"qr"' />View event</a>
+            }
         </div>
 
         <p class="sx-icon-line sx-summary-line"><partial name="_Icon" model='"ticket"' /><span>@Model.ConfirmedUpcoming confirmed upcoming registrations &middot; @Model.Waitlisted waitlisted</span></p>
@@ -47,9 +50,18 @@
     <a class="sx-link" asp-controller="Events" asp-action="Index">View all events <partial name="_Icon" model='"arrow-right"' /></a>
 </div>
 
-<div class="sx-event-grid">
-    @foreach (var item in Model.Upcoming)
-    {
-        <partial name="_EventCard" model="item" />
-    }
-</div>
+@if (Model.Upcoming == null || Model.Upcoming.Count == 0)
+{
+    <div class="sx-card sx-card-pad" style="text-align: center; padding: 32px;">
+        <p class="sx-muted">No upcoming events have been published yet.</p>
+    </div>
+}
+else
+{
+    <div class="sx-event-grid">
+        @foreach (var item in Model.Upcoming)
+        {
+            <partial name="_EventCard" model="item" />
+        }
+    </div>
+}

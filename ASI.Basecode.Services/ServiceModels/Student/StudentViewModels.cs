@@ -4,9 +4,6 @@ using System.Globalization;
 
 namespace ASI.Basecode.Services.ServiceModels.Student
 {
-    /// <summary>
-    /// The signed-in student shown in the sidebar, top bar, pass and profile screens.
-    /// </summary>
     public class StudentSummaryViewModel
     {
         public string FullName { get; set; }
@@ -20,36 +17,24 @@ namespace ASI.Basecode.Services.ServiceModels.Student
         public string AccountStatus { get; set; }
     }
 
-    /// <summary>
-    /// An event as shown on cards (Home, Browse events) and on the Event details screen.
-    /// </summary>
     public class EventCardViewModel
     {
         public int Id { get; set; }
         public string Title { get; set; }
         public string Organization { get; set; }
         public string Category { get; set; }
-
-        /// <summary>Published or Ongoing.</summary>
         public string Status { get; set; }
-
         public DateTime Start { get; set; }
         public DateTime End { get; set; }
         public string Venue { get; set; }
-
-        /// <summary>Text shown at the bottom-left of a card, e.g. "38 places left".</summary>
+        public string PosterUrl { get; set; }
         public string AvailabilityText { get; set; }
-
-        /// <summary>Cover colour tone: "mint" or "grey".</summary>
         public string CoverTone { get; set; }
-
-        /// <summary>Optional explicit line breaks for the title shown on the cover.</summary>
         public string[] CoverTitleLines { get; set; }
 
         public string Month => Start.ToString("MMM", CultureInfo.InvariantCulture);
         public string Day => Start.Day.ToString(CultureInfo.InvariantCulture);
 
-        /// <summary>e.g. "Oct 14, 2026 · 1:00 PM – 5:00 PM PHT".</summary>
         public string Schedule =>
             Start.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)
             + " · " + Start.ToString("h:mm tt", CultureInfo.InvariantCulture)
@@ -64,6 +49,9 @@ namespace ASI.Basecode.Services.ServiceModels.Student
         public int Capacity { get; set; }
         public int PlacesAvailable { get; set; }
         public string RegistrationDeadline { get; set; }
+        public bool AllowWaitlist { get; set; }
+        public bool IsRegistrationOpen { get; set; }
+        public string CancellationReason { get; set; }
 
         /// <summary>Confirmed, Waitlisted or None.</summary>
         public string RegistrationState { get; set; }
@@ -84,14 +72,11 @@ namespace ASI.Basecode.Services.ServiceModels.Student
     {
         public int EventId { get; set; }
         public EventCardViewModel Event { get; set; }
-
-        /// <summary>Confirmed or Waitlisted.</summary>
         public string RegistrationStatus { get; set; }
-
-        /// <summary>e.g. "Not checked in".</summary>
         public string AttendanceStatus { get; set; }
+        public string IndividualQrCode { get; set; }
 
-        public bool CanViewPass => RegistrationStatus == "Confirmed";
+        public bool CanViewPass => RegistrationStatus == "Confirmed" || RegistrationStatus == "Registered";
     }
 
     public class PassViewModel
@@ -100,6 +85,7 @@ namespace ASI.Basecode.Services.ServiceModels.Student
         public StudentSummaryViewModel Student { get; set; }
         public string RegistrationStatus { get; set; }
         public string AttendanceStatus { get; set; }
+        public string IndividualQrCode { get; set; }
     }
 
     public class ScanViewModel
