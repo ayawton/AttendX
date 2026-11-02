@@ -26,55 +26,6 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
             SocialLink = string.Empty
         };
 
-        public static IList<StaffItemViewModel> Staff { get; } = new List<StaffItemViewModel>
-        {
-            new StaffItemViewModel
-            {
-                Id = 1,
-                FullName = "Jamie Dela Cruz",
-                Email = "jamie@example.edu",
-                Role = "Organization admin",
-                AssignedEvent = "Campus innovation summit",
-                AccountStatus = "Active"
-            },
-            new StaffItemViewModel
-            {
-                Id = 2,
-                FullName = "Sam Rivera",
-                Email = "sam@example.edu",
-                Role = "Event staff",
-                AssignedEvent = "Campus innovation summit",
-                AccountStatus = "Active"
-            },
-            new StaffItemViewModel
-            {
-                Id = 3,
-                FullName = "Pat Torres",
-                Email = "pat@example.edu",
-                Role = "Officer",
-                AssignedEvent = "Unassigned",
-                AccountStatus = "Active"
-            }
-        };
-
-        public static IList<string> StaffRoles { get; } = new List<string>
-        {
-            "Event staff",
-            "Officer",
-            "Organization admin"
-        };
-
-        public static IList<string> StaffAssignedEvents { get; } = new List<string>
-        {
-            "Unassigned"
-        };
-
-        public static IList<string> StaffAccountStatuses { get; } = new List<string>
-        {
-            "Active",
-            "Inactive"
-        };
-
         public static IList<OrganizationMemberItemViewModel> Members { get; } = new List<OrganizationMemberItemViewModel>();
 
         public static IList<OrganizerEventViewModel> Events { get; } = new List<OrganizerEventViewModel>();

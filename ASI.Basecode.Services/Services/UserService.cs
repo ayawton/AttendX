@@ -397,74 +397,6 @@ namespace ASI.Basecode.Services.Services
             return generatedOrgId;
         }
 
-        /// <summary>
-        /// Grants or updates Staff permission for an existing student account using their Student ID Number.
-        /// </summary>
-        public void AssignStudentAsStaff(string studentNumber, string role, string accountStatus)
-        {
-            if (string.IsNullOrWhiteSpace(studentNumber))
-            {
-                throw new InvalidDataException("Student ID Number is required to assign staff permissions.");
-            }
-
-            var cleanStudentNo = studentNumber.Trim();
-            var student = _repository.GetUsers().FirstOrDefault(u => u.StudentNumber == cleanStudentNo);
-            if (student == null)
-            {
-                throw new InvalidDataException($"No student account found with Student ID '{cleanStudentNo}'. The student must register a student account first.");
-            }
-
-            var normalizedStatus = string.Equals(accountStatus?.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase)
-                ? "Inactive"
-                : "Active";
-
-            var dbMemberRole = "Staff";
-            if (!string.IsNullOrWhiteSpace(role))
-            {
-                if (role.IndexOf("admin", StringComparison.OrdinalIgnoreCase) >= 0) dbMemberRole = "Admin";
-                else if (role.IndexOf("officer", StringComparison.OrdinalIgnoreCase) >= 0) dbMemberRole = "Officer";
-                else dbMemberRole = "Staff";
-            }
-
-            _repository.EnsureRoleExists("Staff", "Staff", "Student granted organization staff permissions");
-            _repository.EnsureRoleExists("Student", "Student", "Student member account");
-
-            student.UserId = normalizedStatus == "Inactive" ? "Student" : "Staff";
-            student.UpdatedTime = DateTime.Now;
-            _repository.UpdateUser(student);
-
-            var org = _repository.GetOrganizations()
-                .FirstOrDefault(o => o.Status == "Active" && (student.Program == null || o.Course == student.Program))
-                ?? _repository.GetOrganizations().FirstOrDefault(o => o.Status == "Active");
-
-            if (org != null)
-            {
-                var existingMember = _repository.GetOrganizationMembers()
-                    .FirstOrDefault(m => m.OrganizationId == org.Id && m.UserId == student.Id);
-
-                if (existingMember != null)
-                {
-                    existingMember.MemberRole = normalizedStatus == "Inactive" ? "Member" : dbMemberRole;
-                    existingMember.Status = "Active";
-                    existingMember.UpdatedTime = DateTime.Now;
-                    _repository.UpdateOrganizationMember(existingMember);
-                }
-                else
-                {
-                    _repository.AddOrganizationMember(new OrganizationMember
-                    {
-                        OrganizationId = org.Id,
-                        UserId = student.Id,
-                        MemberRole = normalizedStatus == "Inactive" ? "Member" : dbMemberRole,
-                        Status = "Active",
-                        CreatedBy = student.Id,
-                        CreatedTime = DateTime.Now,
-                        UpdatedTime = DateTime.Now
-                    });
-                }
-            }
-        }
-
         public OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession)
         {
             var org = ResolveOrganizationForUser(loginId, orgNameFromSession, out var canEdit);
@@ -602,10 +534,12 @@ namespace ASI.Basecode.Services.Services
                     return byOrgId;
                 }
 
-                // 2. Staff / Officer / Admin user login via StudentNumber
+                // 2. Staff / Officer / Admin user login via StudentNumber -> read-only view of their organization profile
                 var user = _repository.GetUsers().FirstOrDefault(u => u.StudentNumber == cleanId);
                 if (user != null)
                 {
+                    canEdit = false;
+
                     var memberships = _repository.GetOrganizationMembers()
                         .Where(m => m.UserId == user.Id && m.Status == "Active")
                         .ToList();
@@ -619,10 +553,6 @@ namespace ASI.Basecode.Services.Services
                         var memberOrg = pool.FirstOrDefault(o => o.Id == primaryMembership.OrganizationId);
                         if (memberOrg != null)
                         {
-                            canEdit = string.Equals(primaryMembership.MemberRole, "Admin", StringComparison.OrdinalIgnoreCase) ||
-                                      string.Equals(primaryMembership.MemberRole, "Officer", StringComparison.OrdinalIgnoreCase) ||
-                                      string.Equals(user.UserId, "Admin", StringComparison.OrdinalIgnoreCase) ||
-                                      string.Equals(user.UserId, "Organizer", StringComparison.OrdinalIgnoreCase);
                             return memberOrg;
                         }
                     }

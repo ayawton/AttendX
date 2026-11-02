@@ -51,16 +51,6 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public bool CanEdit { get; set; } = true;
     }
 
-    public class StaffItemViewModel
-    {
-        public int Id { get; set; }
-        public string FullName { get; set; }
-        public string Email { get; set; }
-        public string Role { get; set; }
-        public string AssignedEvent { get; set; }
-        public string AccountStatus { get; set; }
-    }
-
     public class OrganizationMemberItemViewModel
     {
         public string StudentNumber { get; set; }
@@ -235,21 +225,6 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
     {
         public OrganizerEventViewModel CurrentEvent { get; set; }
         public IList<OrganizerEventViewModel> Events { get; set; } = new List<OrganizerEventViewModel>();
-    }
-
-    public class OrganizerStaffListViewModel
-    {
-        public IList<StaffItemViewModel> Staff { get; set; } = new List<StaffItemViewModel>();
-        public int TotalRecords => Staff.Count;
-        public int CurrentPage { get; set; } = 1;
-        public int TotalPages { get; set; } = 1;
-    }
-
-    public class OrganizerAddStaffViewModel
-    {
-        public IList<string> Roles { get; set; } = new List<string>();
-        public IList<string> AssignedEvents { get; set; } = new List<string>();
-        public IList<string> AccountStatuses { get; set; } = new List<string>();
     }
 
     public class OrganizerMembersListViewModel

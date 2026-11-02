@@ -1,79 +1,270 @@
-@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerStaffListViewModel
+@using ASI.Basecode.Services.ServiceModels.Organizer
+@model OrganizerStaffListViewModel
 @{
     Layout = "_OrganizerLayout";
     ViewData["Title"] = "Organization staff - AttendX";
     ViewData["ActiveNav"] = "staff";
+    var returnQuery = Context.Request.QueryString.HasValue ? Context.Request.QueryString.Value : "";
 }
 
 <div class="sx-page-head">
     <div>
         <h1 class="sx-h1">Organization staff</h1>
-        <p class="sx-subtitle">Manage officers and staff while preserving their activity history.</p>
+        <p class="sx-subtitle">
+            Manage officers and staff for <strong>@(string.IsNullOrWhiteSpace(Model.OrganizationName) ? "your organization" : Model.OrganizationName)</strong> while preserving their activity history.
+        </p>
     </div>
-    <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="AddStaff"><partial name="_Icon" model='"user-plus"' />Add staff</a>
+    @if (Model.CanManage)
+    {
+        <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="AddStaff">
+            <partial name="_Icon" model='"user-plus"' />Add staff
+        </a>
+    }
 </div>
 
 @if (TempData["SuccessMessage"] != null)
 {
-    <div class="sx-notice sx-notice-mint" style="margin-bottom: 16px;">
-        <partial name="_Icon" model='"info"' /><span>@TempData["SuccessMessage"]</span>
+    <div class="sx-notice sx-notice-success" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"check-circle"' />
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>@TempData["ErrorMessage"]</span>
     </div>
 }
 
-<div class="ox-events-toolbar">
-    <input type="search" class="ox-search-input ox-search-wide" placeholder="Search staff name, ID, or email" aria-label="Search staff name, ID, or email" />
-    <select class="sx-select ox-select-narrow" aria-label="Filter staff">
-        <option>All</option>
-        <option>Organization admin</option>
-        <option>Officer</option>
-        <option>Event staff</option>
-    </select>
+@if (!Model.CanManage)
+{
+    <div class="sx-notice sx-notice-info" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>Only Organization Admins can add, edit, or deactivate organization staff.</span>
+    </div>
+}
+
+<div class="ox-stats-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px;">
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Total staff &amp; officers</span>
+            <partial name="_Icon" model='"users"' />
+        </div>
+        <p class="ox-stat-value">@(Model.ActiveCount + Model.InactiveCount)</p>
+        <p class="ox-stat-sub">Assigned to this organization</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Active staff</span>
+            <partial name="_Icon" model='"user-check"' />
+        </div>
+        <p class="ox-stat-value">@Model.ActiveCount</p>
+        <p class="ox-stat-sub">Currently have organizer access</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Deactivated</span>
+            <partial name="_Icon" model='"clock-filled"' />
+        </div>
+        <p class="ox-stat-value">@Model.InactiveCount</p>
+        <p class="ox-stat-sub">Access paused, history preserved</p>
+    </div>
 </div>
+
+<form method="get" asp-controller="Organizer" asp-action="Staff" class="ox-events-toolbar" style="gap: 10px; flex-wrap: wrap;">
+    <input type="search"
+           name="search"
+           value="@Model.SearchQuery"
+           class="ox-search-input ox-search-wide"
+           placeholder="Search staff name, Student ID, or email..."
+           aria-label="Search staff name, Student ID, or email" />
+
+    <select name="role" class="sx-select ox-select-narrow" aria-label="Filter by role" onchange="this.form.submit()">
+        <option value="All" selected="@(Model.RoleFilter == "All" ? "selected" : null)">All roles</option>
+        <option value="@StaffRoleCatalog.Admin" selected="@(Model.RoleFilter == StaffRoleCatalog.Admin ? "selected" : null)">Organization admin</option>
+        <option value="@StaffRoleCatalog.Officer" selected="@(Model.RoleFilter == StaffRoleCatalog.Officer ? "selected" : null)">Officer</option>
+        <option value="@StaffRoleCatalog.Staff" selected="@(Model.RoleFilter == StaffRoleCatalog.Staff ? "selected" : null)">Event staff</option>
+    </select>
+
+    <select name="status" class="sx-select ox-select-narrow" aria-label="Filter by status" onchange="this.form.submit()">
+        <option value="All" selected="@(Model.StatusFilter == "All" ? "selected" : null)">All statuses</option>
+        <option value="Active" selected="@(Model.StatusFilter == "Active" ? "selected" : null)">Active</option>
+        <option value="Inactive" selected="@(Model.StatusFilter == "Inactive" ? "selected" : null)">Inactive</option>
+    </select>
+
+    <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Search</button>
+    @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.RoleFilter != "All" || Model.StatusFilter != "All")
+    {
+        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Staff">Reset</a>
+    }
+</form>
 
 <div class="sx-card ox-table-card">
     <table class="ox-table">
         <thead>
             <tr>
-                <th>Staff</th>
+                <th>Staff member</th>
+                <th>Student ID</th>
                 <th>Role</th>
-                <th>Assigned event</th>
                 <th>Account status</th>
-                <th>Actions</th>
+                <th>Added</th>
+                @if (Model.CanManage)
+                {
+                    <th>Actions</th>
+                }
             </tr>
         </thead>
         <tbody>
-            @foreach (var staff in Model.Staff)
+            @if (Model.Staff == null || Model.Staff.Count == 0)
             {
                 <tr>
-                    <td>
-                        <div class="ox-cell-stack">
-                            <strong>@staff.FullName</strong>
-                            <span>@staff.Email</span>
-                        </div>
-                    </td>
-                    <td>@staff.Role</td>
-                    <td>@staff.AssignedEvent</td>
-                    <td>
-                        <span class="sx-pill sx-pill-success">@staff.AccountStatus</span>
-                    </td>
-                    <td>
-                        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="AddStaff" asp-route-id="@staff.Id">Edit staff</a>
+                    <td colspan="@(Model.CanManage ? 6 : 5)" style="text-align: center; padding: 32px 16px;">
+                        <p class="sx-muted" style="margin-bottom: 8px;">No staff or officers found for this organization.</p>
+                        @if (Model.CanManage)
+                        {
+                            <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Organizer" asp-action="AddStaff">
+                                <partial name="_Icon" model='"user-plus"' />Add your first staff member
+                            </a>
+                        }
                     </td>
                 </tr>
+            }
+            else
+            {
+                @foreach (var staff in Model.Staff)
+                {
+                    var rolePillClass = string.Equals(staff.Role, StaffRoleCatalog.Admin, System.StringComparison.OrdinalIgnoreCase)
+                        ? "sx-pill sx-pill-warning"
+                        : "sx-pill sx-pill-neutral";
+                    var statusPillClass = staff.IsActive
+                        ? "sx-pill sx-pill-success"
+                        : "sx-pill sx-pill-neutral";
+
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span class="sx-avatar">@staff.Initials</span>
+                                <div class="ox-cell-stack">
+                                    <strong>
+                                        @staff.FullName
+                                        @if (staff.IsSelf)
+                                        {
+                                            <span class="sx-muted-sm">(You)</span>
+                                        }
+                                    </strong>
+                                    <span>@staff.Email</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="sx-mono">@staff.StudentNumber</span>
+                        </td>
+                        <td>
+                            <span class="@rolePillClass">@staff.RoleLabel</span>
+                        </td>
+                        <td>
+                            <span class="@statusPillClass">@staff.Status</span>
+                        </td>
+                        <td>
+                            <span class="sx-muted-sm">@staff.AddedOn.ToString("MMM d, yyyy")</span>
+                        </td>
+                        @if (Model.CanManage)
+                        {
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <a class="sx-btn sx-btn-outline sx-btn-sm"
+                                       asp-controller="Organizer"
+                                       asp-action="EditStaff"
+                                       asp-route-id="@staff.Id">
+                                        Edit
+                                    </a>
+
+                                    @if (!staff.IsSelf)
+                                    {
+                                        @if (staff.IsActive)
+                                        {
+                                            <form method="post"
+                                                  asp-controller="Organizer"
+                                                  asp-action="DeactivateStaff"
+                                                  style="display: inline;"
+                                                  onsubmit="return confirm('Deactivate @staff.FullName? They will lose organizer access until reactivated, while their activity history is preserved.');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@staff.Id" />
+                                                <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                                <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca;">
+                                                    Deactivate
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form method="post"
+                                                  asp-controller="Organizer"
+                                                  asp-action="ReactivateStaff"
+                                                  style="display: inline;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@staff.Id" />
+                                                <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                                <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #15803d; border-color: #bbf7d0;">
+                                                    Reactivate
+                                                </button>
+                                            </form>
+                                        }
+                                    }
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
             }
         </tbody>
     </table>
 
     <div class="ox-table-footer">
-        <span class="ox-table-count">1&ndash;@Model.TotalRecords of @Model.TotalRecords records</span>
+        <span class="ox-table-count">@Model.FirstRecord&ndash;@Model.LastRecord of @Model.TotalRecords records</span>
         <div class="ox-pagination">
-            <button type="button" class="ox-page-btn" disabled aria-label="Previous page">
-                <partial name="_Icon" model='"chevron-left"' />
-            </button>
+            @if (Model.CurrentPage > 1)
+            {
+                <a class="ox-page-btn"
+                   asp-controller="Organizer"
+                   asp-action="Staff"
+                   asp-route-search="@Model.SearchQuery"
+                   asp-route-role="@Model.RoleFilter"
+                   asp-route-status="@Model.StatusFilter"
+                   asp-route-page="@(Model.CurrentPage - 1)"
+                   aria-label="Previous page">
+                    <partial name="_Icon" model='"chevron-left"' />
+                </a>
+            }
+            else
+            {
+                <button type="button" class="ox-page-btn" disabled aria-label="Previous page">
+                    <partial name="_Icon" model='"chevron-left"' />
+                </button>
+            }
+
             <span class="ox-page-label">Page @Model.CurrentPage of @Model.TotalPages</span>
-            <button type="button" class="ox-page-btn" disabled aria-label="Next page">
-                <partial name="_Icon" model='"chevron-right"' />
-            </button>
+
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a class="ox-page-btn"
+                   asp-controller="Organizer"
+                   asp-action="Staff"
+                   asp-route-search="@Model.SearchQuery"
+                   asp-route-role="@Model.RoleFilter"
+                   asp-route-status="@Model.StatusFilter"
+                   asp-route-page="@(Model.CurrentPage + 1)"
+                   aria-label="Next page">
+                    <partial name="_Icon" model='"chevron-right"' />
+                </a>
+            }
+            else
+            {
+                <button type="button" class="ox-page-btn" disabled aria-label="Next page">
+                    <partial name="_Icon" model='"chevron-right"' />
+                </button>
+            }
         </div>
     </div>
 </div>

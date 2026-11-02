@@ -1,4 +1,5 @@
-@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerAddStaffViewModel
+@using ASI.Basecode.Services.ServiceModels.Organizer
+@model OrganizerAddStaffViewModel
 @{
     Layout = "_OrganizerLayout";
     ViewData["Title"] = "Add staff - AttendX";
@@ -8,15 +9,20 @@
 <div class="sx-page-head">
     <div>
         <h1 class="sx-h1">Add staff</h1>
-        <p class="sx-subtitle">Grant staff permissions to an existing student using their Student ID Number.</p>
+        <p class="sx-subtitle">
+            Grant staff or officer permissions for <strong>@(string.IsNullOrWhiteSpace(Model.OrganizationName) ? "your organization" : Model.OrganizationName)</strong> to an existing student using their Student ID Number.
+        </p>
     </div>
-    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Staff"><partial name="_Icon" model='"arrow-left"' />Back to staff</a>
+    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Staff">
+        <partial name="_Icon" model='"arrow-left"' />Back to staff
+    </a>
 </div>
 
 @if (TempData["ErrorMessage"] != null)
 {
-    <div class="sx-notice" style="margin-bottom: 16px; border-color: #fca5a5; background: #fef2f2; color: #b91c1c;">
-        <partial name="_Icon" model='"info"' /><span>@TempData["ErrorMessage"]</span>
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>@TempData["ErrorMessage"]</span>
     </div>
 }
 
@@ -26,50 +32,110 @@
 
         <label class="sx-field">
             <span>Student ID Number *</span>
-            <input type="text" name="studentIdNumber" required placeholder="Enter registered Student ID (e.g. 25266347)" />
+            <input type="text"
+                   asp-for="StudentNumber"
+                   id="studentNumberInput"
+                   required
+                   placeholder="Enter registered Student ID (e.g. 25266347)"
+                   autocomplete="off" />
+            <span asp-validation-for="StudentNumber" style="color: #dc2626; font-size: 0.8rem;"></span>
+            <small class="sx-muted-sm">Enter a registered student's ID number to verify their account details.</small>
         </label>
 
-        <label class="sx-field">
-            <span>Full name</span>
-            <input type="text" name="fullName" placeholder="Optional (loaded from student record)" />
-        </label>
+        <div id="studentLookupBox" class="sx-card" style="display: none; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+                <strong id="lookupStudentName" style="font-size: 0.95rem;"></strong>
+                <span id="lookupStudentMeta" class="sx-muted-sm"></span>
+                <span id="lookupStudentStatus" style="font-size: 0.84rem; margin-top: 2px;"></span>
+            </div>
+        </div>
 
         <label class="sx-field">
-            <span>Email address</span>
-            <input type="email" name="email" placeholder="Optional" />
-        </label>
-
-        <label class="sx-field">
-            <span>Role</span>
-            <select name="role" class="sx-select ox-select-full">
-                @foreach (var role in Model.Roles)
+            <span>Staff / officer role *</span>
+            <select asp-for="Role" class="sx-select ox-select-full" id="roleSelect">
+                @foreach (var role in StaffRoleCatalog.All)
                 {
-                    <option value="@role">@role</option>
+                    <option value="@role" selected="@(string.Equals(Model.Role, role, System.StringComparison.OrdinalIgnoreCase) ? "selected" : null)">
+                        @StaffRoleCatalog.Label(role)
+                    </option>
                 }
             </select>
+            <span asp-validation-for="Role" style="color: #dc2626; font-size: 0.8rem;"></span>
         </label>
 
-        <label class="sx-field">
-            <span>Assigned event</span>
-            <select name="assignedEvent" class="sx-select ox-select-full">
-                @foreach (var ev in Model.AssignedEvents)
-                {
-                    <option value="@ev">@ev</option>
-                }
-            </select>
-        </label>
+        <div class="sx-card" style="padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+            <strong style="display: block; font-size: 0.85rem; margin-bottom: 6px;">Role permissions</strong>
+            <ul style="margin: 0; padding-left: 18px; font-size: 0.84rem; color: #475569; display: flex; flex-direction: column; gap: 4px;">
+                <li><strong>Event staff:</strong> @StaffRoleCatalog.Description(StaffRoleCatalog.Staff)</li>
+                <li><strong>Officer:</strong> @StaffRoleCatalog.Description(StaffRoleCatalog.Officer)</li>
+                <li><strong>Organization admin:</strong> @StaffRoleCatalog.Description(StaffRoleCatalog.Admin)</li>
+            </ul>
+        </div>
 
-        <label class="sx-field">
-            <span>Account status</span>
-            <select name="accountStatus" class="sx-select ox-select-full">
-                @foreach (var status in Model.AccountStatuses)
-                {
-                    <option value="@status">@status</option>
-                }
-            </select>
-        </label>
-
-        <p class="sx-muted-sm">Deactivating staff assigned to ongoing operations requires a warning confirmation.</p>
-        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+        <div class="ox-form-actions">
+            <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Add staff member</button>
+            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Staff">Cancel</a>
+        </div>
     </form>
 </section>
+
+<script>
+    (function () {
+        var input = document.getElementById('studentNumberInput');
+        var box = document.getElementById('studentLookupBox');
+        var nameEl = document.getElementById('lookupStudentName');
+        var metaEl = document.getElementById('lookupStudentMeta');
+        var statusEl = document.getElementById('lookupStudentStatus');
+        var timer = null;
+
+        if (!input || !box) return;
+
+        function runLookup() {
+            var val = input.value.trim();
+            if (!val) {
+                box.style.display = 'none';
+                return;
+            }
+
+            fetch('/Organizer/LookupStaffStudent?studentNumber=' + encodeURIComponent(val))
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data) {
+                        box.style.display = 'none';
+                        return;
+                    }
+                    box.style.display = 'block';
+                    if (data.found) {
+                        nameEl.textContent = data.fullName || val;
+                        var metaParts = [];
+                        if (data.email) metaParts.push(data.email);
+                        if (data.program) metaParts.push(data.program);
+                        metaEl.textContent = metaParts.join(' · ');
+                        metaEl.style.display = metaParts.length > 0 ? 'block' : 'none';
+                    } else {
+                        nameEl.textContent = 'Student not found';
+                        metaEl.textContent = '';
+                        metaEl.style.display = 'none';
+                    }
+
+                    statusEl.textContent = data.message || '';
+                    statusEl.style.color = data.eligible ? '#15803d' : '#b91c1c';
+                    box.style.borderColor = data.eligible ? '#bbf7d0' : '#fecaca';
+                    box.style.background = data.eligible ? '#f0fdf4' : '#fef2f2';
+                })
+                .catch(function () {
+                    box.style.display = 'none';
+                });
+        }
+
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(runLookup, 250);
+        });
+        input.addEventListener('blur', runLookup);
+
+        if (input.value && input.value.trim()) {
+            runLookup();
+        }
+    })();
+</script>
