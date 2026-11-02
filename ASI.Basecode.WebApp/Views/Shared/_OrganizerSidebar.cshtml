@@ -3,7 +3,9 @@
 @inject IHttpContextAccessor HttpContextAccessor
 @{
     var active = ViewData["ActiveNav"] as string ?? "";
-    var sessionOrg = HttpContextAccessor.HttpContext?.Session?.GetString("OrganizationName");
+    var session = HttpContextAccessor.HttpContext?.Session;
+    var sessionOrg = session?.GetString("OrganizationName");
+    var sessionLogo = session?.GetString("OrganizationLogoUrl");
     var orgName = !string.IsNullOrWhiteSpace(sessionOrg)
         ? sessionOrg
         : OrganizerSampleData.Organizer.OrganizationName;
@@ -14,7 +16,16 @@
     </div>
 
     <div class="sx-campus">
-        <span class="sx-campus-icon"><partial name="_Icon" model='"campus"' /></span>
+        <span class="sx-campus-icon" style="overflow: hidden;">
+            @if (!string.IsNullOrWhiteSpace(sessionLogo))
+            {
+                <img src="@sessionLogo" alt="@orgName logo" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+            }
+            else
+            {
+                <partial name="_Icon" model='"campus"' />
+            }
+        </span>
         <span class="sx-campus-text">
             <strong>@orgName</strong>
             <small>Organization workspace</small>
@@ -47,7 +58,7 @@
 
     <div class="sx-sidebar-bottom">
         <a class="sx-nav-item sx-nav-item-small @(active == "profile" ? "is-active" : "")" asp-controller="Organizer" asp-action="Profile" aria-current="@(active == "profile" ? "page" : null)">
-            <partial name="_Icon" model='"gear"' /><span>My profile</span>
+            <partial name="_Icon" model='"gear"' /><span>Organization profile</span>
         </a>
         <a class="sx-nav-item sx-nav-item-small" asp-controller="Account" asp-action="SignOutUser">
             <partial name="_Icon" model='"logout"' /><span>Logout</span>

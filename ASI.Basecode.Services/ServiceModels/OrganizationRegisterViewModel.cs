@@ -38,8 +38,6 @@ namespace ASI.Basecode.Services.ServiceModels
         [Compare("Password", ErrorMessage = "Password and Confirmation Password must match.")]
         public string ConfirmPassword { get; set; }
 
-        public bool AgreeToTerms { get; set; }
-
         /// <summary>
         /// List of courses that already have an organization registered.
         /// </summary>
@@ -56,4 +54,3 @@ namespace ASI.Basecode.Services.ServiceModels
         };
     }
 }
-

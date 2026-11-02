@@ -14,6 +14,7 @@ namespace ASI.Basecode.Data.Interfaces
         void UpdateUser(User user);
         void EnsureRoleExists(string roleId, string roleName, string description);
         void AddOrganization(Organization organization);
+        void UpdateOrganization(Organization organization);
         void AddOrganizationMember(OrganizationMember member);
         void UpdateOrganizationMember(OrganizationMember member);
     }

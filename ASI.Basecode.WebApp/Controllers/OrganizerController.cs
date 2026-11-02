@@ -37,8 +37,24 @@ namespace ASI.Basecode.WebApp.Controllers
         private string CurrentLoginId => this._session?.GetString("UserId");
         private string CurrentOrgName => this._session?.GetString("OrganizationName");
 
+        private void SyncOrganizationSession()
+        {
+            if (this._session == null)
+            {
+                return;
+            }
+
+            var profile = _userService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            if (profile != null && profile.Id > 0)
+            {
+                this._session.SetString("OrganizationName", profile.Name ?? string.Empty);
+                this._session.SetString("OrganizationLogoUrl", profile.LogoUrl ?? string.Empty);
+            }
+        }
+
         public IActionResult Index(int? id = null)
         {
+            SyncOrganizationSession();
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
 
@@ -141,8 +157,9 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
-        public IActionResult CreateEvent(OrganizerCreateEventViewModel model, IFormFile posterFile)
+        public IActionResult CreateEvent(OrganizerCreateEventViewModel model, IFormFile posterFile = null)
         {
+            ModelState.Remove("posterFile");
             model.Categories = OrganizerSampleData.EventCategories;
 
             if (!ModelState.IsValid)
@@ -188,8 +205,9 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
-        public IActionResult EditEvent(OrganizerCreateEventViewModel model, IFormFile posterFile)
+        public IActionResult EditEvent(OrganizerCreateEventViewModel model, IFormFile posterFile = null)
         {
+            ModelState.Remove("posterFile");
             model.Categories = OrganizerSampleData.EventCategories;
 
             if (!ModelState.IsValid)
@@ -286,9 +304,61 @@ namespace ASI.Basecode.WebApp.Controllers
             return View(model);
         }
 
+        [HttpGet]
         public IActionResult Organization()
         {
-            return View(OrganizerSampleData.OrganizationProfile);
+            var model = _userService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            if (model.Id > 0)
+            {
+                this._session?.SetString("OrganizationName", model.Name ?? string.Empty);
+                this._session?.SetString("OrganizationLogoUrl", model.LogoUrl ?? string.Empty);
+            }
+            return View(model);
+        }
+
+        [HttpPost]
+        public IActionResult Organization(OrganizationProfileViewModel model, IFormFile logoFile = null)
+        {
+            ModelState.Remove("logoFile");
+            var existing = _userService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            model.OrganizationId = existing.OrganizationId;
+            model.Course = existing.Course;
+            model.Status = existing.Status;
+            model.LogoUrl = existing.LogoUrl;
+            model.CanEdit = existing.CanEdit;
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            try
+            {
+                var newLogoUrl = SaveLogoFile(logoFile);
+                var updated = _userService.UpdateOrganizationProfile(model, newLogoUrl, CurrentLoginId, CurrentOrgName);
+
+                this._session?.SetString("OrganizationName", updated.Name ?? string.Empty);
+                this._session?.SetString("OrganizationLogoUrl", updated.LogoUrl ?? string.Empty);
+
+                if (!string.Equals(this._session?.GetString("UserRole"), "Staff", StringComparison.OrdinalIgnoreCase))
+                {
+                    var adminDisplay = $"{updated.AdminFirstName} {updated.AdminLastName}".Trim();
+                    this._session?.SetString("UserName", !string.IsNullOrWhiteSpace(adminDisplay) ? adminDisplay : (updated.Name ?? string.Empty));
+                }
+
+                TempData["SuccessMessage"] = $"Organization profile for '{updated.Name}' has been updated.";
+                return RedirectToAction(nameof(Organization));
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "An unexpected error occurred while updating the organization profile.";
+            }
+
+            return View(model);
         }
 
         public IActionResult Staff()
@@ -355,6 +425,11 @@ namespace ASI.Basecode.WebApp.Controllers
 
         public IActionResult Profile()
         {
+            if (!string.Equals(this._session?.GetString("UserRole"), "Staff", StringComparison.OrdinalIgnoreCase))
+            {
+                return RedirectToAction(nameof(Organization));
+            }
+
             var model = new OrganizerProfilePageViewModel
             {
                 Organizer = OrganizerSampleData.Organizer
@@ -389,6 +464,35 @@ namespace ASI.Basecode.WebApp.Controllers
             }
 
             return $"/uploads/posters/{uniqueName}";
+        }
+
+        private string SaveLogoFile(IFormFile logoFile)
+        {
+            if (logoFile == null || logoFile.Length == 0)
+            {
+                return null;
+            }
+
+            var allowedExtensions = new[] { ".png", ".jpg", ".jpeg", ".webp" };
+            var ext = Path.GetExtension(logoFile.FileName)?.ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(ext) || !allowedExtensions.Contains(ext))
+            {
+                throw new InvalidDataException("Organization logo must be a PNG, JPEG, or WebP image file.");
+            }
+
+            var webRoot = _env?.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var uploadsFolder = Path.Combine(webRoot, "uploads", "logos");
+            Directory.CreateDirectory(uploadsFolder);
+
+            var uniqueName = $"logo-{Guid.NewGuid():N}{ext}";
+            var filePath = Path.Combine(uploadsFolder, uniqueName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                logoFile.CopyTo(stream);
+            }
+
+            return $"/uploads/logos/{uniqueName}";
         }
     }
 }
