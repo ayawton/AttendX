@@ -1,8 +1,11 @@
-@model System.Collections.Generic.IList<ASI.Basecode.Services.ServiceModels.Student.RegistrationItemViewModel>
+@model ASI.Basecode.Services.ServiceModels.Student.RegistrationListViewModel
 @{
     Layout = "_StudentLayout";
     ViewData["Title"] = "My registrations - AttendX";
     ViewData["ActiveNav"] = "registrations";
+    var emptyText = Model.Tab == "past"
+        ? "Events you have attended, missed or cancelled will appear here."
+        : "Register for an event and it will show up here.";
 }
 
 <div class="sx-page-head">
@@ -13,37 +16,24 @@
     <a class="sx-btn sx-btn-primary" asp-controller="Events" asp-action="Index"><partial name="_Icon" model='"calendar"' />Browse events</a>
 </div>
 
-@if (TempData["SuccessMessage"] != null)
-{
-    <div class="sx-notice sx-notice-success" style="margin-bottom: 16px;">
-        <partial name="_Icon" model='"check-circle"' />
-        <span>@TempData["SuccessMessage"]</span>
-    </div>
-}
-@if (TempData["ErrorMessage"] != null)
-{
-    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
-        <partial name="_Icon" model='"info"' />
-        <span>@TempData["ErrorMessage"]</span>
-    </div>
-}
-
 <div class="sx-tabs" role="tablist">
-    <button type="button" class="sx-tab is-active" role="tab" aria-selected="true">Upcoming</button>
-    <button type="button" class="sx-tab" role="tab" aria-selected="false">Past</button>
-    <button type="button" class="sx-tab" role="tab" aria-selected="false">All</button>
+    <a class="sx-tab @(Model.Tab == "upcoming" ? "is-active" : "")" role="tab" aria-selected="@(Model.Tab == "upcoming" ? "true" : "false")" asp-controller="Registrations" asp-action="Index" asp-route-tab="upcoming">Upcoming</a>
+    <a class="sx-tab @(Model.Tab == "past" ? "is-active" : "")" role="tab" aria-selected="@(Model.Tab == "past" ? "true" : "false")" asp-controller="Registrations" asp-action="Index" asp-route-tab="past">Past</a>
+    <a class="sx-tab @(Model.Tab == "all" ? "is-active" : "")" role="tab" aria-selected="@(Model.Tab == "all" ? "true" : "false")" asp-controller="Registrations" asp-action="Index" asp-route-tab="all">All</a>
 </div>
 
-<div class="sx-card sx-reg-list">
-    @if (Model == null || Model.Count == 0)
-    {
-        <div style="text-align: center; padding: 36px;">
-            <p class="sx-muted">You don&rsquo;t have any event registrations yet. Browse events to register for your first campus event.</p>
-        </div>
-    }
-    else
-    {
-        @foreach (var item in Model)
+@if (Model.Items.Count == 0)
+{
+    <div class="sx-card sx-empty">
+        <strong>Nothing here yet</strong>
+        <p class="sx-muted">@emptyText</p>
+        <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Events" asp-action="Index">Browse events</a>
+    </div>
+}
+else
+{
+    <div class="sx-card sx-reg-list">
+        @foreach (var item in Model.Items)
         {
             <article class="sx-reg-row">
                 <div class="sx-date-tile"><span>@item.Event.Month</span><strong>@item.Event.Day</strong></div>
@@ -54,9 +44,9 @@
                     <p class="sx-icon-line"><partial name="_Icon" model='"pin"' /><span>@item.Event.Venue</span></p>
                     <p class="sx-status-line">
                         <span class="sx-status-label">Registration</span>
-                        <span class="sx-pill @(item.RegistrationStatus == "Confirmed" ? "sx-pill-success" : "sx-pill-warning")">@item.RegistrationStatus</span>
+                        <span class="sx-pill @(item.RegistrationStatus == "Confirmed" ? "sx-pill-success" : item.RegistrationStatus == "Cancelled" ? "sx-pill-neutral" : "sx-pill-warning")">@item.RegistrationStatus</span>
                         <span class="sx-status-label">Attendance</span>
-                        <span class="sx-pill sx-pill-neutral">@item.AttendanceStatus</span>
+                        <span class="sx-pill @(item.AttendanceStatus == "Present" ? "sx-pill-success" : item.AttendanceStatus == "Late" ? "sx-pill-warning" : "sx-pill-neutral")">@item.AttendanceStatus</span>
                     </p>
                 </div>
                 <div class="sx-reg-actions">
@@ -65,11 +55,14 @@
                     {
                         <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Registrations" asp-action="Pass" asp-route-id="@item.EventId"><partial name="_Icon" model='"qr"' />View pass</a>
                     }
-                    <form method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@item.EventId" style="display:inline;" onsubmit="return confirm('Cancel your registration for this event?');">
-                        <button type="submit" class="sx-link-danger">Cancel registration</button>
-                    </form>
+                    @if (item.CanCancel)
+                    {
+                        <form class="sx-inline-form" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@item.EventId" data-confirm="@(item.CancelLabel == "Leave waitlist" ? "Leave the waitlist for " : "Cancel your registration for ")@(item.Event.Title)?">
+                            <button type="submit" class="sx-link-danger">@item.CancelLabel</button>
+                        </form>
+                    }
                 </div>
             </article>
         }
-    }
-</div>
+    </div>
+}

@@ -7,21 +7,6 @@
 
 <a class="sx-back-link" asp-controller="Events" asp-action="Index">Back to events <partial name="_Icon" model='"arrow-left"' /></a>
 
-@if (TempData["SuccessMessage"] != null)
-{
-    <div class="sx-notice sx-notice-success" style="margin-bottom: 16px;">
-        <partial name="_Icon" model='"check-circle"' />
-        <span>@TempData["SuccessMessage"]</span>
-    </div>
-}
-@if (TempData["ErrorMessage"] != null)
-{
-    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
-        <partial name="_Icon" model='"info"' />
-        <span>@TempData["ErrorMessage"]</span>
-    </div>
-}
-
 <div class="sx-page-head sx-page-head-tight">
     <div>
         <h1 class="sx-h1">@Model.Title</h1>
@@ -30,27 +15,10 @@
     <span class="sx-badge">@Model.Status</span>
 </div>
 
-@if (!string.IsNullOrWhiteSpace(Model.PosterUrl))
-{
-    <div class="sx-card" style="margin-bottom: 20px; overflow: hidden; padding: 0;">
-        <img src="@Model.PosterUrl" alt="@Model.Title banner" style="width: 100%; max-height: 360px; object-fit: cover; display: block;" />
-    </div>
-}
-else
-{
-    <div class="sx-event-hero sx-cover-@Model.CoverTone">
-        <h2 class="sx-event-hero-title">@Model.Title</h2>
-        <span class="sx-event-cover-org">@Model.Organization</span>
-    </div>
-}
-
-@if (Model.Status == "Cancelled" && !string.IsNullOrWhiteSpace(Model.CancellationReason))
-{
-    <div class="sx-notice sx-notice-warning" style="margin-bottom: 20px;">
-        <partial name="_Icon" model='"info"' />
-        <span><strong>Event Cancelled:</strong> @Model.CancellationReason</span>
-    </div>
-}
+<div class="sx-event-hero sx-cover-grey">
+    <h2 class="sx-event-hero-title">@Model.Title</h2>
+    <span class="sx-event-cover-org">@Model.Organization</span>
+</div>
 
 <div class="sx-details-grid">
     <section class="sx-card sx-card-pad">
@@ -64,7 +32,7 @@ else
             <div><dt>Category</dt><dd>@Model.Category</dd></div>
         </dl>
 
-        @if (Model.Agenda != null && Model.Agenda.Count > 0)
+        @if (Model.Agenda.Count > 0)
         {
             <h2 class="sx-card-title sx-expect-title">What to expect</h2>
             <ul class="sx-expect-list">
@@ -91,35 +59,36 @@ else
         {
             <div class="sx-notice sx-notice-success"><partial name="_Icon" model='"check-circle"' /><span>You already have a confirmed registration.</span></div>
             <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Registrations" asp-action="Pass" asp-route-id="@Model.Id">View my pass</a>
+            @if (Model.CanCancel)
+            {
+                <form class="sx-inline-form sx-place-cancel" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@Model.Id" data-confirm="Cancel your registration for @(Model.Title)?">
+                    <input type="hidden" name="returnTo" value="details" />
+                    <button type="submit" class="sx-link-danger">Cancel registration</button>
+                </form>
+            }
         }
         else if (Model.RegistrationState == "Waitlisted")
         {
             <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>You are on the waitlist for this event.</span></div>
             <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Registrations" asp-action="Index">View my registrations</a>
+            @if (Model.CanCancel)
+            {
+                <form class="sx-inline-form sx-place-cancel" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@Model.Id" data-confirm="Leave the waitlist for @(Model.Title)?">
+                    <input type="hidden" name="returnTo" value="details" />
+                    <button type="submit" class="sx-link-danger">Leave waitlist</button>
+                </form>
+            }
         }
-        else if (Model.Status == "Cancelled" || Model.Status == "Completed" || Model.Status == "Registration Closed" || Model.Id == 0)
+        else if (Model.CanRegister)
         {
-            <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>Registration is closed (@Model.Status).</span></div>
-            <button type="button" class="sx-btn sx-btn-outline sx-btn-block" disabled>Registration unavailable</button>
-        }
-        else if (Model.PlacesAvailable <= 0 && !Model.AllowWaitlist)
-        {
-            <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>This event has reached its maximum capacity (@Model.Capacity).</span></div>
-            <button type="button" class="sx-btn sx-btn-outline sx-btn-block" disabled>Capacity reached</button>
-        }
-        else if (Model.PlacesAvailable <= 0 && Model.AllowWaitlist)
-        {
-            <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>Event capacity is full, but the waitlist is open.</span></div>
+            <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>@(Model.PlacesAvailable > 0 ? "Registration is open for this event." : "This event is full. You can join the waitlist and we'll tell you if a place opens up.")</span></div>
             <form method="post" asp-controller="Events" asp-action="Register" asp-route-id="@Model.Id">
-                <button type="submit" class="sx-btn sx-btn-primary sx-btn-block">Join waitlist</button>
+                <button type="submit" class="sx-btn sx-btn-primary sx-btn-block">@Model.RegisterLabel</button>
             </form>
         }
         else
         {
-            <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>Registration is open for this event.</span></div>
-            <form method="post" asp-controller="Events" asp-action="Register" asp-route-id="@Model.Id">
-                <button type="submit" class="sx-btn sx-btn-primary sx-btn-block">Register for this event</button>
-            </form>
+            <div class="sx-notice sx-notice-warning"><partial name="_Icon" model='"info"' /><span>@Model.RegistrationNotice</span></div>
         }
     </aside>
 </div>

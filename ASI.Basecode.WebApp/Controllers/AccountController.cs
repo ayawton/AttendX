@@ -106,6 +106,12 @@ namespace ASI.Basecode.WebApp.Controllers
                     return RedirectToAction("Index", "Organizer");
                 }
 
+                if (string.Equals(accountRole, "Admin", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["SuccessMessage"] = $"Signed in as System Administrator ({displayName}).";
+                    return RedirectToAction("Dashboard", "Admin");
+                }
+
                 if (string.Equals(accountRole, "Staff", StringComparison.OrdinalIgnoreCase))
                 {
                     TempData["SuccessMessage"] = $"Signed in as Organization Staff ({displayName}).";

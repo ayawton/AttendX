@@ -89,6 +89,12 @@ namespace ASI.Basecode.Services.Services
                 return "Student";
             }
 
+            // System administrators are users whose role (users.user_id) is "Admin".
+            if (string.Equals(user.UserId, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Admin";
+            }
+
             var loginId = user.StudentNumber?.Trim();
 
             if (!string.IsNullOrWhiteSpace(loginId))

@@ -3,6 +3,7 @@
     Layout = "_StudentLayout";
     ViewData["Title"] = "Notifications - AttendX";
     ViewData["ActiveNav"] = "notifications";
+    var hasUnread = System.Linq.Enumerable.Any(Model, n => !n.IsRead);
 }
 
 <div class="sx-page-head">
@@ -10,24 +11,41 @@
         <h1 class="sx-h1">Notifications</h1>
         <p class="sx-subtitle">Registration updates, check-in reminders, and event announcements.</p>
     </div>
-    <button type="button" class="sx-btn sx-btn-outline sx-btn-sm"><partial name="_Icon" model='"done-all"' />Mark all as read</button>
+    <form class="sx-inline-form" method="post" asp-controller="Notifications" asp-action="MarkAllRead">
+        <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" disabled="@(!hasUnread)"><partial name="_Icon" model='"done-all"' />Mark all as read</button>
+    </form>
 </div>
 
-<div class="sx-card sx-notif-list">
-    @foreach (var item in Model)
-    {
-        <article class="sx-notif @(item.IsRead ? "" : "is-unread")">
-            <span class="sx-notif-icon"><partial name="_Icon" model='"bell"' /></span>
-            <div class="sx-notif-body">
-                <h3 class="sx-notif-title">@item.Title</h3>
-                <p class="sx-notif-text">@item.Message</p>
-                <a class="sx-link sx-link-sm" asp-controller="Events" asp-action="Details" asp-route-id="@item.EventId">View event <partial name="_Icon" model='"arrow-right"' /></a>
-                <p class="sx-notif-time">@item.Timestamp &middot; @(item.IsRead ? "Read" : "Unread")</p>
-            </div>
-            @if (!item.IsRead)
-            {
-                <button type="button" class="sx-link sx-link-button">Mark as read</button>
-            }
-        </article>
-    }
-</div>
+@if (Model.Count == 0)
+{
+    <div class="sx-card sx-empty">
+        <strong>You&rsquo;re all caught up</strong>
+        <p class="sx-muted">Updates about your registrations and check-ins will appear here.</p>
+    </div>
+}
+else
+{
+    <div class="sx-card sx-notif-list">
+        @foreach (var item in Model)
+        {
+            <article class="sx-notif @(item.IsRead ? "" : "is-unread")">
+                <span class="sx-notif-icon"><partial name="_Icon" model='"bell"' /></span>
+                <div class="sx-notif-body">
+                    <h3 class="sx-notif-title">@item.Title</h3>
+                    <p class="sx-notif-text">@item.Message</p>
+                    @if (item.EventId.HasValue)
+                    {
+                        <a class="sx-link sx-link-sm" asp-controller="Events" asp-action="Details" asp-route-id="@item.EventId.Value">View event <partial name="_Icon" model='"arrow-right"' /></a>
+                    }
+                    <p class="sx-notif-time">@item.Timestamp &middot; @(item.IsRead ? "Read" : "Unread")</p>
+                </div>
+                @if (!item.IsRead)
+                {
+                    <form class="sx-inline-form" method="post" asp-controller="Notifications" asp-action="MarkRead" asp-route-id="@item.Id">
+                        <button type="submit" class="sx-link sx-link-button">Mark as read</button>
+                    </form>
+                }
+            </article>
+        }
+    </div>
+}

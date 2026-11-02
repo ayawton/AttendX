@@ -93,6 +93,7 @@ namespace ASI.Basecode.WebApp.Authentication
                 new Claim(ClaimTypes.Name, fullName, ClaimValueTypes.String, Const.Issuer),
                 new Claim(ClaimTypes.Role, user.UserId ?? "Student", ClaimValueTypes.String, Const.Issuer),
 
+                new Claim("DbId", user.Id.ToString(), ClaimValueTypes.Integer32, Const.Issuer),
                 new Claim("UserId", identifier, ClaimValueTypes.String, Const.Issuer),
                 new Claim("UserName", fullName, ClaimValueTypes.String, Const.Issuer),
                 new Claim("Email", user.Email ?? string.Empty, ClaimValueTypes.String, Const.Issuer),

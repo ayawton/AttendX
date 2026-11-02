@@ -1,89 +1,66 @@
 using ASI.Basecode.Services.Interfaces;
-using ASI.Basecode.Services.ServiceModels.Student;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System;
-using System.IO;
-using System.Linq;
 
 namespace ASI.Basecode.WebApp.Controllers
 {
-    [AllowAnonymous]
-    public class RegistrationsController : ControllerBase<RegistrationsController>
+    /// <summary>
+    /// My registrations, cancelling a registration, and the individual pass (QR).
+    /// </summary>
+    public class RegistrationsController : StudentControllerBase<RegistrationsController>
     {
-        private readonly IEventService _eventService;
-
         public RegistrationsController(IHttpContextAccessor httpContextAccessor,
                               ILoggerFactory loggerFactory,
                               IConfiguration configuration,
-                              IEventService eventService,
-                              IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper)
+                              IStudentService studentService,
+                              IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper, studentService)
         {
-            _eventService = eventService;
         }
 
-        private string CurrentStudentNumber => this._session?.GetString("UserId");
-
-        /// <summary>My registrations list.</summary>
-        public IActionResult Index()
+        /// <summary>My registrations list (tab: upcoming, past or all).</summary>
+        public IActionResult Index(string tab)
         {
-            var registrations = _eventService.GetStudentRegistrations(CurrentStudentNumber);
-            return View(registrations);
+            return View(StudentService.GetRegistrations(StudentId, tab));
         }
 
+        /// <summary>Individual pass (QR) for a confirmed registration.</summary>
+        public IActionResult Pass(int id)
+        {
+            var model = StudentService.GetPass(StudentId, id);
+            if (model == null)
+            {
+                Error("You need a confirmed registration to view a pass for that event.");
+                return RedirectToAction("Index");
+            }
+            return View(model);
+        }
+
+        /// <summary>Cancels the registration (or leaves the waitlist).</summary>
         [HttpPost]
-        public IActionResult Cancel(int id)
+        [ValidateAntiForgeryToken]
+        public IActionResult Cancel(int id, string returnTo)
         {
             try
             {
-                _eventService.CancelStudentRegistration(id, CurrentStudentNumber);
-                TempData["SuccessMessage"] = "Your registration has been cancelled.";
+                var result = StudentService.CancelRegistration(StudentId, id);
+                if (result.Success) Success(result.Message); else Error(result.Message);
             }
-            catch (InvalidDataException ex)
+            catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
-            }
-            catch (Exception)
-            {
-                TempData["ErrorMessage"] = "Unable to cancel registration.";
+                HandleExceptionLog(ex, "Cancel registration for event " + id);
+                Error("Something went wrong while cancelling. Please try again.");
             }
 
-            return RedirectToAction(nameof(Index));
-        }
-
-        /// <summary>Individual pass (QR) for a registration.</summary>
-        public IActionResult Pass(int id = 0)
-        {
-            var student = _eventService.GetStudentProfile(CurrentStudentNumber);
-            var registrations = _eventService.GetStudentRegistrations(CurrentStudentNumber);
-            var registration = registrations.FirstOrDefault(r => r.EventId == id)
-                               ?? registrations.FirstOrDefault();
-
-            if (registration != null)
+            if (returnTo == "details")
             {
-                var detail = _eventService.GetStudentEventDetail(registration.EventId, CurrentStudentNumber);
-                return View(new PassViewModel
-                {
-                    Event = detail,
-                    Student = student,
-                    RegistrationStatus = registration.RegistrationStatus,
-                    AttendanceStatus = registration.AttendanceStatus
-                });
+                return RedirectToAction("Details", "Events", new { id });
             }
-
-            var fallbackEvent = _eventService.GetStudentEventDetail(id, CurrentStudentNumber);
-            return View(new PassViewModel
-            {
-                Event = fallbackEvent,
-                Student = student,
-                RegistrationStatus = "Confirmed",
-                AttendanceStatus = "Not checked in"
-            });
+            return RedirectToAction("Index");
         }
     }
 }

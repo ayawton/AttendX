@@ -1,71 +1,61 @@
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System;
-using System.IO;
 
 namespace ASI.Basecode.WebApp.Controllers
 {
-    [AllowAnonymous]
-    public class EventsController : ControllerBase<EventsController>
+    /// <summary>
+    /// Browse events (search, filters, sort), Event details and registering for an event.
+    /// </summary>
+    public class EventsController : StudentControllerBase<EventsController>
     {
-        private readonly IEventService _eventService;
-
         public EventsController(IHttpContextAccessor httpContextAccessor,
                               ILoggerFactory loggerFactory,
                               IConfiguration configuration,
-                              IEventService eventService,
-                              IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper)
+                              IStudentService studentService,
+                              IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper, studentService)
         {
-            _eventService = eventService;
         }
 
-        private string CurrentStudentNumber => this._session?.GetString("UserId");
-
         /// <summary>Browse events: search, filters and the event grid.</summary>
-        public IActionResult Index(string search = null, string status = "All", string category = "All events", string sort = "soonest")
+        public IActionResult Index(string q, string status, string category, string sort)
         {
-            var events = _eventService.GetStudentEvents(search, status, category, sort);
-            ViewBag.SearchQuery = search;
-            ViewBag.StatusFilter = string.IsNullOrWhiteSpace(status) ? "All" : status;
-            ViewBag.CategoryFilter = string.IsNullOrWhiteSpace(category) ? "All events" : category;
-            ViewBag.SortOrder = string.IsNullOrWhiteSpace(sort) ? "soonest" : sort;
-            return View(events);
+            return View(StudentService.SearchEvents(StudentId, q, status, category, sort));
         }
 
         /// <summary>Event details for one event.</summary>
-        public IActionResult Details(int id = 0)
+        public IActionResult Details(int id)
         {
-            var model = _eventService.GetStudentEventDetail(id, CurrentStudentNumber);
+            var model = StudentService.GetEventDetail(StudentId, id);
+            if (model == null)
+            {
+                Error("We could not find that event.");
+                return RedirectToAction("Index");
+            }
             return View(model);
         }
 
-        /// <summary>Register the currently signed-in student for an event while enforcing event capacity.</summary>
+        /// <summary>Registers the student, or puts them on the waitlist when the event is full.</summary>
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Register(int id)
         {
             try
             {
-                var status = _eventService.RegisterStudentForEvent(id, CurrentStudentNumber);
-                TempData["SuccessMessage"] = status == "Waitlisted"
-                    ? "The event is at capacity, so you have been added to the waitlist."
-                    : "You have been registered for this event! Your digital pass is now ready.";
+                var result = StudentService.Register(StudentId, id);
+                if (result.Success) Success(result.Message); else Error(result.Message);
             }
-            catch (InvalidDataException ex)
+            catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
+                HandleExceptionLog(ex, "Register event " + id);
+                Error("Something went wrong while registering. Please try again.");
             }
-            catch (Exception)
-            {
-                TempData["ErrorMessage"] = "An unexpected error occurred while registering for the event.";
-            }
-
-            return RedirectToAction(nameof(Details), new { id });
+            return RedirectToAction("Details", new { id });
         }
     }
 }

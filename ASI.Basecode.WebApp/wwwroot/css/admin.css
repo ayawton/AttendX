@@ -1591,3 +1591,161 @@ button.btn-approve {
     border-top: 1px solid #F1F5F9;
     font-size: 0.82rem;
 }
+
+/* ==========================================================================
+   System administration: flash messages, inactive pills, row actions, forms
+   ========================================================================== */
+.ux-flash {
+    padding: 11px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    margin-bottom: 18px;
+    border: 1px solid transparent;
+}
+
+.ux-flash-ok {
+    background: #E6F9F0;
+    color: #065F46;
+    border-color: #A7F3D0;
+}
+
+.ux-flash-err {
+    background: #FEF2F2;
+    color: #991B1B;
+    border-color: #FECACA;
+}
+
+.ux-pill-inactive {
+    background-color: #F1F5F9;
+    color: #64748B;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 14px;
+    display: inline-block;
+}
+
+.ux-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: flex-end;
+    white-space: nowrap;
+}
+
+.ux-inline-form {
+    display: inline;
+    margin: 0;
+}
+
+.ux-row-btn {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #0F172A;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+    .ux-row-btn:hover {
+        background: #F1F5F9;
+    }
+
+.ux-row-btn-danger {
+    color: #B91C1C;
+    border-color: #FECACA;
+}
+
+    .ux-row-btn-danger:hover {
+        background: #FEF2F2;
+    }
+
+.ux-row-btn-ok {
+    color: #047857;
+    border-color: #A7F3D0;
+}
+
+    .ux-row-btn-ok:hover {
+        background: #ECFDF5;
+    }
+
+.ux-row-btn[disabled] {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ux-empty {
+    text-align: center;
+    padding: 34px 16px;
+    color: #64748B;
+    font-size: 0.9rem;
+}
+
+.ux-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.75rem;
+    color: #64748B;
+}
+
+.ux-self-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #0D5C52;
+    background: #E6F9F0;
+    border-radius: 10px;
+    padding: 2px 7px;
+    margin-left: 6px;
+}
+
+.ux-count-line {
+    color: #64748B;
+    font-size: 0.85rem;
+    margin: -10px 0 14px;
+}
+
+.ux-modal-dialog form {
+    max-height: 78vh;
+    overflow: auto;
+}
+
+.org-detail-line {
+    display: flex;
+    gap: 14px;
+    font-size: 0.8rem;
+    color: #64748B;
+    margin-top: 6px;
+}
+
+.org-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+    .org-card-actions .ux-inline-form {
+        flex: 1;
+        display: flex;
+    }
+
+    .org-card-actions .ux-row-btn {
+        flex: 1;
+        text-align: center;
+    }
+
+.org-status-filter-form {
+    display: contents;
+}
+
+a.log-filter-btn {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Events oversight: category chips are links */
+.sx-chips a.sx-chip { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+.sx-chips a.sx-chip.is-active { color: #0F5F58; }

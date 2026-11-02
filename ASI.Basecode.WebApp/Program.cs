@@ -4,6 +4,7 @@ using ASI.Basecode.WebApp;
 using ASI.Basecode.WebApp.Extensions.Configuration;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -29,6 +30,21 @@ configurer.ConfigureServices(appBuilder.Services);
 var app = appBuilder.Build();
 
 configurer.ConfigureApp(app, app.Environment);
+
+// Bring the database up to the shape the student features need (safe to run on every start).
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AttendxDbContext>();
+        SchemaUpdater.Apply(db, scope.ServiceProvider.GetRequiredService<ILogger<AttendxDbContext>>());
+    }
+    catch (System.Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Schema check skipped: {Message}", ex.Message);
+    }
+}
+
 
 app.MapControllerRoute(
     name: "default",
