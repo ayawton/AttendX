@@ -850,59 +850,6 @@ namespace ASI.Basecode.Services.Services
             return OrganizerSampleData.Organizer;
         }
 
-        public IList<StaffItemViewModel> GetOrganizationStaff(string loginId, string orgNameFromSession)
-        {
-            var org = ResolveOrganization(loginId, orgNameFromSession);
-            var list = new List<StaffItemViewModel>();
-
-            if (org == null)
-            {
-                return list;
-            }
-
-            var latestEventTitle = _eventRepository.GetEvents()
-                .Where(e => e.OrganizationId == org.Id)
-                .OrderByDescending(e => e.StartTime)
-                .Select(e => e.Title)
-                .FirstOrDefault() ?? "All organization events";
-
-            var adminName = $"{org.AdminFirstName} {org.AdminLastName}".Trim();
-            if (!string.IsNullOrWhiteSpace(adminName) || !string.IsNullOrWhiteSpace(org.ContactEmail))
-            {
-                list.Add(new StaffItemViewModel
-                {
-                    Id = 0,
-                    FullName = !string.IsNullOrWhiteSpace(adminName) ? adminName : $"{org.Name} Admin",
-                    Email = org.ContactEmail ?? "—",
-                    Role = "Organization admin",
-                    AssignedEvent = latestEventTitle,
-                    AccountStatus = org.Status ?? "Active"
-                });
-            }
-
-            var staffMembers = _eventRepository.GetOrganizationMembers()
-                .Where(m => m.OrganizationId == org.Id &&
-                            (m.MemberRole == "Staff" || m.MemberRole == "Officer" || m.MemberRole == "Admin"))
-                .ToList();
-
-            foreach (var m in staffMembers)
-            {
-                if (m.User == null) continue;
-                var fullName = $"{m.User.FirstName} {m.User.LastName}".Trim();
-                list.Add(new StaffItemViewModel
-                {
-                    Id = m.User.Id,
-                    FullName = string.IsNullOrWhiteSpace(fullName) ? m.User.StudentNumber : $"{fullName} ({m.User.StudentNumber})",
-                    Email = m.User.Email ?? "—",
-                    Role = m.MemberRole == "Admin" ? "Organization admin" : (m.MemberRole == "Officer" ? "Officer" : "Event staff"),
-                    AssignedEvent = latestEventTitle,
-                    AccountStatus = m.User.Status ?? m.Status ?? "Active"
-                });
-            }
-
-            return list;
-        }
-
         public IList<OrganizationMemberItemViewModel> GetOrganizationMembersList(string loginId, string orgNameFromSession)
         {
             var org = ResolveOrganization(loginId, orgNameFromSession);

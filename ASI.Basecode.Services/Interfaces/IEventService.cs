@@ -27,7 +27,6 @@ namespace ASI.Basecode.Services.Interfaces
         OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession);
         void UpdateOrganizationProfile(OrganizationProfileViewModel model, string loginId, string orgNameFromSession);
         OrganizerSummaryViewModel GetOrganizerSummary(string loginId, string orgNameFromSession);
-        IList<StaffItemViewModel> GetOrganizationStaff(string loginId, string orgNameFromSession);
         IList<OrganizationMemberItemViewModel> GetOrganizationMembersList(string loginId, string orgNameFromSession);
 
         StudentSummaryViewModel GetStudentProfile(string studentNumber);
