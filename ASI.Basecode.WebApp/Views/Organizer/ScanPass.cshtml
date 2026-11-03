@@ -70,7 +70,7 @@
 
         <h2 class="sx-card-title">Having trouble?</h2>
         <p class="sx-muted">Allow camera access in your browser settings and use HTTPS or localhost. Keep the full QR code inside the frame.</p>
-        <a class="sx-btn sx-btn-outline sx-btn-block" href="javascript:void(0)"><partial name="_Icon" model='"attendance"' />Manual attendance</a>
+        <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"attendance"' />Manage participants</a>
         <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"user-plus"' />Register walk-in</a>
     </aside>
 </div>

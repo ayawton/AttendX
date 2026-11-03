@@ -331,7 +331,9 @@ namespace ASI.Basecode.Services.Services
             {
                 StudentNumber = u.StudentNumber,
                 FullName = $"{u.FirstName} {u.LastName}".Trim(),
-                Program = string.IsNullOrWhiteSpace(u.Program) ? "Student" : u.Program
+                Program = !string.IsNullOrWhiteSpace(u.Program)
+                    ? u.Program
+                    : (!string.IsNullOrWhiteSpace(u.AcademicProgram) ? u.AcademicProgram : "Student")
             }).ToList();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -367,24 +369,31 @@ namespace ASI.Basecode.Services.Services
 
             if (ev.Status == "Cancelled" || ev.Status == "Completed" || ev.Status == "Draft")
             {
-                throw new InvalidDataException($"Walk-in registration is not available when event status is '{ev.Status}'.");
+                throw new InvalidDataException($"Manual registration is not available when event status is '{ev.Status}'.");
             }
 
             var confirmedCount = ev.EventRegistrations?.Count(r => r.Status == "Registered") ?? 0;
             if (confirmedCount >= ev.Capacity)
             {
-                throw new InvalidDataException($"Cannot register walk-in: event capacity ({ev.Capacity}) has been reached.");
+                if (!ev.AllowWaitlist)
+                {
+                    throw new InvalidDataException($"Cannot register participant: event capacity ({ev.Capacity}) has been reached.");
+                }
             }
 
+            var targetStatus = confirmedCount >= ev.Capacity && ev.AllowWaitlist ? "Waitlisted" : "Registered";
+
             var existing = ev.EventRegistrations?.FirstOrDefault(r => r.StudentId == student.Id);
-            if (existing != null && existing.Status == "Registered")
+            if (existing != null && (existing.Status == "Registered" || existing.Status == "Waitlisted"))
             {
-                throw new InvalidDataException($"Student {student.FirstName} {student.LastName} is already registered for this event.");
+                throw new InvalidDataException($"Student {student.FirstName} {student.LastName} is already {existing.Status.ToLowerInvariant()} for this event.");
             }
 
             if (existing != null)
             {
-                existing.Status = "Registered";
+                existing.Status = targetStatus;
+                existing.CancelledAt = null;
+                existing.CancellationReason = null;
                 existing.UpdatedTime = DateTime.Now;
                 _eventRepository.UpdateEventRegistration(existing);
                 return;
@@ -396,12 +405,546 @@ namespace ASI.Basecode.Services.Services
                 EventId = ev.Id,
                 StudentId = student.Id,
                 IndividualQrCode = passQr,
-                Status = "Registered",
+                Status = targetStatus,
                 CreatedBy = student.Id,
                 UpdatedBy = student.Id,
                 CreatedTime = DateTime.Now,
                 UpdatedTime = DateTime.Now
             });
+        }
+
+        // =====================================================================
+        // PARTICIPANT MANAGEMENT (ORGANIZATION DOMAIN)
+        // =====================================================================
+
+        public IList<ParticipantItemViewModel> GetEventParticipants(int eventId, string search = null, string statusFilter = null, string attendanceFilter = null)
+        {
+            if (eventId <= 0)
+            {
+                return new List<ParticipantItemViewModel>();
+            }
+
+            var allRegistrations = _eventRepository.GetEventRegistrations()
+                .OrderByDescending(r => r.CreatedTime)
+                .ToList();
+
+            var eventRegistrations = allRegistrations
+                .Where(r => r.EventId == eventId)
+                .ToList();
+
+            var items = eventRegistrations.Select(r =>
+            {
+                var student = r.Student;
+                var fullName = student != null ? $"{student.FirstName} {student.LastName}".Trim() : "Student";
+                var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var initials = parts.Length >= 2
+                    ? $"{parts[0][0]}{parts[parts.Length - 1][0]}".ToUpperInvariant()
+                    : (fullName.Length >= 2 ? fullName.Substring(0, 2).ToUpperInvariant() : "ST");
+
+                var program = student != null
+                    ? (!string.IsNullOrWhiteSpace(student.Program)
+                        ? student.Program
+                        : (!string.IsNullOrWhiteSpace(student.AcademicProgram) ? student.AcademicProgram : "BS Computer Science"))
+                    : "BS Computer Science";
+
+                var attStatus = r.Attendance != null
+                    ? (r.Attendance.Status ?? "Present")
+                    : (r.Status == "Cancelled"
+                        ? "—"
+                        : (r.Event?.Status == "Completed" && r.Status == "Registered" ? "Absent" : "Not checked in"));
+
+                var studentHistory = allRegistrations
+                    .Where(h => h.StudentId == r.StudentId)
+                    .OrderByDescending(h => h.Event != null ? h.Event.StartTime : h.CreatedTime)
+                    .Select(h => new AttendanceHistoryEntryViewModel
+                    {
+                        RegistrationId = h.Id,
+                        EventId = h.EventId,
+                        EventTitle = h.Event?.Title ?? $"Event #{h.EventId}",
+                        EventDateText = h.Event != null ? h.Event.StartTime.ToString("MMM d, yyyy", CultureInfo.InvariantCulture) : "—",
+                        Venue = h.Event?.Venue ?? "—",
+                        StudentNumber = student?.StudentNumber ?? "N/A",
+                        StudentName = fullName,
+                        Program = program,
+                        RegistrationStatus = h.Status ?? "Registered",
+                        AttendanceStatus = h.Attendance != null
+                            ? h.Attendance.Status
+                            : (h.Status == "Cancelled" ? "Cancelled" : (h.Event?.Status == "Completed" ? "Absent" : "Not checked in")),
+                        CheckInMethod = h.Attendance?.AttendanceMethod ?? "—",
+                        CheckInTimeText = h.Attendance != null
+                            ? h.Attendance.CheckInTime.ToString("MMM d, yyyy · h:mm tt", CultureInfo.InvariantCulture)
+                            : "—",
+                        Notes = !string.IsNullOrWhiteSpace(h.Attendance?.Notes)
+                            ? h.Attendance.Notes
+                            : (!string.IsNullOrWhiteSpace(h.CancellationReason) ? $"Cancelled: {h.CancellationReason}" : "")
+                    }).ToList();
+
+                return new ParticipantItemViewModel
+                {
+                    RegistrationId = r.Id,
+                    EventId = r.EventId,
+                    EventTitle = r.Event?.Title ?? "Event",
+                    StudentId = r.StudentId,
+                    StudentNumber = student?.StudentNumber ?? "N/A",
+                    FullName = fullName,
+                    Initials = initials,
+                    Email = student?.Email ?? "—",
+                    Program = program,
+                    IndividualQrCode = r.IndividualQrCode ?? "—",
+                    RegistrationStatus = r.Status ?? "Registered",
+                    RegistrationDateText = r.CreatedTime.ToString("MMM d, yyyy · h:mm tt", CultureInfo.InvariantCulture),
+                    CancellationReason = r.CancellationReason,
+                    CancelledAtText = r.CancelledAt.HasValue
+                        ? r.CancelledAt.Value.ToString("MMM d, yyyy · h:mm tt", CultureInfo.InvariantCulture)
+                        : null,
+                    AttendanceStatus = attStatus,
+                    AttendanceMethod = r.Attendance?.AttendanceMethod ?? "—",
+                    CheckInTimeText = r.Attendance != null
+                        ? r.Attendance.CheckInTime.ToString("MMM d, yyyy · h:mm tt", CultureInfo.InvariantCulture)
+                        : "—",
+                    AttendanceNotes = r.Attendance?.Notes,
+                    StudentAttendanceHistory = studentHistory
+                };
+            }).ToList();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                items = items.Where(p =>
+                    (p.StudentNumber != null && p.StudentNumber.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (p.FullName != null && p.FullName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (p.Email != null && p.Email.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (p.Program != null && p.Program.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (p.IndividualQrCode != null && p.IndividualQrCode.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
+            }
+
+            if (!string.IsNullOrWhiteSpace(statusFilter) && !string.Equals(statusFilter, "All", StringComparison.OrdinalIgnoreCase))
+            {
+                items = items.Where(p => string.Equals(p.RegistrationStatus, statusFilter.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+
+            if (!string.IsNullOrWhiteSpace(attendanceFilter) && !string.Equals(attendanceFilter, "All", StringComparison.OrdinalIgnoreCase))
+            {
+                items = items.Where(p => string.Equals(p.AttendanceStatus, attendanceFilter.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+
+            return items;
+        }
+
+        public IList<AttendanceHistoryEntryViewModel> GetOrganizationAttendanceHistory(int? eventId, string loginId, string orgNameFromSession, string search = null)
+        {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            var query = _eventRepository.GetEventRegistrations().AsQueryable();
+
+            if (org != null)
+            {
+                query = query.Where(r => r.Event != null && r.Event.OrganizationId == org.Id);
+            }
+
+            if (eventId.HasValue && eventId.Value > 0)
+            {
+                query = query.Where(r => r.EventId == eventId.Value);
+            }
+
+            var records = query
+                .OrderByDescending(r => r.Attendance != null ? r.Attendance.CheckInTime : r.UpdatedTime)
+                .ToList()
+                .Select(r =>
+                {
+                    var student = r.Student;
+                    var fullName = student != null ? $"{student.FirstName} {student.LastName}".Trim() : "Student";
+                    var program = student != null
+                        ? (!string.IsNullOrWhiteSpace(student.Program)
+                            ? student.Program
+                            : (!string.IsNullOrWhiteSpace(student.AcademicProgram) ? student.AcademicProgram : "BS Computer Science"))
+                        : "BS Computer Science";
+
+                    return new AttendanceHistoryEntryViewModel
+                    {
+                        RegistrationId = r.Id,
+                        EventId = r.EventId,
+                        EventTitle = r.Event?.Title ?? $"Event #{r.EventId}",
+                        EventDateText = r.Event != null ? r.Event.StartTime.ToString("MMM d, yyyy", CultureInfo.InvariantCulture) : "—",
+                        Venue = r.Event?.Venue ?? "—",
+                        StudentNumber = student?.StudentNumber ?? "N/A",
+                        StudentName = fullName,
+                        Program = program,
+                        RegistrationStatus = r.Status ?? "Registered",
+                        AttendanceStatus = r.Attendance != null
+                            ? r.Attendance.Status
+                            : (r.Status == "Cancelled" ? "Cancelled" : (r.Event?.Status == "Completed" ? "Absent" : "Not checked in")),
+                        CheckInMethod = r.Attendance?.AttendanceMethod ?? "—",
+                        CheckInTimeText = r.Attendance != null
+                            ? r.Attendance.CheckInTime.ToString("MMM d, yyyy · h:mm tt", CultureInfo.InvariantCulture)
+                            : "—",
+                        Notes = !string.IsNullOrWhiteSpace(r.Attendance?.Notes)
+                            ? r.Attendance.Notes
+                            : (!string.IsNullOrWhiteSpace(r.CancellationReason) ? $"Cancelled: {r.CancellationReason}" : "")
+                    };
+                }).ToList();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                records = records.Where(h =>
+                    (h.StudentNumber != null && h.StudentNumber.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (h.StudentName != null && h.StudentName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (h.EventTitle != null && h.EventTitle.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (h.CheckInMethod != null && h.CheckInMethod.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
+            }
+
+            return records;
+        }
+
+        public void CancelParticipantRegistrationByOrganizer(int registrationId, string cancellationReason, string loginId = null)
+        {
+            if (registrationId <= 0)
+            {
+                throw new InvalidDataException("Invalid registration record selected.");
+            }
+
+            if (string.IsNullOrWhiteSpace(cancellationReason))
+            {
+                throw new InvalidDataException("Please provide a reason for cancelling the participant's registration.");
+            }
+
+            var reg = _eventRepository.GetEventRegistrations().FirstOrDefault(r => r.Id == registrationId);
+            if (reg == null)
+            {
+                throw new InvalidDataException("Participant registration record not found.");
+            }
+
+            if (string.Equals(reg.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException("This participant registration is already cancelled.");
+            }
+
+            var actorId = ResolveStaffUserId(loginId);
+            var wasConfirmed = string.Equals(reg.Status, "Registered", StringComparison.OrdinalIgnoreCase);
+
+            reg.Status = "Cancelled";
+            reg.CancelledAt = DateTime.Now;
+            reg.CancellationReason = cancellationReason.Trim();
+            reg.UpdatedBy = actorId;
+            reg.UpdatedTime = DateTime.Now;
+            _eventRepository.UpdateEventRegistration(reg);
+
+            var eventTitle = reg.Event?.Title ?? "the event";
+            _eventRepository.AddNotification(new Notification
+            {
+                UserId = reg.StudentId,
+                EventId = reg.EventId,
+                Title = "Registration cancelled",
+                Message = $"Your registration for {eventTitle} was cancelled by the organizer. Reason: {cancellationReason.Trim()}",
+                Type = "Cancellation",
+                IsRead = false,
+                CreatedBy = actorId,
+                CreatedTime = DateTime.Now,
+                UpdatedTime = DateTime.Now
+            });
+
+            // Auto-promote earliest waitlisted participant if a confirmed slot opened up
+            if (wasConfirmed && reg.Event != null && reg.Event.AllowWaitlist)
+            {
+                var nextWaitlisted = _eventRepository.GetEventRegistrations()
+                    .Where(r => r.EventId == reg.EventId && r.Status == "Waitlisted")
+                    .OrderBy(r => r.CreatedTime)
+                    .FirstOrDefault();
+
+                if (nextWaitlisted != null)
+                {
+                    nextWaitlisted.Status = "Registered";
+                    nextWaitlisted.UpdatedBy = actorId;
+                    nextWaitlisted.UpdatedTime = DateTime.Now;
+                    _eventRepository.UpdateEventRegistration(nextWaitlisted);
+
+                    _eventRepository.AddNotification(new Notification
+                    {
+                        UserId = nextWaitlisted.StudentId,
+                        EventId = nextWaitlisted.EventId,
+                        Title = "Waitlist promoted to Registered",
+                        Message = $"A slot opened up for {eventTitle}! Your waitlist entry has been promoted to a confirmed registration.",
+                        Type = "Registration",
+                        IsRead = false,
+                        CreatedBy = actorId,
+                        CreatedTime = DateTime.Now,
+                        UpdatedTime = DateTime.Now
+                    });
+                }
+            }
+        }
+
+        public void RecordManualAttendance(int registrationId, string attendanceStatus, string notes, string loginId = null)
+        {
+            if (registrationId <= 0)
+            {
+                throw new InvalidDataException("Invalid registration record selected.");
+            }
+
+            var allowedStatuses = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Present", "Late", "Absent", "Excused" };
+            if (string.IsNullOrWhiteSpace(attendanceStatus) || !allowedStatuses.Contains(attendanceStatus.Trim()))
+            {
+                throw new InvalidDataException("Please select a valid attendance status (Present, Late, Absent, or Excused).");
+            }
+
+            var cleanStatus = allowedStatuses.First(s => string.Equals(s, attendanceStatus.Trim(), StringComparison.OrdinalIgnoreCase));
+            var reg = _eventRepository.GetEventRegistrations().FirstOrDefault(r => r.Id == registrationId);
+            if (reg == null)
+            {
+                throw new InvalidDataException("Participant registration not found.");
+            }
+
+            if (string.Equals(reg.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException("Cannot record attendance for a cancelled registration.");
+            }
+
+            var actorId = ResolveStaffUserId(loginId);
+
+            if (reg.Attendance == null)
+            {
+                _eventRepository.AddAttendance(new Attendance
+                {
+                    RegistrationId = reg.Id,
+                    EventId = reg.EventId,
+                    StudentId = reg.StudentId,
+                    CheckInTime = DateTime.Now,
+                    AttendanceMethod = "Manual",
+                    Status = cleanStatus,
+                    Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+                    CreatedBy = actorId,
+                    UpdatedBy = actorId,
+                    CreatedTime = DateTime.Now,
+                    UpdatedTime = DateTime.Now
+                });
+            }
+            else
+            {
+                reg.Attendance.Status = cleanStatus;
+                reg.Attendance.Notes = string.IsNullOrWhiteSpace(notes) ? reg.Attendance.Notes : notes.Trim();
+                reg.Attendance.UpdatedBy = actorId;
+                reg.Attendance.UpdatedTime = DateTime.Now;
+                _eventRepository.UpdateAttendance(reg.Attendance);
+            }
+        }
+
+        public OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession)
+        {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            if (org == null)
+            {
+                return OrganizerSampleData.OrganizationProfile;
+            }
+
+            return new OrganizationProfileViewModel
+            {
+                Id = org.Id,
+                OrganizationId = org.OrganizationId ?? string.Empty,
+                Course = org.Course ?? string.Empty,
+                Name = org.Name ?? string.Empty,
+                Status = org.Status ?? "Active",
+                Description = org.Description ?? string.Empty,
+                ContactEmail = org.ContactEmail ?? string.Empty,
+                SocialLink = org.LogoUrl ?? string.Empty
+            };
+        }
+
+        public void UpdateOrganizationProfile(OrganizationProfileViewModel model, string loginId, string orgNameFromSession)
+        {
+            if (model == null)
+            {
+                throw new InvalidDataException("Organization details are required.");
+            }
+
+            if (string.IsNullOrWhiteSpace(model.Name))
+            {
+                throw new InvalidDataException("Organization name is required.");
+            }
+
+            if (string.IsNullOrWhiteSpace(model.Description))
+            {
+                throw new InvalidDataException("Mission and description are required.");
+            }
+
+            if (string.IsNullOrWhiteSpace(model.ContactEmail))
+            {
+                throw new InvalidDataException("Contact email is required.");
+            }
+
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            if (org == null)
+            {
+                throw new InvalidDataException("Organization record not found.");
+            }
+
+            var cleanName = model.Name.Trim();
+            var duplicate = _eventRepository.GetOrganizations()
+                .Any(o => o.Id != org.Id && o.Status != "Inactive" && o.Name.ToLower() == cleanName.ToLower());
+
+            if (duplicate)
+            {
+                throw new InvalidDataException($"Another organization is already using the name '{cleanName}'.");
+            }
+
+            org.Name = cleanName;
+            org.Description = model.Description.Trim();
+            org.ContactEmail = model.ContactEmail.Trim();
+            if (!string.IsNullOrWhiteSpace(model.SocialLink))
+            {
+                org.LogoUrl = model.SocialLink.Trim();
+            }
+            org.UpdatedTime = DateTime.Now;
+
+            _eventRepository.UpdateOrganization(org);
+        }
+
+        public OrganizerSummaryViewModel GetOrganizerSummary(string loginId, string orgNameFromSession)
+        {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            var orgName = org?.Name ?? orgNameFromSession ?? OrganizerSampleData.Organizer.OrganizationName;
+
+            if (!string.IsNullOrWhiteSpace(loginId))
+            {
+                var cleanId = loginId.Trim();
+                var user = _eventRepository.GetUsers().FirstOrDefault(u => u.StudentNumber == cleanId);
+                if (user != null)
+                {
+                    var fullName = $"{user.FirstName} {user.LastName}".Trim();
+                    var fInitial = !string.IsNullOrWhiteSpace(user.FirstName) ? user.FirstName[0].ToString() : "O";
+                    var lInitial = !string.IsNullOrWhiteSpace(user.LastName) ? user.LastName[0].ToString() : "S";
+                    return new OrganizerSummaryViewModel
+                    {
+                        FullName = string.IsNullOrWhiteSpace(fullName) ? user.StudentNumber : fullName,
+                        Initials = (fInitial + lInitial).ToUpperInvariant(),
+                        Role = user.UserId == "Admin" ? "System Administrator" : "Organization staff",
+                        OrganizationName = orgName,
+                        Email = user.Email ?? string.Empty,
+                        Phone = string.Empty,
+                        AccountStatus = user.Status ?? "Active"
+                    };
+                }
+            }
+
+            if (org != null)
+            {
+                var adminFull = $"{org.AdminFirstName} {org.AdminLastName}".Trim();
+                if (string.IsNullOrWhiteSpace(adminFull))
+                {
+                    adminFull = org.Name;
+                }
+                var fInit = !string.IsNullOrWhiteSpace(org.AdminFirstName) ? org.AdminFirstName[0].ToString() : (org.Name?.Length > 0 ? org.Name[0].ToString() : "O");
+                var lInit = !string.IsNullOrWhiteSpace(org.AdminLastName) ? org.AdminLastName[0].ToString() : "A";
+
+                return new OrganizerSummaryViewModel
+                {
+                    FullName = adminFull,
+                    Initials = (fInit + lInit).ToUpperInvariant(),
+                    Role = "Organization admin",
+                    OrganizationName = org.Name,
+                    Email = org.ContactEmail ?? string.Empty,
+                    Phone = string.Empty,
+                    AccountStatus = org.Status ?? "Active"
+                };
+            }
+
+            return OrganizerSampleData.Organizer;
+        }
+
+        public IList<StaffItemViewModel> GetOrganizationStaff(string loginId, string orgNameFromSession)
+        {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            var list = new List<StaffItemViewModel>();
+
+            if (org == null)
+            {
+                return list;
+            }
+
+            var latestEventTitle = _eventRepository.GetEvents()
+                .Where(e => e.OrganizationId == org.Id)
+                .OrderByDescending(e => e.StartTime)
+                .Select(e => e.Title)
+                .FirstOrDefault() ?? "All organization events";
+
+            var adminName = $"{org.AdminFirstName} {org.AdminLastName}".Trim();
+            if (!string.IsNullOrWhiteSpace(adminName) || !string.IsNullOrWhiteSpace(org.ContactEmail))
+            {
+                list.Add(new StaffItemViewModel
+                {
+                    Id = 0,
+                    FullName = !string.IsNullOrWhiteSpace(adminName) ? adminName : $"{org.Name} Admin",
+                    Email = org.ContactEmail ?? "—",
+                    Role = "Organization admin",
+                    AssignedEvent = latestEventTitle,
+                    AccountStatus = org.Status ?? "Active"
+                });
+            }
+
+            var staffMembers = _eventRepository.GetOrganizationMembers()
+                .Where(m => m.OrganizationId == org.Id &&
+                            (m.MemberRole == "Staff" || m.MemberRole == "Officer" || m.MemberRole == "Admin"))
+                .ToList();
+
+            foreach (var m in staffMembers)
+            {
+                if (m.User == null) continue;
+                var fullName = $"{m.User.FirstName} {m.User.LastName}".Trim();
+                list.Add(new StaffItemViewModel
+                {
+                    Id = m.User.Id,
+                    FullName = string.IsNullOrWhiteSpace(fullName) ? m.User.StudentNumber : $"{fullName} ({m.User.StudentNumber})",
+                    Email = m.User.Email ?? "—",
+                    Role = m.MemberRole == "Admin" ? "Organization admin" : (m.MemberRole == "Officer" ? "Officer" : "Event staff"),
+                    AssignedEvent = latestEventTitle,
+                    AccountStatus = m.User.Status ?? m.Status ?? "Active"
+                });
+            }
+
+            return list;
+        }
+
+        public IList<OrganizationMemberItemViewModel> GetOrganizationMembersList(string loginId, string orgNameFromSession)
+        {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            if (org == null)
+            {
+                return new List<OrganizationMemberItemViewModel>();
+            }
+
+            var members = _eventRepository.GetOrganizationMembers()
+                .Where(m => m.OrganizationId == org.Id && m.Status == "Active")
+                .ToList()
+                .Where(m => m.User != null)
+                .Select(m => new OrganizationMemberItemViewModel
+                {
+                    StudentNumber = m.User.StudentNumber,
+                    FullName = $"{m.User.FirstName} {m.User.LastName}".Trim(),
+                    Program = m.User.Program ?? org.Course ?? "—"
+                })
+                .ToList();
+
+            if (!string.IsNullOrWhiteSpace(org.Course))
+            {
+                var existingIds = new HashSet<string>(members.Select(m => m.StudentNumber ?? string.Empty), StringComparer.OrdinalIgnoreCase);
+                var courseUsers = _eventRepository.GetUsers()
+                    .Where(u => u.Status == "Active" && u.Program == org.Course)
+                    .ToList();
+
+                foreach (var u in courseUsers)
+                {
+                    if (!string.IsNullOrWhiteSpace(u.StudentNumber) && !existingIds.Contains(u.StudentNumber))
+                    {
+                        members.Add(new OrganizationMemberItemViewModel
+                        {
+                            StudentNumber = u.StudentNumber,
+                            FullName = $"{u.FirstName} {u.LastName}".Trim(),
+                            Program = u.Program ?? org.Course
+                        });
+                    }
+                }
+            }
+
+            return members.OrderBy(m => m.FullName).ToList();
         }
 
         public StudentSummaryViewModel GetStudentProfile(string studentNumber)
@@ -737,7 +1280,7 @@ namespace ASI.Basecode.Services.Services
 
         private Organization ResolveOrganization(string loginId, string orgNameFromSession)
         {
-            var orgs = _eventRepository.GetOrganizations().Where(o => o.Status == "Active").ToList();
+            var orgs = _eventRepository.GetOrganizations().Where(o => o.Status != "Inactive").ToList();
             if (orgs.Count == 0)
             {
                 return null;
@@ -788,7 +1331,8 @@ namespace ASI.Basecode.Services.Services
                 }
             }
 
-            return orgs.FirstOrDefault(o => !string.IsNullOrWhiteSpace(o.OrganizationId)) ?? orgs.First();
+            return orgs.OrderByDescending(o => o.Id).FirstOrDefault(o => !string.IsNullOrWhiteSpace(o.OrganizationId))
+                ?? orgs.OrderByDescending(o => o.Id).First();
         }
 
         private int? ResolveStaffUserId(string loginId)
@@ -803,14 +1347,18 @@ namespace ASI.Basecode.Services.Services
 
         private static OrganizerEventViewModel MapToOrganizerEventViewModel(Event ev)
         {
-            var confirmed = ev.EventRegistrations?.Count(r => r.Status == "Registered") ?? 0;
+            var activeRegs = ev.EventRegistrations?.Where(r => r.Status == "Registered").ToList() ?? new List<EventRegistration>();
+            var activeRegIds = new HashSet<int>(activeRegs.Select(r => r.Id));
+            var activeAttendances = ev.Attendances?.Where(a => activeRegIds.Contains(a.RegistrationId)).ToList() ?? new List<Attendance>();
+
+            var confirmed = activeRegs.Count;
             var waitlisted = ev.EventRegistrations?.Count(r => r.Status == "Waitlisted") ?? 0;
-            var present = ev.Attendances?.Count(a => a.Status == "Present") ?? 0;
-            var late = ev.Attendances?.Count(a => a.Status == "Late") ?? 0;
-            var excused = ev.Attendances?.Count(a => a.Status == "Excused") ?? 0;
+            var present = activeAttendances.Count(a => a.Status == "Present");
+            var late = activeAttendances.Count(a => a.Status == "Late");
+            var excused = activeAttendances.Count(a => a.Status == "Excused");
             var checkedIn = present + late;
             var available = Math.Max(0, ev.Capacity - confirmed);
-            var notCheckedIn = Math.Max(0, confirmed - checkedIn);
+            var notCheckedIn = Math.Max(0, confirmed - checkedIn - excused);
 
             return new OrganizerEventViewModel
             {

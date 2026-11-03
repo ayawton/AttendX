@@ -156,6 +156,9 @@
     <aside class="sx-card sx-card-pad ox-ops-card">
         <h2 class="sx-card-title">Manage participants</h2>
         <div class="ox-ops-actions ox-ops-actions-tight">
+            <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.Event.Id">
+                <partial name="_Icon" model='"attendance"' />Participant management
+            </a>
             <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="ScanPass" asp-route-id="@Model.Event.Id">
                 <partial name="_Icon" model='"qr"' />Scan student pass
             </a>

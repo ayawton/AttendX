@@ -8,32 +8,58 @@
 <h1 class="sx-h1">Organization profile</h1>
 <p class="sx-subtitle">The public details students see when discovering your events.</p>
 
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sx-notice sx-notice-mint" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"check"' /><span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice" style="margin-bottom: 16px; border-color: #f87171; background: #fef2f2; color: #991b1b;">
+        <partial name="_Icon" model='"info"' /><span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
 <section class="sx-card sx-card-pad sx-profile-card">
-    <div class="ox-org-head">
+    <div class="ox-org-head" style="flex-wrap: wrap; gap: 10px;">
         <span class="sx-campus-icon"><partial name="_Icon" model='"campus"' /></span>
         <strong class="ox-org-title">@Model.Name</strong>
         <span class="sx-pill sx-pill-success">@Model.Status</span>
+        @if (!string.IsNullOrWhiteSpace(Model.OrganizationId))
+        {
+            <span class="sx-pill sx-mono" style="font-size: 12px;">@Model.OrganizationId</span>
+        }
     </div>
 
-    <form class="sx-form" onsubmit="return false;">
+    @if (!string.IsNullOrWhiteSpace(Model.Course))
+    {
+        <p class="sx-muted-sm" style="margin: -8px 0 16px 0;">Academic Program / Course: <strong>@Model.Course</strong></p>
+    }
+
+    <form class="sx-form" asp-controller="Organizer" asp-action="UpdateOrganization" method="post">
+        <input type="hidden" name="Id" value="@Model.Id" />
+        <input type="hidden" name="OrganizationId" value="@Model.OrganizationId" />
+        <input type="hidden" name="Course" value="@Model.Course" />
+
         <label class="sx-field">
             <span>Organization name *</span>
-            <input type="text" value="@Model.Name" />
+            <input type="text" name="Name" value="@Model.Name" required />
         </label>
 
         <label class="sx-field">
             <span>Mission and description *</span>
-            <textarea class="ox-textarea" rows="4">@Model.Description</textarea>
+            <textarea class="ox-textarea" name="Description" rows="4" required>@Model.Description</textarea>
         </label>
 
         <label class="sx-field">
             <span>Contact email *</span>
-            <input type="email" value="@Model.ContactEmail" />
+            <input type="email" name="ContactEmail" value="@Model.ContactEmail" required />
         </label>
 
         <label class="sx-field">
             <span>Social link</span>
-            <input type="url" value="@Model.SocialLink" />
+            <input type="url" name="SocialLink" value="@Model.SocialLink" placeholder="https://..." />
         </label>
 
         <div class="sx-field">
@@ -41,7 +67,6 @@
             <div class="sx-dropzone">PNG, JPEG, or WebP. Preview only; server upload limits are not yet configured.</div>
         </div>
 
-        <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
     </form>
 </section>
-

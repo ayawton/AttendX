@@ -34,17 +34,31 @@ namespace ASI.Basecode.WebApp.Controllers
             _env = env;
         }
 
-        private string CurrentLoginId => this._session?.GetString("UserId");
+        private string CurrentLoginId
+        {
+            get
+            {
+                var sessionId = this._session?.GetString("UserId");
+                if (!string.IsNullOrWhiteSpace(sessionId))
+                {
+                    return sessionId;
+                }
+                return User?.FindFirst("UserId")?.Value
+                    ?? User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            }
+        }
+
         private string CurrentOrgName => this._session?.GetString("OrganizationName");
 
         public IActionResult Index(int? id = null)
         {
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
+            var organizerSummary = _eventService.GetOrganizerSummary(CurrentLoginId, CurrentOrgName);
 
             var model = new OrganizerDashboardViewModel
             {
-                Organizer = OrganizerSampleData.Organizer,
+                Organizer = organizerSummary,
                 CurrentEvent = currentEvent,
                 Events = events,
                 LatestCheckIns = _eventService.GetLatestCheckIns(currentEvent.Id)
@@ -73,6 +87,90 @@ namespace ASI.Basecode.WebApp.Controllers
                 Event = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName)
             };
             return View(model);
+        }
+
+        public IActionResult Participants(int? id = null, string search = null, string status = "All", string attendance = "All", string tab = "participants")
+        {
+            var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
+            var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
+            var participants = _eventService.GetEventParticipants(currentEvent.Id, search, status, attendance);
+            var candidateStudents = _eventService.GetWalkInCandidateStudents();
+            var attendanceHistory = _eventService.GetOrganizationAttendanceHistory(currentEvent.Id > 0 ? (int?)currentEvent.Id : null, CurrentLoginId, CurrentOrgName, search);
+
+            var model = new OrganizerParticipantsViewModel
+            {
+                CurrentEvent = currentEvent,
+                Events = events,
+                Participants = participants,
+                CandidateStudents = candidateStudents,
+                AttendanceHistory = attendanceHistory,
+                SearchQuery = search,
+                StatusFilter = string.IsNullOrWhiteSpace(status) ? "All" : status,
+                AttendanceFilter = string.IsNullOrWhiteSpace(attendance) ? "All" : attendance,
+                ActiveTab = string.Equals(tab, "history", StringComparison.OrdinalIgnoreCase) ? "history" : "participants"
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        public IActionResult ManualRegisterParticipant(int eventId, string studentNumber)
+        {
+            try
+            {
+                _eventService.RegisterWalkInStudent(eventId, studentNumber);
+                TempData["SuccessMessage"] = $"Student '{studentNumber}' has been manually registered for the event.";
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Unable to register participant.";
+            }
+
+            return RedirectToAction(nameof(Participants), new { id = eventId });
+        }
+
+        [HttpPost]
+        public IActionResult CancelParticipantRegistration(int eventId, int registrationId, string cancellationReason)
+        {
+            try
+            {
+                _eventService.CancelParticipantRegistrationByOrganizer(registrationId, cancellationReason, CurrentLoginId);
+                TempData["SuccessMessage"] = "Participant registration has been cancelled and the student has been notified.";
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Unable to cancel participant registration.";
+            }
+
+            return RedirectToAction(nameof(Participants), new { id = eventId });
+        }
+
+        [HttpPost]
+        public IActionResult RecordParticipantAttendance(int eventId, int registrationId, string attendanceStatus, string notes)
+        {
+            try
+            {
+                _eventService.RecordManualAttendance(registrationId, attendanceStatus, notes, CurrentLoginId);
+                TempData["SuccessMessage"] = $"Attendance status updated to '{attendanceStatus}'.";
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Unable to update participant attendance.";
+            }
+
+            return RedirectToAction(nameof(Participants), new { id = eventId });
         }
 
         public IActionResult RegisterWalkIn(int? id = null, string search = null)
@@ -265,11 +363,13 @@ namespace ASI.Basecode.WebApp.Controllers
         {
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
+            var participants = _eventService.GetEventParticipants(currentEvent.Id);
 
             var model = new OrganizerReportsViewModel
             {
                 CurrentEvent = currentEvent,
-                Events = events
+                Events = events,
+                Participants = participants
             };
             return View(model);
         }
@@ -288,14 +388,48 @@ namespace ASI.Basecode.WebApp.Controllers
 
         public IActionResult Organization()
         {
-            return View(OrganizerSampleData.OrganizationProfile);
+            var profile = _eventService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            return View(profile);
+        }
+
+        [HttpPost]
+        public IActionResult UpdateOrganization(OrganizationProfileViewModel model)
+        {
+            try
+            {
+                _eventService.UpdateOrganizationProfile(model, CurrentLoginId, CurrentOrgName);
+                if (!string.IsNullOrWhiteSpace(model?.Name))
+                {
+                    this._session?.SetString("OrganizationName", model.Name.Trim());
+                }
+                TempData["SuccessMessage"] = $"Organization profile for '{model.Name}' has been updated.";
+                return RedirectToAction(nameof(Organization));
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Unable to update organization profile.";
+            }
+
+            var currentProfile = _eventService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            currentProfile.Name = model?.Name ?? currentProfile.Name;
+            currentProfile.Description = model?.Description ?? currentProfile.Description;
+            currentProfile.ContactEmail = model?.ContactEmail ?? currentProfile.ContactEmail;
+            currentProfile.SocialLink = model?.SocialLink ?? currentProfile.SocialLink;
+            return View("Organization", currentProfile);
         }
 
         public IActionResult Staff()
         {
+            var staffList = _eventService.GetOrganizationStaff(CurrentLoginId, CurrentOrgName);
             var model = new OrganizerStaffListViewModel
             {
-                Staff = OrganizerSampleData.Staff
+                Staff = staffList,
+                CurrentPage = 1,
+                TotalPages = 1
             };
             return View(model);
         }
@@ -342,11 +476,13 @@ namespace ASI.Basecode.WebApp.Controllers
 
         public IActionResult Members()
         {
+            var orgProfile = _eventService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            var members = _eventService.GetOrganizationMembersList(CurrentLoginId, CurrentOrgName);
             var model = new OrganizerMembersListViewModel
             {
-                OrganizationName = CurrentOrgName ?? OrganizerSampleData.Organizer.OrganizationName,
-                Members = OrganizerSampleData.Members,
-                TotalRecords = OrganizerSampleData.Members.Count,
+                OrganizationName = orgProfile.Name,
+                Members = members,
+                TotalRecords = members.Count,
                 CurrentPage = 1,
                 TotalPages = 1
             };
@@ -355,9 +491,10 @@ namespace ASI.Basecode.WebApp.Controllers
 
         public IActionResult Profile()
         {
+            var organizerSummary = _eventService.GetOrganizerSummary(CurrentLoginId, CurrentOrgName);
             var model = new OrganizerProfilePageViewModel
             {
-                Organizer = OrganizerSampleData.Organizer
+                Organizer = organizerSummary
             };
             return View(model);
         }
