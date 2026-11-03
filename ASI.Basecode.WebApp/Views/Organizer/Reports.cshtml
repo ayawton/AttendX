@@ -7,6 +7,12 @@
     var badgeClass = ev.IsNeutralStatus ? "sx-badge ox-badge-neutral" : "sx-badge";
     var capacityUtilizationPct = ev.Capacity > 0 ? (int)System.Math.Round((double)ev.TotalRegistrations / ev.Capacity * 100) : 0;
     var checkInPct = ev.TotalRegistrations > 0 ? (int)System.Math.Round((double)ev.CheckedIn / ev.TotalRegistrations * 100) : 0;
+    var totalBase = ev.TotalRegistrations > 0 ? ev.TotalRegistrations : 1;
+    var presentPct = (int)System.Math.Round((double)ev.PresentCount / totalBase * 100);
+    var latePct = (int)System.Math.Round((double)ev.LateCount / totalBase * 100);
+    var excusedPct = (int)System.Math.Round((double)ev.ExcusedCount / totalBase * 100);
+    var notCheckedPct = (int)System.Math.Round((double)ev.NotCheckedIn / totalBase * 100);
+    var participants = Model.Participants ?? new System.Collections.Generic.List<ASI.Basecode.Services.ServiceModels.Organizer.ParticipantItemViewModel>();
 }
 
 <div class="sx-page-head">
@@ -15,8 +21,7 @@
         <p class="sx-subtitle">Registration and attendance records, ready to review or export.</p>
     </div>
     <div class="ox-head-actions">
-        <button type="button" class="sx-btn sx-btn-outline sx-btn-sm"><partial name="_Icon" model='"download"' />Export CSV</button>
-        <button type="button" class="sx-btn sx-btn-outline sx-btn-sm"><partial name="_Icon" model='"excel"' />Export Excel</button>
+        <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" id="exportCsvBtn"><partial name="_Icon" model='"download"' />Export CSV</button>
         <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" onclick="window.print()"><partial name="_Icon" model='"print"' />Print roster</button>
     </div>
 </div>
@@ -44,92 +49,244 @@
     </div>
 </div>
 
-<div class="sx-tabs" role="tablist">
-    <button type="button" class="sx-tab is-active" role="tab" aria-selected="true">Summary</button>
-    <button type="button" class="sx-tab" role="tab" aria-selected="false">Registrations</button>
-    <button type="button" class="sx-tab" role="tab" aria-selected="false">Attendance</button>
-    <button type="button" class="sx-tab" role="tab" aria-selected="false">Absentees</button>
-    <button type="button" class="sx-tab" role="tab" aria-selected="false">Printable sheet</button>
+<div class="sx-tabs" role="tablist" id="reportTabs">
+    <button type="button" class="sx-tab is-active" data-report-tab="summary" role="tab" aria-selected="true">Summary</button>
+    <button type="button" class="sx-tab" data-report-tab="registrations" role="tab" aria-selected="false">Registrations (@participants.Count)</button>
+    <button type="button" class="sx-tab" data-report-tab="attendance" role="tab" aria-selected="false">Attendance (@(ev.CheckedIn + ev.ExcusedCount))</button>
+    <button type="button" class="sx-tab" data-report-tab="absentees" role="tab" aria-selected="false">Absentees (@ev.NotCheckedIn)</button>
+    <button type="button" class="sx-tab" data-report-tab="printable" role="tab" aria-selected="false">Printable sheet</button>
 </div>
 
-<div class="ox-stats-grid">
-    <div class="sx-card ox-stat-card">
-        <div class="ox-stat-top">
-            <span class="ox-stat-label">Total registrations</span>
-            <partial name="_Icon" model='"ticket"' />
+<div id="reportSummarySection">
+    <div class="ox-stats-grid">
+        <div class="sx-card ox-stat-card">
+            <div class="ox-stat-top">
+                <span class="ox-stat-label">Total registrations</span>
+                <partial name="_Icon" model='"ticket"' />
+            </div>
+            <p class="ox-stat-value">@ev.TotalRegistrations</p>
+            <p class="ox-stat-sub">Confirmed registrations@(ev.WaitlistedCount > 0 ? $" · {ev.WaitlistedCount} waitlisted" : "")</p>
         </div>
-        <p class="ox-stat-value">@ev.TotalRegistrations</p>
-        <p class="ox-stat-sub">Confirmed registrations</p>
+        <div class="sx-card ox-stat-card">
+            <div class="ox-stat-top">
+                <span class="ox-stat-label">Checked in</span>
+                <partial name="_Icon" model='"user-check"' />
+            </div>
+            <p class="ox-stat-value">@ev.CheckedIn</p>
+            <p class="ox-stat-sub">Present and late arrivals</p>
+        </div>
+        <div class="sx-card ox-stat-card">
+            <div class="ox-stat-top">
+                <span class="ox-stat-label">Available capacity</span>
+                <partial name="_Icon" model='"users"' />
+            </div>
+            <p class="ox-stat-value">@ev.AvailableCapacity</p>
+            <p class="ox-stat-sub">Event capacity: @ev.Capacity</p>
+        </div>
+        <div class="sx-card ox-stat-card">
+            <div class="ox-stat-top">
+                <span class="ox-stat-label">Not checked in</span>
+                <partial name="_Icon" model='"clock-filled"' />
+            </div>
+            <p class="ox-stat-value">@ev.NotCheckedIn</p>
+            <p class="ox-stat-sub">@(ev.Status == "Completed" ? "Marked absent" : "Attendance is still open")</p>
+        </div>
     </div>
-    <div class="sx-card ox-stat-card">
-        <div class="ox-stat-top">
-            <span class="ox-stat-label">Checked in</span>
-            <partial name="_Icon" model='"user-check"' />
-        </div>
-        <p class="ox-stat-value">@ev.CheckedIn</p>
-        <p class="ox-stat-sub">Present and late arrivals</p>
-    </div>
-    <div class="sx-card ox-stat-card">
-        <div class="ox-stat-top">
-            <span class="ox-stat-label">Available capacity</span>
-            <partial name="_Icon" model='"users"' />
-        </div>
-        <p class="ox-stat-value">@ev.AvailableCapacity</p>
-        <p class="ox-stat-sub">Event capacity: @ev.Capacity</p>
-    </div>
-    <div class="sx-card ox-stat-card">
-        <div class="ox-stat-top">
-            <span class="ox-stat-label">Not checked in</span>
-            <partial name="_Icon" model='"clock-filled"' />
-        </div>
-        <p class="ox-stat-value">@ev.NotCheckedIn</p>
-        <p class="ox-stat-sub">Attendance is still open</p>
+
+    <div class="ox-report-grid" style="margin-bottom: 18px;">
+        <section class="sx-card sx-card-pad">
+            <h2 class="sx-card-title">Attendance breakdown</h2>
+            <div class="ox-breakdown-list">
+                <div class="ox-breakdown-row">
+                    <span class="ox-breakdown-label">Present</span>
+                    <span class="ox-breakdown-track" style="position: relative; overflow: hidden;">
+                        <span style="display: block; height: 100%; width: @(presentPct)%; background: #0d5c52; border-radius: 999px;"></span>
+                    </span>
+                    <strong class="ox-breakdown-val">@ev.PresentCount</strong>
+                </div>
+                <div class="ox-breakdown-row">
+                    <span class="ox-breakdown-label">Late</span>
+                    <span class="ox-breakdown-track" style="position: relative; overflow: hidden;">
+                        <span style="display: block; height: 100%; width: @(latePct)%; background: #d97706; border-radius: 999px;"></span>
+                    </span>
+                    <strong class="ox-breakdown-val">@ev.LateCount</strong>
+                </div>
+                <div class="ox-breakdown-row">
+                    <span class="ox-breakdown-label">Excused</span>
+                    <span class="ox-breakdown-track" style="position: relative; overflow: hidden;">
+                        <span style="display: block; height: 100%; width: @(excusedPct)%; background: #0284c7; border-radius: 999px;"></span>
+                    </span>
+                    <strong class="ox-breakdown-val">@ev.ExcusedCount</strong>
+                </div>
+                <div class="ox-breakdown-row">
+                    <span class="ox-breakdown-label">Not checked in</span>
+                    <span class="ox-breakdown-track" style="position: relative; overflow: hidden;">
+                        <span style="display: block; height: 100%; width: @(notCheckedPct)%; background: #94a3b8; border-radius: 999px;"></span>
+                    </span>
+                    <strong class="ox-breakdown-val">@ev.NotCheckedIn</strong>
+                </div>
+            </div>
+            <p class="sx-muted-sm ox-breakdown-foot">@ev.CheckedIn of @ev.TotalRegistrations confirmed registrations checked in (@checkInPct%). Present and Late count as arrivals.</p>
+        </section>
+
+        <section class="sx-card sx-card-pad">
+            <h2 class="sx-card-title">Capacity and participation</h2>
+            <dl class="ox-meta-list ox-meta-list-compact">
+                <div><dt>Event capacity</dt><dd>@ev.Capacity</dd></div>
+                <div><dt>Confirmed</dt><dd>@ev.TotalRegistrations</dd></div>
+                <div><dt>Waitlisted</dt><dd>@ev.WaitlistedCount</dd></div>
+                <div><dt>Capacity utilization</dt><dd>@capacityUtilizationPct% (@ev.TotalRegistrations / @ev.Capacity)</dd></div>
+                <div><dt>Report state</dt><dd>@ev.ReportState</dd></div>
+            </dl>
+        </section>
     </div>
 </div>
 
-<div class="ox-report-grid">
-    <section class="sx-card sx-card-pad">
-        <h2 class="sx-card-title">Attendance breakdown</h2>
-        <div class="ox-breakdown-list">
-            <div class="ox-breakdown-row">
-                <span class="ox-breakdown-label">Present</span>
-                <span class="ox-breakdown-track"></span>
-                <strong class="ox-breakdown-val">@ev.PresentCount</strong>
-            </div>
-            <div class="ox-breakdown-row">
-                <span class="ox-breakdown-label">Late</span>
-                <span class="ox-breakdown-track"></span>
-                <strong class="ox-breakdown-val">@ev.LateCount</strong>
-            </div>
-            <div class="ox-breakdown-row">
-                <span class="ox-breakdown-label">Excused</span>
-                <span class="ox-breakdown-track"></span>
-                <strong class="ox-breakdown-val">@ev.ExcusedCount</strong>
-            </div>
-            <div class="ox-breakdown-row">
-                <span class="ox-breakdown-label">Not checked in</span>
-                <span class="ox-breakdown-track"></span>
-                <strong class="ox-breakdown-val">@ev.NotCheckedIn</strong>
-            </div>
-        </div>
-        <p class="sx-muted-sm ox-breakdown-foot">@ev.CheckedIn of @ev.TotalRegistrations confirmed registrations checked in (@checkInPct%). Present and Late count as arrivals.</p>
+@if (participants.Count == 0)
+{
+    <section class="sx-card ox-empty-card">
+        <span class="ox-empty-icon"><partial name="_Icon" model='"list"' /></span>
+        <h3 class="ox-empty-title">No records found</h3>
+        <p class="sx-muted">No participants have registered for this event yet.</p>
+        <a class="sx-link sx-link-sm ox-empty-action" asp-controller="Organizer" asp-action="Participants" asp-route-id="@ev.Id">Manage participants</a>
     </section>
+}
+else
+{
+    <div class="sx-card ox-table-card" id="reportTableCard">
+        <table class="ox-table" id="reportRosterTable">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Participant</th>
+                    <th>Academic program</th>
+                    <th>Pass code</th>
+                    <th>Registration</th>
+                    <th>Attendance</th>
+                    <th>Check-in</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in participants)
+                {
+                    var isAttended = p.AttendanceStatus == "Present" || p.AttendanceStatus == "Late" || p.AttendanceStatus == "Excused";
+                    var isAbsentee = p.RegistrationStatus == "Registered" && (p.AttendanceStatus == "Not checked in" || p.AttendanceStatus == "Absent");
 
-    <section class="sx-card sx-card-pad">
-        <h2 class="sx-card-title">Capacity and participation</h2>
-        <dl class="ox-meta-list ox-meta-list-compact">
-            <div><dt>Event capacity</dt><dd>@ev.Capacity</dd></div>
-            <div><dt>Confirmed</dt><dd>@ev.TotalRegistrations</dd></div>
-            <div><dt>Waitlisted</dt><dd>@ev.WaitlistedCount</dd></div>
-            <div><dt>Capacity utilization</dt><dd>@capacityUtilizationPct% (@ev.TotalRegistrations / @ev.Capacity)</dd></div>
-            <div><dt>Report state</dt><dd>@ev.ReportState</dd></div>
-        </dl>
-    </section>
-</div>
+                    var regPillClass = p.RegistrationStatus == "Registered"
+                        ? "sx-pill sx-pill-success"
+                        : (p.RegistrationStatus == "Waitlisted" ? "sx-pill sx-pill-warning" : "sx-pill");
 
-<section class="sx-card ox-empty-card">
-    <span class="ox-empty-icon"><partial name="_Icon" model='"list"' /></span>
-    <h3 class="ox-empty-title">No records found</h3>
-    <p class="sx-muted">No participants match this report.</p>
-    <button type="button" class="sx-link sx-link-sm ox-empty-action">Clear filters</button>
-</section>
+                    var attPillClass = p.AttendanceStatus == "Present"
+                        ? "sx-pill sx-pill-success"
+                        : (p.AttendanceStatus == "Late" || p.AttendanceStatus == "Excused" ? "sx-pill sx-pill-warning" : "sx-pill");
+
+                    <tr class="js-report-row"
+                        data-reg="@p.RegistrationStatus"
+                        data-attended="@(isAttended ? "true" : "false")"
+                        data-absentee="@(isAbsentee ? "true" : "false")">
+                        <td class="sx-mono">@p.StudentNumber</td>
+                        <td>
+                            <div style="font-weight: 600; color: #0f172a;">@p.FullName</div>
+                            <div style="font-size: 12px; color: #64748b;">@p.Email</div>
+                        </td>
+                        <td>@p.Program</td>
+                        <td class="sx-mono" style="font-size: 12px;">@p.IndividualQrCode</td>
+                        <td><span class="@regPillClass">@p.RegistrationStatus</span></td>
+                        <td><span class="@attPillClass">@p.AttendanceStatus</span></td>
+                        <td>
+                            <div style="font-size: 12px;">@p.CheckInTimeText</div>
+                            @if (p.AttendanceMethod != "—")
+                            {
+                                <div style="font-size: 11px; color: #64748b;">@p.AttendanceMethod</div>
+                            }
+                        </td>
+                        <td style="font-size: 12px; color: #475569;">
+                            @(!string.IsNullOrWhiteSpace(p.AttendanceNotes)
+                                ? p.AttendanceNotes
+                                : (!string.IsNullOrWhiteSpace(p.CancellationReason) ? $"Cancelled: {p.CancellationReason}" : "—"))
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="ox-table-footer">
+            <span class="ox-table-count" id="reportVisibleCount">Showing @participants.Count of @participants.Count records</span>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var tabs = document.querySelectorAll('#reportTabs .sx-tab');
+            var summarySection = document.getElementById('reportSummarySection');
+            var rows = document.querySelectorAll('.js-report-row');
+            var countLabel = document.getElementById('reportVisibleCount');
+
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    tabs.forEach(function (t) {
+                        t.classList.remove('is-active');
+                        t.setAttribute('aria-selected', 'false');
+                    });
+                    tab.classList.add('is-active');
+                    tab.setAttribute('aria-selected', 'true');
+
+                    var mode = tab.getAttribute('data-report-tab');
+                    if (summarySection) {
+                        summarySection.style.display = (mode === 'summary' || mode === 'printable') ? 'block' : 'none';
+                    }
+
+                    var visible = 0;
+                    rows.forEach(function (row) {
+                        var show = true;
+                        if (mode === 'attendance') {
+                            show = row.getAttribute('data-attended') === 'true';
+                        } else if (mode === 'absentees') {
+                            show = row.getAttribute('data-absentee') === 'true';
+                        } else if (mode === 'printable') {
+                            show = row.getAttribute('data-reg') === 'Registered';
+                        }
+                        row.style.display = show ? '' : 'none';
+                        if (show) visible++;
+                    });
+
+                    if (countLabel) {
+                        countLabel.textContent = 'Showing ' + visible + ' of ' + rows.length + ' records';
+                    }
+                });
+            });
+
+            var exportCsvBtn = document.getElementById('exportCsvBtn');
+            if (exportCsvBtn) {
+                exportCsvBtn.addEventListener('click', function () {
+                    var table = document.getElementById('reportRosterTable');
+                    if (!table) return;
+                    var csv = [];
+                    var trs = table.querySelectorAll('tr');
+                    trs.forEach(function (tr) {
+                        if (tr.style.display === 'none') return;
+                        var cols = tr.querySelectorAll('th, td');
+                        var rowData = [];
+                        cols.forEach(function (col) {
+                            var text = col.innerText.replace(/\r?\n|\r/g, ' ').replace(/"/g, '""').trim();
+                            rowData.push('"' + text + '"');
+                        });
+                        csv.push(rowData.join(','));
+                    });
+
+                    var blob = new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'event-report-@(ev.Id).csv';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                });
+            }
+        })();
+    </script>
+}
