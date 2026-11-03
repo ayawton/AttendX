@@ -181,6 +181,12 @@ namespace ASI.Basecode.Services.Services
             if (user != null)
             {
                 var role = ResolveAccountRole(user, out var orgName);
+                if (role == "Admin")
+                {
+                    accountLabel = "System Administrator Account";
+                    return "Admin";
+                }
+
                 if (role == "Staff")
                 {
                     accountLabel = !string.IsNullOrWhiteSpace(orgName)

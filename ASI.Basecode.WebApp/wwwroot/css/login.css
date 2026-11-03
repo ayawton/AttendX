@@ -931,6 +931,11 @@ body.login-page-body {
     color: #b45309;
 }
 
+.auth-role-admin {
+    background-color: #ede9fe;
+    color: #5b21b6;
+}
+
 .auth-role-organizer {
     background-color: #dbeafe;
     color: #1d4ed8;
