@@ -672,7 +672,7 @@ namespace ASI.Basecode.WebApp.Controllers
         {
             var role = this._session?.GetString("UserRole");
 
-            // Staff users get the staff profile (organization-management branch)
+            // Staff users get the staff profile
             if (string.Equals(role, "Staff", StringComparison.OrdinalIgnoreCase))
             {
                 var studentId = ResolveCurrentStaffUserId();
@@ -685,13 +685,8 @@ namespace ASI.Basecode.WebApp.Controllers
                 return View(page);
             }
 
-            // Everyone else gets the organizer profile (master branch)
-            var organizerSummary = _eventService.GetOrganizerSummary(CurrentLoginId, CurrentOrgName);
-            var model = new OrganizerProfilePageViewModel
-            {
-                Organizer = organizerSummary
-            };
-            return View("OrganizerProfile", model);
+            // Organization accounts manage their details on the Organization page
+            return RedirectToAction(nameof(Organization));
         }
 
         [HttpPost]
