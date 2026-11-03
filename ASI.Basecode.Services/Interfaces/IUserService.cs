@@ -1,5 +1,6 @@
 using ASI.Basecode.Data.Models;
 using ASI.Basecode.Services.ServiceModels;
+using ASI.Basecode.Services.ServiceModels.Organizer;
 using System.Collections.Generic;
 using static ASI.Basecode.Resources.Constants.Enums;
 
@@ -16,6 +17,7 @@ namespace ASI.Basecode.Services.Interfaces
         List<string> GetTakenCourses();
         List<RegisteredCourseOrgItem> GetRegisteredCourseOrganizations();
         bool CourseHasOrganization(string course);
-        void AssignStudentAsStaff(string studentNumber, string role, string accountStatus);
+        OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession);
+        OrganizationProfileViewModel UpdateOrganizationProfile(OrganizationProfileViewModel model, string newLogoUrl, string loginId, string orgNameFromSession);
     }
 }

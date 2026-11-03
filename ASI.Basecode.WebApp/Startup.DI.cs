@@ -38,6 +38,7 @@ namespace ASI.Basecode.WebApp
             this._services.AddScoped<IStudentService, StudentService>();
             this._services.AddScoped<IAdminService, AdminService>();
             this._services.AddScoped<IEventService, EventService>();
+            this._services.AddScoped<IOrganizationStaffService, OrganizationStaffService>();
 
             // Repositories
             this._services.AddScoped<IUserRepository, UserRepository>();

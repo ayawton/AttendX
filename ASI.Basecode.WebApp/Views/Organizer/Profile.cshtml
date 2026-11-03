@@ -1,44 +1,138 @@
-@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerProfilePageViewModel
+@model ASI.Basecode.Services.ServiceModels.Student.ProfilePageViewModel
 @{
     Layout = "_OrganizerLayout";
     ViewData["Title"] = "My profile - AttendX";
     ViewData["ActiveNav"] = "profile";
+    var hasAvatar = !string.IsNullOrWhiteSpace(Model.Student?.AvatarUrl);
 }
 
 <h1 class="sx-h1">My profile</h1>
-<p class="sx-subtitle">Keep your account details up to date.</p>
+<p class="sx-subtitle">Keep your personal account details up to date.</p>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sx-notice sx-notice-success" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"check-circle"' />
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>@TempData["ErrorMessage"]</span>
+    </div>
+}
 
 <section class="sx-card sx-card-pad sx-profile-card">
     <div class="sx-profile-head">
-        <span class="sx-avatar">@Model.Organizer.Initials</span>
-        <span class="sx-profile-name ox-profile-name">
-            <strong>@Model.Organizer.FullName</strong>
-            <small>@Model.Organizer.Role</small>
+        <span class="sx-avatar" style="overflow: hidden;">
+            @if (hasAvatar)
+            {
+                <img src="@Url.Content("~/" + Model.Student.AvatarUrl.TrimStart('/'))" alt="@Model.Student.FullName avatar" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+            }
+            else
+            {
+                @Model.Student.Initials
+            }
         </span>
-        <span class="sx-pill sx-pill-success">@Model.Organizer.AccountStatus</span>
+        <span class="sx-profile-name ox-profile-name">
+            <strong>@Model.Student.FullName</strong>
+            <small>
+                @if (!string.IsNullOrWhiteSpace(Model.Student.StudentNumber))
+                {
+                    <span class="sx-mono">@Model.Student.StudentNumber</span>
+                    <span> &middot; </span>
+                }
+                <span>Organization staff</span>
+            </small>
+        </span>
+        <span class="sx-pill @(Model.Student.AccountStatus == "Active" ? "sx-pill-success" : "sx-pill-neutral")">@Model.Student.AccountStatus</span>
     </div>
 
-    <form class="sx-form" onsubmit="return false;">
-        <label class="sx-field">
+    <form class="sx-form" method="post" enctype="multipart/form-data" asp-controller="Organizer" asp-action="UpdateProfile" novalidate>
+        @Html.AntiForgeryToken()
+
+        <label class="sx-field @(ViewData.ModelState.ContainsKey("Form.FullName") && ViewData.ModelState["Form.FullName"].Errors.Count > 0 ? "has-error" : "")">
             <span>Full name *</span>
-            <input type="text" value="@Model.Organizer.FullName" />
-        </label>
-        <label class="sx-field">
-            <span>Email address *</span>
-            <input type="email" value="@Model.Organizer.Email" />
-        </label>
-        <label class="sx-field">
-            <span>Phone number</span>
-            <input type="tel" value="@Model.Organizer.Phone" />
+            <input type="text" asp-for="Form.FullName" autocomplete="name" />
+            <span class="sx-field-error" asp-validation-for="Form.FullName" style="color: #dc2626; font-size: 0.8rem;"></span>
         </label>
 
-        <div class="sx-field">
+        <label class="sx-field @(ViewData.ModelState.ContainsKey("Form.Email") && ViewData.ModelState["Form.Email"].Errors.Count > 0 ? "has-error" : "")">
+            <span>Email address *</span>
+            <input type="email" asp-for="Form.Email" autocomplete="email" />
+            <span class="sx-field-error" asp-validation-for="Form.Email" style="color: #dc2626; font-size: 0.8rem;"></span>
+        </label>
+
+        <label class="sx-field @(ViewData.ModelState.ContainsKey("Form.Phone") && ViewData.ModelState["Form.Phone"].Errors.Count > 0 ? "has-error" : "")">
+            <span>Phone number</span>
+            <input type="tel" asp-for="Form.Phone" autocomplete="tel" />
+            <span class="sx-field-error" asp-validation-for="Form.Phone" style="color: #dc2626; font-size: 0.8rem;"></span>
+        </label>
+
+        <label class="sx-field @(ViewData.ModelState.ContainsKey("Form.Program") && ViewData.ModelState["Form.Program"].Errors.Count > 0 ? "has-error" : "")">
+            <span>Academic program *</span>
+            <input type="text" asp-for="Form.Program" />
+            <span class="sx-field-error" asp-validation-for="Form.Program" style="color: #dc2626; font-size: 0.8rem;"></span>
+        </label>
+
+        <div class="sx-field @(ViewData.ModelState.ContainsKey("Avatar") && ViewData.ModelState["Avatar"].Errors.Count > 0 ? "has-error" : "")">
             <span>Profile avatar</span>
-            <div class="sx-dropzone">PNG, JPEG, or WebP. Preview only; server upload limits are not yet configured.</div>
+            <div class="sx-dropzone" style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start;">
+                <input type="file" id="avatar-input" name="avatar" accept=".png,.jpg,.jpeg,.webp" style="font-size: 13px;" />
+                <span id="avatar-hint">PNG, JPEG, or WebP, up to 2 MB. Choose a file to replace your current picture.</span>
+            </div>
+            @if (ViewData.ModelState.TryGetValue("Avatar", out var avatarState) && avatarState.Errors.Count > 0)
+            {
+                <span class="sx-field-error" style="color: #dc2626; font-size: 0.8rem;">@avatarState.Errors[0].ErrorMessage</span>
+            }
         </div>
 
-        <p class="sx-muted-sm">Account status is managed by an administrator. Profile changes in this preview stay in this browser.</p>
-        <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+        <p class="sx-muted-sm">Account status is managed by an administrator. Your student number cannot be changed here.</p>
+        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
     </form>
 </section>
 
+<section class="sx-card sx-card-pad sx-profile-card sx-password-card" style="margin-top: 20px;">
+    <h2 class="sx-card-title">Change password</h2>
+    <form class="sx-form" method="post" asp-controller="Organizer" asp-action="ChangePassword" novalidate>
+        @Html.AntiForgeryToken()
+
+        <label class="sx-field @(ViewData.ModelState.ContainsKey("Password.CurrentPassword") && ViewData.ModelState["Password.CurrentPassword"].Errors.Count > 0 ? "has-error" : "")">
+            <span>Current password</span>
+            <input type="password" asp-for="Password.CurrentPassword" autocomplete="current-password" />
+            <span class="sx-field-error" asp-validation-for="Password.CurrentPassword" style="color: #dc2626; font-size: 0.8rem;"></span>
+        </label>
+
+        <label class="sx-field @(ViewData.ModelState.ContainsKey("Password.NewPassword") && ViewData.ModelState["Password.NewPassword"].Errors.Count > 0 ? "has-error" : "")">
+            <span>New password</span>
+            <input type="password" asp-for="Password.NewPassword" autocomplete="new-password" />
+            <span class="sx-field-error" asp-validation-for="Password.NewPassword" style="color: #dc2626; font-size: 0.8rem;"></span>
+        </label>
+
+        <label class="sx-field @(ViewData.ModelState.ContainsKey("Password.ConfirmPassword") && ViewData.ModelState["Password.ConfirmPassword"].Errors.Count > 0 ? "has-error" : "")">
+            <span>Confirm new password</span>
+            <input type="password" asp-for="Password.ConfirmPassword" autocomplete="new-password" />
+            <span class="sx-field-error" asp-validation-for="Password.ConfirmPassword" style="color: #dc2626; font-size: 0.8rem;"></span>
+        </label>
+
+        <p class="sx-muted-sm">Use at least 8 characters.</p>
+        <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Change password</button>
+    </form>
+</section>
+
+<script>
+    (function () {
+        var input = document.getElementById('avatar-input');
+        var hint = document.getElementById('avatar-hint');
+        if (!input || !hint) return;
+        input.addEventListener('change', function () {
+            if (input.files && input.files.length > 0) {
+                hint.textContent = 'Selected: ' + input.files[0].name;
+            } else {
+                hint.textContent = 'PNG, JPEG, or WebP, up to 2 MB. Choose a file to replace your current picture.';
+            }
+        });
+    })();
+</script>

@@ -1,0 +1,129 @@
+@using ASI.Basecode.Services.ServiceModels.Organizer
+@model OrganizerEditStaffViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Edit staff - AttendX";
+    ViewData["ActiveNav"] = "staff";
+    var isActive = string.Equals(Model.Status, "Active", System.StringComparison.OrdinalIgnoreCase);
+    var statusPillClass = isActive ? "sx-pill sx-pill-success" : "sx-pill sx-pill-neutral";
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Edit staff member</h1>
+        <p class="sx-subtitle">Update role permissions or account status while preserving historical event activity.</p>
+    </div>
+    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Staff">
+        <partial name="_Icon" model='"arrow-left"' />Back to staff
+    </a>
+</div>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
+@if (Model.IsSelf)
+{
+    <div class="sx-notice sx-notice-info" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>You are viewing your own staff record. To prevent accidental lockout, role and status changes must be performed by another Organization Admin or the Organization account.</span>
+    </div>
+}
+
+<section class="sx-card sx-card-pad ox-form-card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+            <strong style="font-size: 1.05rem;">@Model.FullName</strong>
+            <span class="sx-muted-sm">
+                <span class="sx-mono">@Model.StudentNumber</span>
+                @if (!string.IsNullOrWhiteSpace(Model.Email))
+                {
+                    <span> &middot; @Model.Email</span>
+                }
+            </span>
+            @if (!string.IsNullOrWhiteSpace(Model.Program))
+            {
+                <span class="sx-muted-sm">@Model.Program</span>
+            }
+            <span class="sx-muted-sm">Added @Model.AddedOn.ToString("MMM d, yyyy") &middot; Last updated @Model.UpdatedOn.ToString("MMM d, yyyy")</span>
+        </div>
+        <span class="@statusPillClass">@Model.Status</span>
+    </div>
+
+    <form method="post" asp-controller="Organizer" asp-action="EditStaff" class="sx-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <label class="sx-field">
+            <span>Student ID Number</span>
+            <input type="text" value="@Model.StudentNumber" disabled />
+        </label>
+
+        <label class="sx-field">
+            <span>Full name</span>
+            <input type="text" value="@Model.FullName" disabled />
+        </label>
+
+        <label class="sx-field">
+            <span>Email address</span>
+            <input type="email" value="@Model.Email" disabled />
+        </label>
+
+        <label class="sx-field">
+            <span>Role *</span>
+            <select asp-for="Role" class="sx-select ox-select-full" disabled="@(Model.IsSelf ? "disabled" : null)">
+                @foreach (var role in StaffRoleCatalog.All)
+                {
+                    <option value="@role" selected="@(string.Equals(Model.Role, role, System.StringComparison.OrdinalIgnoreCase) ? "selected" : null)">
+                        @StaffRoleCatalog.Label(role)
+                    </option>
+                }
+            </select>
+            <span asp-validation-for="Role" style="color: #dc2626; font-size: 0.8rem;"></span>
+        </label>
+
+        <label class="sx-field">
+            <span>Account status *</span>
+            <select asp-for="Status" class="sx-select ox-select-full" disabled="@(Model.IsSelf ? "disabled" : null)">
+                <option value="Active" selected="@(isActive ? "selected" : null)">Active</option>
+                <option value="Inactive" selected="@(!isActive ? "selected" : null)">Inactive (Deactivated)</option>
+            </select>
+            <span asp-validation-for="Status" style="color: #dc2626; font-size: 0.8rem;"></span>
+        </label>
+
+        <p class="sx-muted-sm">Setting status to Inactive pauses this member's organizer permissions while keeping their staff record and activity history.</p>
+
+        <div class="ox-form-actions">
+            @if (!Model.IsSelf)
+            {
+                <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+            }
+            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Staff">Cancel</a>
+        </div>
+    </form>
+
+    @if (!Model.IsSelf)
+    {
+        <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div>
+                <strong style="display: block; font-size: 0.9rem;">Remove from staff</strong>
+                <span class="sx-muted-sm">Revokes staff/officer role and returns this student to a regular organization member.</span>
+            </div>
+            <form method="post"
+                  asp-controller="Organizer"
+                  asp-action="RemoveStaff"
+                  onsubmit="return confirm('Remove @Model.FullName from organization staff? They will remain a regular member of the organization.');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca;">
+                    Remove from staff
+                </button>
+            </form>
+        </div>
+    }
+</section>
+

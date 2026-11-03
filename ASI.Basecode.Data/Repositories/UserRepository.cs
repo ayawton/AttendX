@@ -72,6 +72,12 @@ namespace ASI.Basecode.Data.Repositories
             UnitOfWork.SaveChanges();
         }
 
+        public void UpdateOrganization(Organization organization)
+        {
+            this.SetEntityState(organization, EntityState.Modified);
+            UnitOfWork.SaveChanges();
+        }
+
         public void AddOrganizationMember(OrganizationMember member)
         {
             this.GetDbSet<OrganizationMember>().Add(member);

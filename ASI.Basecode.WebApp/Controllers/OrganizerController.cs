@@ -1,5 +1,6 @@
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.ServiceModels.Organizer;
+using ASI.Basecode.Services.ServiceModels.Student;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
@@ -11,14 +12,20 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Claims;
 
 namespace ASI.Basecode.WebApp.Controllers
 {
     [AllowAnonymous]
     public class OrganizerController : ControllerBase<OrganizerController>
     {
+        private const long MaxAvatarBytes = 2 * 1024 * 1024;
+        private const string AvatarFolder = "uploads/avatars";
+
         private readonly IUserService _userService;
         private readonly IEventService _eventService;
+        private readonly IOrganizationStaffService _staffService;
+        private readonly IStudentService _studentService;
         private readonly IWebHostEnvironment _env;
 
         public OrganizerController(IHttpContextAccessor httpContextAccessor,
@@ -26,11 +33,15 @@ namespace ASI.Basecode.WebApp.Controllers
                               IConfiguration configuration,
                               IUserService userService,
                               IEventService eventService,
+                              IOrganizationStaffService staffService,
+                              IStudentService studentService,
                               IWebHostEnvironment env,
                               IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper)
         {
             _userService = userService;
             _eventService = eventService;
+            _staffService = staffService;
+            _studentService = studentService;
             _env = env;
         }
 
@@ -50,8 +61,24 @@ namespace ASI.Basecode.WebApp.Controllers
 
         private string CurrentOrgName => this._session?.GetString("OrganizationName");
 
+        private void SyncOrganizationSession()
+        {
+            if (this._session == null)
+            {
+                return;
+            }
+
+            var profile = _userService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            if (profile != null && profile.Id > 0)
+            {
+                this._session.SetString("OrganizationName", profile.Name ?? string.Empty);
+                this._session.SetString("OrganizationLogoUrl", profile.LogoUrl ?? string.Empty);
+            }
+        }
+
         public IActionResult Index(int? id = null)
         {
+            SyncOrganizationSession();
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
             var organizerSummary = _eventService.GetOrganizerSummary(CurrentLoginId, CurrentOrgName);
@@ -239,8 +266,9 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
-        public IActionResult CreateEvent(OrganizerCreateEventViewModel model, IFormFile posterFile)
+        public IActionResult CreateEvent(OrganizerCreateEventViewModel model, IFormFile posterFile = null)
         {
+            ModelState.Remove("posterFile");
             model.Categories = OrganizerSampleData.EventCategories;
 
             if (!ModelState.IsValid)
@@ -286,8 +314,9 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
-        public IActionResult EditEvent(OrganizerCreateEventViewModel model, IFormFile posterFile)
+        public IActionResult EditEvent(OrganizerCreateEventViewModel model, IFormFile posterFile = null)
         {
+            ModelState.Remove("posterFile");
             model.Categories = OrganizerSampleData.EventCategories;
 
             if (!ModelState.IsValid)
@@ -386,23 +415,59 @@ namespace ASI.Basecode.WebApp.Controllers
             return View(model);
         }
 
+        [HttpGet]
         public IActionResult Organization()
         {
-            var profile = _eventService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
-            return View(profile);
+            var model = _userService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            if (string.Equals(this._session?.GetString("UserRole"), "Staff", StringComparison.OrdinalIgnoreCase))
+            {
+                model.CanEdit = false;
+            }
+            if (model.Id > 0)
+            {
+                this._session?.SetString("OrganizationName", model.Name ?? string.Empty);
+                this._session?.SetString("OrganizationLogoUrl", model.LogoUrl ?? string.Empty);
+            }
+            return View(model);
         }
 
         [HttpPost]
-        public IActionResult UpdateOrganization(OrganizationProfileViewModel model)
+        public IActionResult Organization(OrganizationProfileViewModel model, IFormFile logoFile = null)
         {
+            if (string.Equals(this._session?.GetString("UserRole"), "Staff", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["ErrorMessage"] = "Organization staff cannot modify the organization profile.";
+                return RedirectToAction(nameof(Organization));
+            }
+
+            ModelState.Remove("logoFile");
+            var existing = _userService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            model.OrganizationId = existing.OrganizationId;
+            model.Course = existing.Course;
+            model.Status = existing.Status;
+            model.LogoUrl = existing.LogoUrl;
+            model.CanEdit = existing.CanEdit;
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
             try
             {
-                _eventService.UpdateOrganizationProfile(model, CurrentLoginId, CurrentOrgName);
-                if (!string.IsNullOrWhiteSpace(model?.Name))
+                var newLogoUrl = SaveLogoFile(logoFile);
+                var updated = _userService.UpdateOrganizationProfile(model, newLogoUrl, CurrentLoginId, CurrentOrgName);
+
+                this._session?.SetString("OrganizationName", updated.Name ?? string.Empty);
+                this._session?.SetString("OrganizationLogoUrl", updated.LogoUrl ?? string.Empty);
+
+                if (!string.Equals(this._session?.GetString("UserRole"), "Staff", StringComparison.OrdinalIgnoreCase))
                 {
-                    this._session?.SetString("OrganizationName", model.Name.Trim());
+                    var adminDisplay = $"{updated.AdminFirstName} {updated.AdminLastName}".Trim();
+                    this._session?.SetString("UserName", !string.IsNullOrWhiteSpace(adminDisplay) ? adminDisplay : (updated.Name ?? string.Empty));
                 }
-                TempData["SuccessMessage"] = $"Organization profile for '{model.Name}' has been updated.";
+
+                TempData["SuccessMessage"] = $"Organization profile for '{updated.Name}' has been updated.";
                 return RedirectToAction(nameof(Organization));
             }
             catch (InvalidDataException ex)
@@ -411,55 +476,50 @@ namespace ASI.Basecode.WebApp.Controllers
             }
             catch (Exception)
             {
-                TempData["ErrorMessage"] = "Unable to update organization profile.";
+                TempData["ErrorMessage"] = "An unexpected error occurred while updating the organization profile.";
             }
 
-            var currentProfile = _eventService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
-            currentProfile.Name = model?.Name ?? currentProfile.Name;
-            currentProfile.Description = model?.Description ?? currentProfile.Description;
-            currentProfile.ContactEmail = model?.ContactEmail ?? currentProfile.ContactEmail;
-            currentProfile.SocialLink = model?.SocialLink ?? currentProfile.SocialLink;
-            return View("Organization", currentProfile);
+            return View(model);
         }
 
-        public IActionResult Staff()
+        public IActionResult Staff(string search = null, string role = "All", string status = "All", int page = 1)
         {
-            var staffList = _eventService.GetOrganizationStaff(CurrentLoginId, CurrentOrgName);
-            var model = new OrganizerStaffListViewModel
-            {
-                Staff = staffList,
-                CurrentPage = 1,
-                TotalPages = 1
-            };
+            var model = _staffService.GetStaffList(CurrentLoginId, search, role, status, page);
             return View(model);
         }
 
         [HttpGet]
         public IActionResult AddStaff()
         {
-            var model = new OrganizerAddStaffViewModel
+            try
             {
-                Roles = OrganizerSampleData.StaffRoles,
-                AssignedEvents = OrganizerSampleData.StaffAssignedEvents,
-                AccountStatuses = OrganizerSampleData.StaffAccountStatuses
-            };
-            return View(model);
+                return View(_staffService.GetAddStaffModel(CurrentLoginId));
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+                return RedirectToAction(nameof(Staff));
+            }
         }
 
         [HttpPost]
-        public IActionResult AddStaff(string studentIdNumber, string fullName, string email, string role, string assignedEvent, string accountStatus)
+        [ValidateAntiForgeryToken]
+        public IActionResult AddStaff(OrganizerAddStaffViewModel model)
         {
-            var model = new OrganizerAddStaffViewModel
+            if (!_staffService.CanManageStaff(CurrentLoginId))
             {
-                Roles = OrganizerSampleData.StaffRoles,
-                AssignedEvents = OrganizerSampleData.StaffAssignedEvents,
-                AccountStatuses = OrganizerSampleData.StaffAccountStatuses
-            };
+                TempData["ErrorMessage"] = "Only Organization Admins can add staff.";
+                return RedirectToAction(nameof(Staff));
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(RefillAddStaffModel(model));
+            }
 
             try
             {
-                _userService.AssignStudentAsStaff(studentIdNumber, role, accountStatus);
-                TempData["SuccessMessage"] = $"Student ID '{studentIdNumber}' has been granted {role ?? "Staff"} permissions.";
+                TempData["SuccessMessage"] = _staffService.AddStaff(model, CurrentLoginId);
                 return RedirectToAction(nameof(Staff));
             }
             catch (InvalidDataException ex)
@@ -468,10 +528,128 @@ namespace ASI.Basecode.WebApp.Controllers
             }
             catch (Exception)
             {
-                TempData["ErrorMessage"] = "Unable to update staff permissions.";
+                TempData["ErrorMessage"] = "An unexpected error occurred while adding staff.";
             }
 
-            return View(model);
+            return View(RefillAddStaffModel(model));
+        }
+
+        [HttpGet]
+        public IActionResult LookupStaffStudent(string studentNumber)
+        {
+            var result = _staffService.LookupStudent(CurrentLoginId, studentNumber);
+            return Json(result);
+        }
+
+        [HttpGet]
+        public IActionResult EditStaff(int id)
+        {
+            try
+            {
+                return View(_staffService.GetStaffForEdit(id, CurrentLoginId));
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+                return RedirectToAction(nameof(Staff));
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult EditStaff(OrganizerEditStaffViewModel model)
+        {
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _staffService.UpdateStaff(model, CurrentLoginId);
+                    TempData["SuccessMessage"] = "Staff details have been updated.";
+                    return RedirectToAction(nameof(Staff));
+                }
+                catch (InvalidDataException ex)
+                {
+                    TempData["ErrorMessage"] = ex.Message;
+                }
+                catch (Exception)
+                {
+                    TempData["ErrorMessage"] = "An unexpected error occurred while updating staff.";
+                }
+            }
+
+            // Reload read-only fields from the database so the form re-renders correctly.
+            try
+            {
+                var fresh = _staffService.GetStaffForEdit(model.Id, CurrentLoginId);
+                fresh.Role = model.Role ?? fresh.Role;
+                fresh.Status = model.Status ?? fresh.Status;
+                return View(fresh);
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+                return RedirectToAction(nameof(Staff));
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult DeactivateStaff(int id, string returnQuery = null)
+        {
+            return RunStaffAction(() => _staffService.SetStaffStatus(id, activate: false, CurrentLoginId), returnQuery);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ReactivateStaff(int id, string returnQuery = null)
+        {
+            return RunStaffAction(() => _staffService.SetStaffStatus(id, activate: true, CurrentLoginId), returnQuery);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RemoveStaff(int id, string returnQuery = null)
+        {
+            return RunStaffAction(() => _staffService.RemoveStaff(id, CurrentLoginId), returnQuery);
+        }
+
+        private IActionResult RunStaffAction(Func<string> action, string returnQuery)
+        {
+            try
+            {
+                TempData["SuccessMessage"] = action();
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "An unexpected error occurred while updating staff.";
+            }
+
+            // Return to the same filtered/paged list the action was triggered from.
+            var url = Url.Action(nameof(Staff));
+            if (!string.IsNullOrWhiteSpace(returnQuery) && returnQuery.StartsWith("?"))
+            {
+                url += returnQuery;
+            }
+            return LocalRedirect(url);
+        }
+
+        private OrganizerAddStaffViewModel RefillAddStaffModel(OrganizerAddStaffViewModel model)
+        {
+            try
+            {
+                var defaults = _staffService.GetAddStaffModel(CurrentLoginId);
+                model.OrganizationName = defaults.OrganizationName;
+                model.OrganizationCourse = defaults.OrganizationCourse;
+            }
+            catch (InvalidDataException)
+            {
+                // Header fields are informational only.
+            }
+            return model;
         }
 
         public IActionResult Members()
@@ -489,14 +667,161 @@ namespace ASI.Basecode.WebApp.Controllers
             return View(model);
         }
 
+        [HttpGet]
         public IActionResult Profile()
         {
+            var role = this._session?.GetString("UserRole");
+
+            // Staff users get the staff profile (organization-management branch)
+            if (string.Equals(role, "Staff", StringComparison.OrdinalIgnoreCase))
+            {
+                var studentId = ResolveCurrentStaffUserId();
+                if (studentId == null)
+                {
+                    return RedirectToAction("Login", "Account");
+                }
+
+                var page = _studentService.GetProfile(studentId.Value);
+                return View(page);
+            }
+
+            // Everyone else gets the organizer profile (master branch)
             var organizerSummary = _eventService.GetOrganizerSummary(CurrentLoginId, CurrentOrgName);
             var model = new OrganizerProfilePageViewModel
             {
                 Organizer = organizerSummary
             };
-            return View(model);
+            return View("OrganizerProfile", model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult UpdateProfile([Bind(Prefix = "Form")] ProfileFormModel form, IFormFile avatar = null)
+        {
+            ModelState.Remove("avatar");
+            var studentId = ResolveCurrentStaffUserId();
+            if (studentId == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            form ??= new ProfileFormModel();
+            if (avatar != null && avatar.Length > 0)
+            {
+                var avatarError = ValidateAvatarFile(avatar);
+                if (avatarError != null)
+                {
+                    ModelState.AddModelError("Avatar", avatarError);
+                }
+            }
+
+            if (ModelState.IsValid)
+            {
+                var result = _studentService.UpdateProfile(studentId.Value, form);
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError("Form." + error.Key, error.Value);
+                }
+
+                if (result.Success)
+                {
+                    if (avatar != null && avatar.Length > 0)
+                    {
+                        SaveStaffAvatar(studentId.Value, avatar);
+                    }
+                    if (!string.IsNullOrWhiteSpace(form.FullName))
+                    {
+                        this._session?.SetString("UserName", form.FullName.Trim());
+                    }
+                    TempData["SuccessMessage"] = result.Message;
+                    return RedirectToAction(nameof(Profile));
+                }
+            }
+
+            var page = _studentService.GetProfile(studentId.Value);
+            page.Form = form;
+            return View("Profile", page);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ChangePassword([Bind(Prefix = "Password")] ChangePasswordModel password)
+        {
+            var studentId = ResolveCurrentStaffUserId();
+            if (studentId == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            password ??= new ChangePasswordModel();
+            if (ModelState.IsValid)
+            {
+                var result = _studentService.ChangePassword(studentId.Value, password);
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError("Password." + error.Key, error.Value);
+                }
+                if (result.Success)
+                {
+                    TempData["SuccessMessage"] = result.Message;
+                    return RedirectToAction(nameof(Profile));
+                }
+            }
+
+            var page = _studentService.GetProfile(studentId.Value);
+            page.Password = new ChangePasswordModel();
+            return View("Profile", page);
+        }
+
+        private int? ResolveCurrentStaffUserId()
+        {
+            var bySession = _studentService.ResolveUserId(CurrentLoginId);
+            if (bySession.HasValue)
+            {
+                return bySession.Value;
+            }
+
+            var dbId = User?.FindFirst("DbId")?.Value;
+            if (int.TryParse(dbId, out var parsed))
+            {
+                return parsed;
+            }
+
+            var identifier = User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            return _studentService.ResolveUserId(identifier);
+        }
+
+        private static string ValidateAvatarFile(IFormFile file)
+        {
+            if (file.Length > MaxAvatarBytes)
+            {
+                return "Choose an image that is 2 MB or smaller.";
+            }
+
+            var ext = Path.GetExtension(file.FileName)?.ToLowerInvariant();
+            var allowed = new[] { ".png", ".jpg", ".jpeg", ".webp" };
+            if (string.IsNullOrWhiteSpace(ext) || !allowed.Contains(ext))
+            {
+                return "Use a PNG, JPEG or WebP image.";
+            }
+
+            return null;
+        }
+
+        private void SaveStaffAvatar(int studentId, IFormFile file)
+        {
+            var ext = Path.GetExtension(file.FileName)?.ToLowerInvariant();
+            var webRoot = _env?.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var folder = Path.Combine(webRoot, "uploads", "avatars");
+            Directory.CreateDirectory(folder);
+
+            var fileName = $"{studentId}-{Guid.NewGuid():N}{ext}";
+            using (var target = new FileStream(Path.Combine(folder, fileName), FileMode.Create))
+            {
+                file.CopyTo(target);
+            }
+
+            _studentService.SetAvatar(studentId, $"{AvatarFolder}/{fileName}");
         }
 
         private string SavePosterFile(IFormFile posterFile)
@@ -526,6 +851,35 @@ namespace ASI.Basecode.WebApp.Controllers
             }
 
             return $"/uploads/posters/{uniqueName}";
+        }
+
+        private string SaveLogoFile(IFormFile logoFile)
+        {
+            if (logoFile == null || logoFile.Length == 0)
+            {
+                return null;
+            }
+
+            var allowedExtensions = new[] { ".png", ".jpg", ".jpeg", ".webp" };
+            var ext = Path.GetExtension(logoFile.FileName)?.ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(ext) || !allowedExtensions.Contains(ext))
+            {
+                throw new InvalidDataException("Organization logo must be a PNG, JPEG, or WebP image file.");
+            }
+
+            var webRoot = _env?.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var uploadsFolder = Path.Combine(webRoot, "uploads", "logos");
+            Directory.CreateDirectory(uploadsFolder);
+
+            var uniqueName = $"logo-{Guid.NewGuid():N}{ext}";
+            var filePath = Path.Combine(uploadsFolder, uniqueName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                logoFile.CopyTo(stream);
+            }
+
+            return $"/uploads/logos/{uniqueName}";
         }
     }
 }

@@ -3,6 +3,7 @@ using ASI.Basecode.Data.Models;
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.Manager;
 using ASI.Basecode.Services.ServiceModels;
+using ASI.Basecode.Services.ServiceModels.Organizer;
 using AutoMapper;
 using System;
 using System.Collections.Generic;
@@ -396,72 +397,205 @@ namespace ASI.Basecode.Services.Services
             return generatedOrgId;
         }
 
-        /// <summary>
-        /// Grants or updates Staff permission for an existing student account using their Student ID Number.
-        /// </summary>
-        public void AssignStudentAsStaff(string studentNumber, string role, string accountStatus)
+        public OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession)
         {
-            if (string.IsNullOrWhiteSpace(studentNumber))
+            var org = ResolveOrganizationForUser(loginId, orgNameFromSession, out var canEdit);
+            if (org == null)
             {
-                throw new InvalidDataException("Student ID Number is required to assign staff permissions.");
-            }
-
-            var cleanStudentNo = studentNumber.Trim();
-            var student = _repository.GetUsers().FirstOrDefault(u => u.StudentNumber == cleanStudentNo);
-            if (student == null)
-            {
-                throw new InvalidDataException($"No student account found with Student ID '{cleanStudentNo}'. The student must register a student account first.");
-            }
-
-            var normalizedStatus = string.Equals(accountStatus?.Trim(), "Inactive", StringComparison.OrdinalIgnoreCase)
-                ? "Inactive"
-                : "Active";
-
-            var dbMemberRole = "Staff";
-            if (!string.IsNullOrWhiteSpace(role))
-            {
-                if (role.IndexOf("admin", StringComparison.OrdinalIgnoreCase) >= 0) dbMemberRole = "Admin";
-                else if (role.IndexOf("officer", StringComparison.OrdinalIgnoreCase) >= 0) dbMemberRole = "Officer";
-                else dbMemberRole = "Staff";
-            }
-
-            _repository.EnsureRoleExists("Staff", "Staff", "Student granted organization staff permissions");
-            _repository.EnsureRoleExists("Student", "Student", "Student member account");
-
-            student.UserId = normalizedStatus == "Inactive" ? "Student" : "Staff";
-            student.UpdatedTime = DateTime.Now;
-            _repository.UpdateUser(student);
-
-            var org = _repository.GetOrganizations()
-                .FirstOrDefault(o => o.Status == "Active" && (student.Program == null || o.Course == student.Program))
-                ?? _repository.GetOrganizations().FirstOrDefault(o => o.Status == "Active");
-
-            if (org != null)
-            {
-                var existingMember = _repository.GetOrganizationMembers()
-                    .FirstOrDefault(m => m.OrganizationId == org.Id && m.UserId == student.Id);
-
-                if (existingMember != null)
+                var fallback = OrganizerSampleData.OrganizationProfile;
+                return new OrganizationProfileViewModel
                 {
-                    existingMember.MemberRole = normalizedStatus == "Inactive" ? "Member" : dbMemberRole;
-                    existingMember.Status = "Active";
-                    existingMember.UpdatedTime = DateTime.Now;
-                    _repository.UpdateOrganizationMember(existingMember);
+                    Id = 0,
+                    OrganizationId = "ORG-NONE",
+                    Name = fallback.Name,
+                    Status = fallback.Status ?? "Active",
+                    Description = fallback.Description,
+                    ContactEmail = fallback.ContactEmail,
+                    SocialLink = fallback.SocialLink,
+                    CanEdit = false
+                };
+            }
+
+            return MapToOrganizationProfileViewModel(org, canEdit);
+        }
+
+        public OrganizationProfileViewModel UpdateOrganizationProfile(OrganizationProfileViewModel model, string newLogoUrl, string loginId, string orgNameFromSession)
+        {
+            if (model == null)
+            {
+                throw new InvalidDataException("Organization profile details are required.");
+            }
+
+            var resolvedOrg = ResolveOrganizationForUser(loginId, orgNameFromSession, out var canEdit);
+            if (!canEdit)
+            {
+                throw new InvalidDataException("Only Organization Admins are authorized to update the organization profile.");
+            }
+
+            Organization org = null;
+            if (model.Id > 0)
+            {
+                org = _repository.GetOrganizations().FirstOrDefault(o => o.Id == model.Id);
+            }
+            if (org == null)
+            {
+                org = resolvedOrg;
+            }
+            if (org == null)
+            {
+                throw new InvalidDataException("No active organization record was found to update.");
+            }
+
+            var name = model.Name?.Trim();
+            var description = model.Description?.Trim();
+            var contactEmail = model.ContactEmail?.Trim();
+            var adminFirst = model.AdminFirstName?.Trim();
+            var adminLast = model.AdminLastName?.Trim();
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new InvalidDataException("Organization name is required.");
+            }
+            if (name.Length > 150)
+            {
+                throw new InvalidDataException("Organization name cannot exceed 150 characters.");
+            }
+
+            var duplicateName = _repository.GetOrganizations()
+                .Any(o => o.Id != org.Id && o.Status != "Inactive" && o.Name.ToLower() == name.ToLower());
+            if (duplicateName)
+            {
+                throw new InvalidDataException($"Another active organization is already using the name '{name}'.");
+            }
+
+            if (string.IsNullOrWhiteSpace(description))
+            {
+                throw new InvalidDataException("Mission and description is required.");
+            }
+
+            if (string.IsNullOrWhiteSpace(contactEmail) || !contactEmail.Contains("@"))
+            {
+                throw new InvalidDataException("A valid contact email address is required.");
+            }
+            if (contactEmail.Length > 150)
+            {
+                throw new InvalidDataException("Contact email cannot exceed 150 characters.");
+            }
+
+            org.Name = name;
+            org.Description = description;
+            org.ContactEmail = contactEmail;
+
+            if (adminFirst != null)
+            {
+                org.AdminFirstName = adminFirst.Length == 0 ? null : adminFirst;
+            }
+            if (adminLast != null)
+            {
+                org.AdminLastName = adminLast.Length == 0 ? null : adminLast;
+            }
+
+            if (!string.IsNullOrWhiteSpace(newLogoUrl))
+            {
+                org.LogoUrl = newLogoUrl;
+            }
+
+            org.UpdatedTime = DateTime.Now;
+            _repository.UpdateOrganization(org);
+
+            var updatedVm = MapToOrganizationProfileViewModel(org, canEdit: true);
+            updatedVm.SocialLink = model.SocialLink?.Trim();
+            return updatedVm;
+        }
+
+        private Organization ResolveOrganizationForUser(string loginId, string orgNameFromSession, out bool canEdit)
+        {
+            canEdit = true;
+            var allOrgs = _repository.GetOrganizations().ToList();
+            if (allOrgs.Count == 0)
+            {
+                return null;
+            }
+
+            var activeOrgs = allOrgs.Where(o => string.Equals(o.Status, "Active", StringComparison.OrdinalIgnoreCase)).ToList();
+            var pool = activeOrgs.Count > 0 ? activeOrgs : allOrgs;
+
+            if (!string.IsNullOrWhiteSpace(loginId))
+            {
+                var cleanId = loginId.Trim();
+
+                // 1. Direct Organization account login (e.g. ORG-BSCS-1001)
+                var byOrgId = pool.FirstOrDefault(o =>
+                    o.OrganizationId != null &&
+                    string.Equals(o.OrganizationId, cleanId, StringComparison.OrdinalIgnoreCase));
+                if (byOrgId != null)
+                {
+                    canEdit = true;
+                    return byOrgId;
                 }
-                else
+
+                // 2. Staff / Officer / Admin user login via StudentNumber -> read-only view of their organization profile
+                var user = _repository.GetUsers().FirstOrDefault(u => u.StudentNumber == cleanId);
+                if (user != null)
                 {
-                    _repository.AddOrganizationMember(new OrganizationMember
+                    canEdit = false;
+
+                    var memberships = _repository.GetOrganizationMembers()
+                        .Where(m => m.UserId == user.Id && m.Status == "Active")
+                        .ToList();
+
+                    var primaryMembership = memberships
+                        .OrderBy(m => m.MemberRole == "Admin" ? 0 : (m.MemberRole == "Officer" ? 1 : (m.MemberRole == "Staff" ? 2 : 3)))
+                        .FirstOrDefault();
+
+                    if (primaryMembership != null)
                     {
-                        OrganizationId = org.Id,
-                        UserId = student.Id,
-                        MemberRole = normalizedStatus == "Inactive" ? "Member" : dbMemberRole,
-                        Status = "Active",
-                        CreatedBy = student.Id,
-                        CreatedTime = DateTime.Now,
-                        UpdatedTime = DateTime.Now
-                    });
+                        var memberOrg = pool.FirstOrDefault(o => o.Id == primaryMembership.OrganizationId);
+                        if (memberOrg != null)
+                        {
+                            return memberOrg;
+                        }
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(user.Program))
+                    {
+                        var courseOrg = pool.FirstOrDefault(o => string.Equals(o.Course, user.Program, StringComparison.OrdinalIgnoreCase));
+                        if (courseOrg != null)
+                        {
+                            return courseOrg;
+                        }
+                    }
                 }
             }
+
+            if (!string.IsNullOrWhiteSpace(orgNameFromSession))
+            {
+                var byName = pool.FirstOrDefault(o => string.Equals(o.Name, orgNameFromSession.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (byName != null)
+                {
+                    return byName;
+                }
+            }
+
+            return pool.FirstOrDefault(o => !string.IsNullOrWhiteSpace(o.OrganizationId)) ?? pool.First();
+        }
+
+        private static OrganizationProfileViewModel MapToOrganizationProfileViewModel(Organization org, bool canEdit)
+        {
+            return new OrganizationProfileViewModel
+            {
+                Id = org.Id,
+                OrganizationId = org.OrganizationId,
+                Course = org.Course,
+                Name = org.Name,
+                Status = string.IsNullOrWhiteSpace(org.Status) ? "Active" : org.Status,
+                Description = org.Description,
+                ContactEmail = org.ContactEmail,
+                AdminFirstName = org.AdminFirstName,
+                AdminLastName = org.AdminLastName,
+                LogoUrl = org.LogoUrl,
+                CanEdit = canEdit
+            };
         }
 
         private static string GetCourseAcronym(string course)

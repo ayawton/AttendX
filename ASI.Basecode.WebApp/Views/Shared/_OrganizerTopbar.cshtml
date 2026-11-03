@@ -7,8 +7,11 @@
     var sessionName = session?.GetString("UserName");
     var sessionRole = session?.GetString("UserRole");
 
+    var isStaffAccount = string.Equals(sessionRole, "Staff", System.StringComparison.OrdinalIgnoreCase);
+    var profileAction = isStaffAccount ? "Profile" : "Organization";
+
     var fullName = !string.IsNullOrWhiteSpace(sessionName) ? sessionName : organizer.FullName;
-    var roleText = string.Equals(sessionRole, "Staff", System.StringComparison.OrdinalIgnoreCase)
+    var roleText = isStaffAccount
         ? "Organization staff"
         : (string.Equals(sessionRole, "Organizer", System.StringComparison.OrdinalIgnoreCase)
             ? "Organization admin"
@@ -22,7 +25,7 @@
 <header class="sx-topbar">
     <span class="sx-topbar-title">Organization workspace</span>
     <div class="sx-topbar-right">
-        <a class="sx-user" asp-controller="Organizer" asp-action="Profile">
+        <a class="sx-user" asp-controller="Organizer" asp-action="@profileAction">
             <span class="sx-avatar">@initials</span>
             <span class="sx-user-text">
                 <strong>@fullName</strong>

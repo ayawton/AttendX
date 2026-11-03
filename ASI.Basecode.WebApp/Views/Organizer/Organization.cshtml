@@ -3,6 +3,10 @@
     Layout = "_OrganizerLayout";
     ViewData["Title"] = "Organization profile - AttendX";
     ViewData["ActiveNav"] = "organization";
+    var statusBadgeClass = string.Equals(Model.Status, "Active", System.StringComparison.OrdinalIgnoreCase)
+        ? "sx-pill sx-pill-success"
+        : "sx-pill sx-pill-neutral";
+    var hasExistingLogo = !string.IsNullOrWhiteSpace(Model.LogoUrl);
 }
 
 <h1 class="sx-h1">Organization profile</h1>
@@ -10,63 +14,151 @@
 
 @if (TempData["SuccessMessage"] != null)
 {
-    <div class="sx-notice sx-notice-mint" style="margin-bottom: 16px;">
-        <partial name="_Icon" model='"check"' /><span>@TempData["SuccessMessage"]</span>
+    <div class="sx-notice sx-notice-success" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"check-circle"' />
+        <span>@TempData["SuccessMessage"]</span>
     </div>
 }
 @if (TempData["ErrorMessage"] != null)
 {
-    <div class="sx-notice" style="margin-bottom: 16px; border-color: #f87171; background: #fef2f2; color: #991b1b;">
-        <partial name="_Icon" model='"info"' /><span>@TempData["ErrorMessage"]</span>
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>@TempData["ErrorMessage"]</span>
     </div>
 }
 
 <section class="sx-card sx-card-pad sx-profile-card">
     <div class="ox-org-head" style="flex-wrap: wrap; gap: 10px;">
-        <span class="sx-campus-icon"><partial name="_Icon" model='"campus"' /></span>
-        <strong class="ox-org-title">@Model.Name</strong>
-        <span class="sx-pill sx-pill-success">@Model.Status</span>
-        @if (!string.IsNullOrWhiteSpace(Model.OrganizationId))
-        {
-            <span class="sx-pill sx-mono" style="font-size: 12px;">@Model.OrganizationId</span>
-        }
+        <span class="sx-campus-icon" style="overflow: hidden;">
+            @if (hasExistingLogo)
+            {
+                <img src="@Model.LogoUrl" alt="@Model.Name logo" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+            }
+            else
+            {
+                <partial name="_Icon" model='"campus"' />
+            }
+        </span>
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong class="ox-org-title">@Model.Name</strong>
+                <span class="@statusBadgeClass">@Model.Status</span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.OrganizationId) || !string.IsNullOrWhiteSpace(Model.Course))
+            {
+                <span class="sx-muted-sm">
+                    @if (!string.IsNullOrWhiteSpace(Model.OrganizationId))
+                    {
+                        <span class="sx-mono">@Model.OrganizationId</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.OrganizationId) && !string.IsNullOrWhiteSpace(Model.Course))
+                    {
+                        <span> &middot; </span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Course))
+                    {
+                        <span>@Model.Course</span>
+                    }
+                </span>
+            }
+        </div>
     </div>
 
-    @if (!string.IsNullOrWhiteSpace(Model.Course))
+    @if (!Model.CanEdit)
     {
-        <p class="sx-muted-sm" style="margin: -8px 0 16px 0;">Academic Program / Course: <strong>@Model.Course</strong></p>
+        <div class="sx-notice sx-notice-info" style="margin-bottom: 16px;">
+            <partial name="_Icon" model='"info"' />
+            <span>Only Organization Admins can modify the organization profile.</span>
+        </div>
     }
 
-    <form class="sx-form" asp-controller="Organizer" asp-action="UpdateOrganization" method="post">
-        <input type="hidden" name="Id" value="@Model.Id" />
-        <input type="hidden" name="OrganizationId" value="@Model.OrganizationId" />
-        <input type="hidden" name="Course" value="@Model.Course" />
+    <form method="post" asp-controller="Organizer" asp-action="Organization" enctype="multipart/form-data" class="sx-form">
+        <input type="hidden" asp-for="Id" />
 
         <label class="sx-field">
             <span>Organization name *</span>
-            <input type="text" name="Name" value="@Model.Name" required />
+            <input type="text" asp-for="Name" required disabled="@(!Model.CanEdit ? "disabled" : null)" />
+            <span asp-validation-for="Name" style="color: #dc2626; font-size: 0.8rem;"></span>
         </label>
 
         <label class="sx-field">
             <span>Mission and description *</span>
-            <textarea class="ox-textarea" name="Description" rows="4" required>@Model.Description</textarea>
+            <textarea class="ox-textarea" rows="4" asp-for="Description" required disabled="@(!Model.CanEdit ? "disabled" : null)"></textarea>
+            <span asp-validation-for="Description" style="color: #dc2626; font-size: 0.8rem;"></span>
         </label>
 
         <label class="sx-field">
             <span>Contact email *</span>
-            <input type="email" name="ContactEmail" value="@Model.ContactEmail" required />
+            <input type="email" asp-for="ContactEmail" required disabled="@(!Model.CanEdit ? "disabled" : null)" />
+            <span asp-validation-for="ContactEmail" style="color: #dc2626; font-size: 0.8rem;"></span>
         </label>
+
+        <div class="ox-form-row">
+            <label class="sx-field">
+                <span>Admin first name</span>
+                <input type="text" asp-for="AdminFirstName" placeholder="First name" disabled="@(!Model.CanEdit ? "disabled" : null)" />
+                <span asp-validation-for="AdminFirstName" style="color: #dc2626; font-size: 0.8rem;"></span>
+            </label>
+            <label class="sx-field">
+                <span>Admin last name</span>
+                <input type="text" asp-for="AdminLastName" placeholder="Last name" disabled="@(!Model.CanEdit ? "disabled" : null)" />
+                <span asp-validation-for="AdminLastName" style="color: #dc2626; font-size: 0.8rem;"></span>
+            </label>
+        </div>
 
         <label class="sx-field">
             <span>Social link</span>
-            <input type="url" name="SocialLink" value="@Model.SocialLink" placeholder="https://..." />
+            <input type="url" asp-for="SocialLink" placeholder="https://facebook.com/your-organization" disabled="@(!Model.CanEdit ? "disabled" : null)" />
         </label>
 
         <div class="sx-field">
             <span>Organization logo</span>
-            <div class="sx-dropzone">PNG, JPEG, or WebP. Preview only; server upload limits are not yet configured.</div>
+            @if (hasExistingLogo)
+            {
+                <div style="margin-bottom: 10px;">
+                    <img src="@Model.LogoUrl" alt="Current organization logo" style="width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid #e2e8f0;" />
+                </div>
+            }
+            <div class="sx-dropzone" style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start;">
+                <input type="file" name="logoFile" id="logoFileInput" accept=".png,.jpg,.jpeg,.webp" style="font-size: 13px;" disabled="@(!Model.CanEdit ? "disabled" : null)" />
+                <span id="logoDropzoneLabel">Upload PNG, JPEG, or WebP logo image.</span>
+                <img id="logoPreviewImg" alt="Organization logo preview" style="display: none; width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid #e2e8f0; margin-top: 6px;" />
+            </div>
         </div>
 
-        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+        @if (Model.CanEdit)
+        {
+            <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Save changes</button>
+        }
     </form>
 </section>
+
+<script>
+    (function () {
+        var fileInput = document.getElementById('logoFileInput');
+        var preview = document.getElementById('logoPreviewImg');
+        var label = document.getElementById('logoDropzoneLabel');
+        if (fileInput && preview) {
+            fileInput.addEventListener('change', function () {
+                if (fileInput.files && fileInput.files[0]) {
+                    var file = fileInput.files[0];
+                    if (label) {
+                        label.textContent = 'Selected: ' + file.name;
+                    }
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        preview.src = e.target.result;
+                        preview.style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    preview.removeAttribute('src');
+                    preview.style.display = 'none';
+                    if (label) {
+                        label.textContent = 'Upload PNG, JPEG, or WebP logo image.';
+                    }
+                }
+            });
+        }
+    })();
+</script>

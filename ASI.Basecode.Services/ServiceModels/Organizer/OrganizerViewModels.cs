@@ -19,23 +19,36 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
     public class OrganizationProfileViewModel
     {
         public int Id { get; set; }
-        public string OrganizationId { get; set; }
-        public string Course { get; set; }
-        public string Name { get; set; }
-        public string Status { get; set; }
-        public string Description { get; set; }
-        public string ContactEmail { get; set; }
-        public string SocialLink { get; set; }
-    }
 
-    public class StaffItemViewModel
-    {
-        public int Id { get; set; }
-        public string FullName { get; set; }
-        public string Email { get; set; }
-        public string Role { get; set; }
-        public string AssignedEvent { get; set; }
-        public string AccountStatus { get; set; }
+        public string OrganizationId { get; set; }
+
+        public string Course { get; set; }
+
+        [Required(ErrorMessage = "Organization name is required.")]
+        [StringLength(150, ErrorMessage = "Organization name cannot exceed 150 characters.")]
+        public string Name { get; set; }
+
+        public string Status { get; set; } = "Active";
+
+        [Required(ErrorMessage = "Mission and description is required.")]
+        public string Description { get; set; }
+
+        [Required(ErrorMessage = "Contact email is required.")]
+        [EmailAddress(ErrorMessage = "Please enter a valid contact email address.")]
+        [StringLength(150, ErrorMessage = "Contact email cannot exceed 150 characters.")]
+        public string ContactEmail { get; set; }
+
+        [StringLength(100, ErrorMessage = "Admin first name cannot exceed 100 characters.")]
+        public string AdminFirstName { get; set; }
+
+        [StringLength(100, ErrorMessage = "Admin last name cannot exceed 100 characters.")]
+        public string AdminLastName { get; set; }
+
+        public string LogoUrl { get; set; }
+
+        public string SocialLink { get; set; }
+
+        public bool CanEdit { get; set; } = true;
     }
 
     public class OrganizationMemberItemViewModel
@@ -267,21 +280,6 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public OrganizerEventViewModel CurrentEvent { get; set; }
         public IList<OrganizerEventViewModel> Events { get; set; } = new List<OrganizerEventViewModel>();
         public IList<ParticipantItemViewModel> Participants { get; set; } = new List<ParticipantItemViewModel>();
-    }
-
-    public class OrganizerStaffListViewModel
-    {
-        public IList<StaffItemViewModel> Staff { get; set; } = new List<StaffItemViewModel>();
-        public int TotalRecords => Staff.Count;
-        public int CurrentPage { get; set; } = 1;
-        public int TotalPages { get; set; } = 1;
-    }
-
-    public class OrganizerAddStaffViewModel
-    {
-        public IList<string> Roles { get; set; } = new List<string>();
-        public IList<string> AssignedEvents { get; set; } = new List<string>();
-        public IList<string> AccountStatuses { get; set; } = new List<string>();
     }
 
     public class OrganizerMembersListViewModel
