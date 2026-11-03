@@ -1,0 +1,594 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerParticipantsViewModel
+@using System.Text.Json
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Participant management - AttendX";
+    ViewData["ActiveNav"] = "participants";
+    var ev = Model.CurrentEvent;
+    var hasEvents = Model.Events != null && Model.Events.Count > 0 && ev.Id > 0;
+    var badgeClass = ev.IsNeutralStatus ? "sx-badge ox-badge-neutral" : "sx-badge";
+    var isHistoryTab = string.Equals(Model.ActiveTab, "history", System.StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Participant management</h1>
+        <p class="sx-subtitle">Search, filter, manually register, cancel registrations, and review attendance history.</p>
+    </div>
+    <div class="ox-head-actions">
+        @if (hasEvents)
+        {
+            <button type="button" class="sx-btn sx-btn-primary" id="openManualRegModalBtn">
+                <partial name="_Icon" model='"user-plus"' />Manual registration
+            </button>
+        }
+        else
+        {
+            <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="CreateEvent">
+                <partial name="_Icon" model='"plus"' />Create event
+            </a>
+        }
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sx-notice sx-notice-success" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"check-circle"' />
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
+<!-- Event Selector Bar -->
+<div class="sx-card ox-event-bar">
+    <div>
+        <h2 class="sx-card-title">@ev.Title</h2>
+        <p class="sx-muted-sm ox-event-bar-meta">
+            @(hasEvents ? $"{ev.Schedule} · {ev.Venue}" : ev.Description)
+        </p>
+    </div>
+    <div class="ox-event-bar-right">
+        <span class="@badgeClass">@ev.Status</span>
+        <select class="sx-select ox-event-select" aria-label="Select event" onchange="if(this.value) window.location.href='@Url.Action("Participants", "Organizer")?id=' + this.value;">
+            @if (!hasEvents)
+            {
+                <option value="">No events yet</option>
+            }
+            else
+            {
+                @foreach (var item in Model.Events)
+                {
+                    <option value="@item.Id" selected="@(item.Id == ev.Id ? "selected" : null)">@item.Title</option>
+                }
+            }
+        </select>
+    </div>
+</div>
+
+<!-- Navigation Tabs: Participant List vs Attendance History -->
+<div class="sx-tabs" role="tablist" style="margin-bottom: 16px;">
+    <button type="button" class="sx-tab @(!isHistoryTab ? "is-active" : "")" id="tabBtnParticipants" role="tab" aria-selected="@(!isHistoryTab ? "true" : "false")">
+        Participant list (@Model.TotalRecords)
+    </button>
+    <button type="button" class="sx-tab @(isHistoryTab ? "is-active" : "")" id="tabBtnHistory" role="tab" aria-selected="@(isHistoryTab ? "true" : "false")">
+        Attendance history (@(Model.AttendanceHistory?.Count ?? 0))
+    </button>
+</div>
+
+<!-- Search & Filter Toolbar -->
+<form method="get" asp-controller="Organizer" asp-action="Participants" class="sx-card sx-card-pad" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+    <input type="hidden" name="id" value="@ev.Id" />
+    <input type="hidden" name="tab" id="activeTabInput" value="@Model.ActiveTab" />
+
+    <div style="flex: 1 1 260px;">
+        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Search participants</label>
+        <input type="search" name="search" value="@Model.SearchQuery" class="ox-search-input" style="width: 100%;" placeholder="Search by Student ID, name, email, program, or QR code..." aria-label="Search participants" />
+    </div>
+
+    <div style="flex: 0 1 190px;">
+        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Registration status</label>
+        <select name="status" class="sx-select" style="width: 100%;" onchange="this.form.submit()">
+            <option value="All" selected="@(Model.StatusFilter == "All" ? "selected" : null)">All statuses</option>
+            <option value="Registered" selected="@(Model.StatusFilter == "Registered" ? "selected" : null)">Registered</option>
+            <option value="Waitlisted" selected="@(Model.StatusFilter == "Waitlisted" ? "selected" : null)">Waitlisted</option>
+            <option value="Cancelled" selected="@(Model.StatusFilter == "Cancelled" ? "selected" : null)">Cancelled</option>
+        </select>
+    </div>
+
+    <div style="flex: 0 1 190px;">
+        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Attendance status</label>
+        <select name="attendance" class="sx-select" style="width: 100%;" onchange="this.form.submit()">
+            <option value="All" selected="@(Model.AttendanceFilter == "All" ? "selected" : null)">All attendance</option>
+            <option value="Present" selected="@(Model.AttendanceFilter == "Present" ? "selected" : null)">Present</option>
+            <option value="Late" selected="@(Model.AttendanceFilter == "Late" ? "selected" : null)">Late</option>
+            <option value="Excused" selected="@(Model.AttendanceFilter == "Excused" ? "selected" : null)">Excused</option>
+            <option value="Absent" selected="@(Model.AttendanceFilter == "Absent" ? "selected" : null)">Absent</option>
+            <option value="Not checked in" selected="@(Model.AttendanceFilter == "Not checked in" ? "selected" : null)">Not checked in</option>
+        </select>
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Apply filters</button>
+        @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.StatusFilter != "All" || Model.AttendanceFilter != "All")
+        {
+            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Participants" asp-route-id="@ev.Id">Reset</a>
+        }
+    </div>
+</form>
+
+<!-- TAB 1: PARTICIPANT LIST -->
+<div id="panelParticipants" class="sx-card ox-table-card" style="display: @(!isHistoryTab ? "block" : "none");">
+    <table class="ox-table">
+        <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>Participant</th>
+                <th>Program</th>
+                <th>Pass code</th>
+                <th>Registration</th>
+                <th>Attendance</th>
+                <th>Check-in</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Participants == null || Model.Participants.Count == 0)
+            {
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 32px; color: #64748b;">
+                        No participants match your current search or filter criteria.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var p in Model.Participants)
+                {
+                    var regPillClass = p.RegistrationStatus == "Registered"
+                        ? "sx-pill sx-pill-success"
+                        : (p.RegistrationStatus == "Waitlisted" ? "sx-pill sx-pill-warning" : "sx-pill");
+
+                    var attPillClass = p.AttendanceStatus == "Present"
+                        ? "sx-pill sx-pill-success"
+                        : (p.AttendanceStatus == "Late" || p.AttendanceStatus == "Excused" ? "sx-pill sx-pill-warning" : "sx-pill");
+
+                    var historyJson = JsonSerializer.Serialize(p.StudentAttendanceHistory);
+
+                    <tr>
+                        <td class="sx-mono">@p.StudentNumber</td>
+                        <td>
+                            <div style="font-weight: 600; color: #0f172a;">@p.FullName</div>
+                            <div style="font-size: 12px; color: #64748b;">@p.Email</div>
+                        </td>
+                        <td>@p.Program</td>
+                        <td class="sx-mono" style="font-size: 12px;">@p.IndividualQrCode</td>
+                        <td>
+                            <span class="@regPillClass">@p.RegistrationStatus</span>
+                            <div style="font-size: 11px; color: #64748b; margin-top: 2px;">@p.RegistrationDateText</div>
+                            @if (!string.IsNullOrWhiteSpace(p.CancellationReason))
+                            {
+                                <div style="font-size: 11px; color: #b91c1c; margin-top: 2px;">Reason: @p.CancellationReason</div>
+                            }
+                        </td>
+                        <td>
+                            <span class="@attPillClass">@p.AttendanceStatus</span>
+                        </td>
+                        <td>
+                            <div style="font-size: 12px; color: #0f172a;">@p.CheckInTimeText</div>
+                            @if (p.AttendanceMethod != "—")
+                            {
+                                <div style="font-size: 11px; color: #64748b;">Method: @p.AttendanceMethod</div>
+                            }
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                @if (p.RegistrationStatus != "Cancelled")
+                                {
+                                    <button type="button"
+                                            class="sx-btn sx-btn-outline sx-btn-sm js-open-attendance"
+                                            data-reg-id="@p.RegistrationId"
+                                            data-student-id="@p.StudentNumber"
+                                            data-student-name="@p.FullName"
+                                            data-current-status="@(p.AttendanceStatus == "Not checked in" ? "Present" : p.AttendanceStatus)"
+                                            data-current-notes="@p.AttendanceNotes">
+                                        Attendance
+                                    </button>
+                                }
+                                <button type="button"
+                                        class="sx-btn sx-btn-outline sx-btn-sm js-open-history"
+                                        data-student-id="@p.StudentNumber"
+                                        data-student-name="@p.FullName"
+                                        data-student-program="@p.Program"
+                                        data-history="@historyJson">
+                                    History
+                                </button>
+                                @if (p.RegistrationStatus != "Cancelled")
+                                {
+                                    <button type="button"
+                                            class="sx-link-danger js-open-cancel"
+                                            style="font-size: 13px;"
+                                            data-reg-id="@p.RegistrationId"
+                                            data-student-id="@p.StudentNumber"
+                                            data-student-name="@p.FullName">
+                                        Cancel
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    <div class="ox-table-footer">
+        <span class="ox-table-count">@(Model.TotalRecords == 0 ? "0" : $"1–{Model.TotalRecords}") of @Model.TotalRecords participants</span>
+    </div>
+</div>
+
+<!-- TAB 2: ATTENDANCE HISTORY -->
+<div id="panelHistory" class="sx-card ox-table-card" style="display: @(isHistoryTab ? "block" : "none");">
+    <table class="ox-table">
+        <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>Participant</th>
+                <th>Event</th>
+                <th>Event date</th>
+                <th>Registration</th>
+                <th>Attendance status</th>
+                <th>Check-in method</th>
+                <th>Check-in timestamp</th>
+                <th>Remarks / Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.AttendanceHistory == null || Model.AttendanceHistory.Count == 0)
+            {
+                <tr>
+                    <td colspan="9" style="text-align: center; padding: 32px; color: #64748b;">
+                        No attendance history records found for this event.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var h in Model.AttendanceHistory)
+                {
+                    var attClass = h.AttendanceStatus == "Present"
+                        ? "sx-pill sx-pill-success"
+                        : (h.AttendanceStatus == "Late" || h.AttendanceStatus == "Excused" ? "sx-pill sx-pill-warning" : "sx-pill");
+
+                    <tr>
+                        <td class="sx-mono">@h.StudentNumber</td>
+                        <td>
+                            <div style="font-weight: 600;">@h.StudentName</div>
+                            <div style="font-size: 12px; color: #64748b;">@h.Program</div>
+                        </td>
+                        <td>@h.EventTitle</td>
+                        <td>@h.EventDateText</td>
+                        <td>@h.RegistrationStatus</td>
+                        <td><span class="@attClass">@h.AttendanceStatus</span></td>
+                        <td>@h.CheckInMethod</td>
+                        <td>@h.CheckInTimeText</td>
+                        <td style="font-size: 12px; color: #475569;">@(string.IsNullOrWhiteSpace(h.Notes) ? "—" : h.Notes)</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    <div class="ox-table-footer">
+        <span class="ox-table-count">@(Model.AttendanceHistory?.Count ?? 0) attendance history records</span>
+    </div>
+</div>
+
+<!-- MODAL 1: MANUAL REGISTRATION -->
+<div id="manualRegModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
+    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 580px; max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h2 class="sx-card-title" style="margin: 0;">Manual participant registration</h2>
+            <button type="button" id="closeManualRegModalBtn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
+        <p class="sx-muted-sm" style="margin-bottom: 16px;">
+            Register a student directly into <strong>@ev.Title</strong> (@ev.AvailableCapacity available slots remaining).
+        </p>
+
+        <form method="post" asp-controller="Organizer" asp-action="ManualRegisterParticipant" style="margin-bottom: 20px;">
+            <input type="hidden" name="eventId" value="@ev.Id" />
+            <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Enter Student ID Number</label>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" name="studentNumber" id="manualStudentIdInput" class="ox-search-input" style="flex: 1;" required placeholder="e.g. 2024-00123 or 18972141" />
+                <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Register participant</button>
+            </div>
+        </form>
+
+        <hr class="sx-divider" />
+
+        <div style="margin-top: 12px;">
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 8px;">Or select from student directory</label>
+            <input type="search" id="candidateFilterInput" class="ox-search-input" style="width: 100%; margin-bottom: 10px;" placeholder="Filter student list by ID or name..." />
+            <div style="max-height: 240px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+                <table class="ox-table" id="candidateTable">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Program</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.CandidateStudents != null && Model.CandidateStudents.Count > 0)
+                        {
+                            @foreach (var s in Model.CandidateStudents)
+                            {
+                                <tr class="js-candidate-row">
+                                    <td class="sx-mono">@s.StudentNumber</td>
+                                    <td>@s.FullName</td>
+                                    <td style="font-size: 12px;">@s.Program</td>
+                                    <td style="text-align: right;">
+                                        <form method="post" asp-controller="Organizer" asp-action="ManualRegisterParticipant" style="display: inline;">
+                                            <input type="hidden" name="eventId" value="@ev.Id" />
+                                            <input type="hidden" name="studentNumber" value="@s.StudentNumber" />
+                                            <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Select &amp; Register</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" style="text-align: center; padding: 16px; color: #64748b;">No students found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: CANCEL PARTICIPANT REGISTRATION -->
+<div id="cancelRegModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
+    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 480px; background: #fff; border-radius: 12px; border: 1.5px solid #fca5a5;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h2 class="sx-card-title" style="margin: 0; color: #991b1b;">Cancel participant registration</h2>
+            <button type="button" id="closeCancelRegModalBtn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
+        <p class="sx-muted-sm" style="margin-bottom: 14px;">
+            You are cancelling the registration for <strong id="cancelModalStudentName"></strong> (<span class="sx-mono" id="cancelModalStudentId"></span>).
+            If waitlist is enabled, the next waitlisted student will be automatically promoted.
+        </p>
+
+        <form method="post" asp-controller="Organizer" asp-action="CancelParticipantRegistration">
+            <input type="hidden" name="eventId" value="@ev.Id" />
+            <input type="hidden" name="registrationId" id="cancelModalRegId" value="" />
+
+            <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Reason for cancellation *</label>
+            <textarea name="cancellationReason" class="ox-textarea" rows="3" required placeholder="State why this participant's registration is being cancelled..." style="width: 100%; margin-bottom: 14px;"></textarea>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" id="cancelModalKeepBtn">Keep registration</button>
+                <button type="submit" class="sx-btn sx-btn-sm" style="background: #dc2626; color: #fff; border: none;">Confirm cancellation</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 3: RECORD / UPDATE MANUAL ATTENDANCE -->
+<div id="attendanceModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
+    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 460px; background: #fff; border-radius: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h2 class="sx-card-title" style="margin: 0;">Record participant attendance</h2>
+            <button type="button" id="closeAttendanceModalBtn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
+        <p class="sx-muted-sm" style="margin-bottom: 14px;">
+            Update attendance status for <strong id="attModalStudentName"></strong> (<span class="sx-mono" id="attModalStudentId"></span>).
+        </p>
+
+        <form method="post" asp-controller="Organizer" asp-action="RecordParticipantAttendance">
+            <input type="hidden" name="eventId" value="@ev.Id" />
+            <input type="hidden" name="registrationId" id="attModalRegId" value="" />
+
+            <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Attendance status *</label>
+            <select name="attendanceStatus" id="attModalStatusSelect" class="sx-select" style="width: 100%; margin-bottom: 12px;">
+                <option value="Present">Present</option>
+                <option value="Late">Late</option>
+                <option value="Excused">Excused</option>
+                <option value="Absent">Absent</option>
+            </select>
+
+            <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Notes / Remarks</label>
+            <textarea name="notes" id="attModalNotesInput" class="ox-textarea" rows="2" placeholder="Optional check-in notes or excuse reason..." style="width: 100%; margin-bottom: 14px;"></textarea>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" id="attModalCloseBtn">Cancel</button>
+                <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Save attendance</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 4: STUDENT ATTENDANCE HISTORY -->
+<div id="studentHistoryModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
+    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 680px; max-height: 85vh; overflow-y: auto; background: #fff; border-radius: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div>
+                <h2 class="sx-card-title" style="margin: 0;" id="histModalStudentName">Participant Attendance History</h2>
+                <p class="sx-muted-sm" style="margin: 2px 0 0 0;">
+                    <span class="sx-mono" id="histModalStudentId"></span> &middot; <span id="histModalStudentProgram"></span>
+                </p>
+            </div>
+            <button type="button" id="closeHistoryModalBtn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
+
+        <div style="margin-top: 14px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+            <table class="ox-table">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Date</th>
+                        <th>Registration</th>
+                        <th>Attendance</th>
+                        <th>Method</th>
+                        <th>Check-in time</th>
+                    </tr>
+                </thead>
+                <tbody id="histModalTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<partial name="_OrganizerSubnav" model='"attendance"' />
+
+@section Scripts {
+    <script>
+        (function () {
+            // Tabs switching
+            var tabParticipants = document.getElementById('tabBtnParticipants');
+            var tabHistory = document.getElementById('tabBtnHistory');
+            var panelParticipants = document.getElementById('panelParticipants');
+            var panelHistory = document.getElementById('panelHistory');
+            var activeTabInput = document.getElementById('activeTabInput');
+
+            if (tabParticipants && tabHistory) {
+                tabParticipants.addEventListener('click', function () {
+                    tabParticipants.classList.add('is-active');
+                    tabHistory.classList.remove('is-active');
+                    panelParticipants.style.display = 'block';
+                    panelHistory.style.display = 'none';
+                    if (activeTabInput) activeTabInput.value = 'participants';
+                });
+
+                tabHistory.addEventListener('click', function () {
+                    tabHistory.classList.add('is-active');
+                    tabParticipants.classList.remove('is-active');
+                    panelHistory.style.display = 'block';
+                    panelParticipants.style.display = 'none';
+                    if (activeTabInput) activeTabInput.value = 'history';
+                });
+            }
+
+            // Manual Registration Modal
+            var manualModal = document.getElementById('manualRegModal');
+            var openManualBtn = document.getElementById('openManualRegModalBtn');
+            var closeManualBtn = document.getElementById('closeManualRegModalBtn');
+            if (openManualBtn && manualModal) {
+                openManualBtn.addEventListener('click', function () {
+                    manualModal.style.display = 'flex';
+                });
+            }
+            if (closeManualBtn && manualModal) {
+                closeManualBtn.addEventListener('click', function () {
+                    manualModal.style.display = 'none';
+                });
+            }
+
+            // Filter student directory inside Manual Registration Modal
+            var candidateFilter = document.getElementById('candidateFilterInput');
+            if (candidateFilter) {
+                candidateFilter.addEventListener('input', function () {
+                    var term = candidateFilter.value.toLowerCase();
+                    var rows = document.querySelectorAll('.js-candidate-row');
+                    rows.forEach(function (row) {
+                        row.style.display = row.textContent.toLowerCase().indexOf(term) >= 0 ? '' : 'none';
+                    });
+                });
+            }
+
+            // Cancel Registration Modal
+            var cancelModal = document.getElementById('cancelRegModal');
+            var closeCancelBtn = document.getElementById('closeCancelRegModalBtn');
+            var keepCancelBtn = document.getElementById('cancelModalKeepBtn');
+            document.querySelectorAll('.js-open-cancel').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('cancelModalRegId').value = btn.getAttribute('data-reg-id');
+                    document.getElementById('cancelModalStudentId').textContent = btn.getAttribute('data-student-id');
+                    document.getElementById('cancelModalStudentName').textContent = btn.getAttribute('data-student-name');
+                    cancelModal.style.display = 'flex';
+                });
+            });
+            [closeCancelBtn, keepCancelBtn].forEach(function (b) {
+                if (b && cancelModal) {
+                    b.addEventListener('click', function () {
+                        cancelModal.style.display = 'none';
+                    });
+                }
+            });
+
+            // Record Manual Attendance Modal
+            var attModal = document.getElementById('attendanceModal');
+            var closeAttBtn = document.getElementById('closeAttendanceModalBtn');
+            var cancelAttBtn = document.getElementById('attModalCloseBtn');
+            document.querySelectorAll('.js-open-attendance').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('attModalRegId').value = btn.getAttribute('data-reg-id');
+                    document.getElementById('attModalStudentId').textContent = btn.getAttribute('data-student-id');
+                    document.getElementById('attModalStudentName').textContent = btn.getAttribute('data-student-name');
+                    document.getElementById('attModalStatusSelect').value = btn.getAttribute('data-current-status') || 'Present';
+                    document.getElementById('attModalNotesInput').value = btn.getAttribute('data-current-notes') || '';
+                    attModal.style.display = 'flex';
+                });
+            });
+            [closeAttBtn, cancelAttBtn].forEach(function (b) {
+                if (b && attModal) {
+                    b.addEventListener('click', function () {
+                        attModal.style.display = 'none';
+                    });
+                }
+            });
+
+            // Participant Attendance History Modal
+            var histModal = document.getElementById('studentHistoryModal');
+            var closeHistBtn = document.getElementById('closeHistoryModalBtn');
+            var histBody = document.getElementById('histModalTableBody');
+            document.querySelectorAll('.js-open-history').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('histModalStudentName').textContent = btn.getAttribute('data-student-name') + ' — Attendance History';
+                    document.getElementById('histModalStudentId').textContent = btn.getAttribute('data-student-id');
+                    document.getElementById('histModalStudentProgram').textContent = btn.getAttribute('data-student-program');
+
+                    var records = [];
+                    try {
+                        records = JSON.parse(btn.getAttribute('data-history') || '[]');
+                    } catch (e) { }
+
+                    histBody.innerHTML = '';
+                    if (!records || records.length === 0) {
+                        histBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:#64748b;">No event history found for this student.</td></tr>';
+                    } else {
+                        records.forEach(function (r) {
+                            var tr = document.createElement('tr');
+                            tr.innerHTML =
+                                '<td><strong>' + (r.EventTitle || '') + '</strong><div style="font-size:11px;color:#64748b;">' + (r.Venue || '') + '</div></td>' +
+                                '<td>' + (r.EventDateText || '—') + '</td>' +
+                                '<td>' + (r.RegistrationStatus || '—') + '</td>' +
+                                '<td><span class="sx-pill">' + (r.AttendanceStatus || '—') + '</span></td>' +
+                                '<td>' + (r.CheckInMethod || '—') + '</td>' +
+                                '<td>' + (r.CheckInTimeText || '—') + '</td>';
+                            histBody.appendChild(tr);
+                        });
+                    }
+
+                    histModal.style.display = 'flex';
+                });
+            });
+            if (closeHistBtn && histModal) {
+                closeHistBtn.addEventListener('click', function () {
+                    histModal.style.display = 'none';
+                });
+            }
+        })();
+    </script>
+}

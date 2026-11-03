@@ -121,6 +121,60 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public string Program { get; set; }
     }
 
+    public class AttendanceHistoryEntryViewModel
+    {
+        public int RegistrationId { get; set; }
+        public int EventId { get; set; }
+        public string EventTitle { get; set; }
+        public string EventDateText { get; set; }
+        public string Venue { get; set; }
+        public string StudentNumber { get; set; }
+        public string StudentName { get; set; }
+        public string Program { get; set; }
+        public string RegistrationStatus { get; set; }
+        public string AttendanceStatus { get; set; }
+        public string CheckInMethod { get; set; }
+        public string CheckInTimeText { get; set; }
+        public string Notes { get; set; }
+    }
+
+    public class ParticipantItemViewModel
+    {
+        public int RegistrationId { get; set; }
+        public int EventId { get; set; }
+        public string EventTitle { get; set; }
+        public int StudentId { get; set; }
+        public string StudentNumber { get; set; }
+        public string FullName { get; set; }
+        public string Initials { get; set; }
+        public string Email { get; set; }
+        public string Program { get; set; }
+        public string IndividualQrCode { get; set; }
+        public string RegistrationStatus { get; set; }
+        public string RegistrationDateText { get; set; }
+        public string CancellationReason { get; set; }
+        public string CancelledAtText { get; set; }
+        public string AttendanceStatus { get; set; }
+        public string AttendanceMethod { get; set; }
+        public string CheckInTimeText { get; set; }
+        public string AttendanceNotes { get; set; }
+        public IList<AttendanceHistoryEntryViewModel> StudentAttendanceHistory { get; set; } = new List<AttendanceHistoryEntryViewModel>();
+    }
+
+    public class OrganizerParticipantsViewModel
+    {
+        public OrganizerEventViewModel CurrentEvent { get; set; }
+        public IList<OrganizerEventViewModel> Events { get; set; } = new List<OrganizerEventViewModel>();
+        public IList<ParticipantItemViewModel> Participants { get; set; } = new List<ParticipantItemViewModel>();
+        public IList<WalkInStudentViewModel> CandidateStudents { get; set; } = new List<WalkInStudentViewModel>();
+        public IList<AttendanceHistoryEntryViewModel> AttendanceHistory { get; set; } = new List<AttendanceHistoryEntryViewModel>();
+        public string SearchQuery { get; set; }
+        public string StatusFilter { get; set; } = "All";
+        public string AttendanceFilter { get; set; } = "All";
+        public string ActiveTab { get; set; } = "participants";
+        public int TotalRecords => Participants?.Count ?? 0;
+    }
+
     public class OrganizerDashboardViewModel
     {
         public OrganizerSummaryViewModel Organizer { get; set; }
@@ -225,6 +279,7 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
     {
         public OrganizerEventViewModel CurrentEvent { get; set; }
         public IList<OrganizerEventViewModel> Events { get; set; } = new List<OrganizerEventViewModel>();
+        public IList<ParticipantItemViewModel> Participants { get; set; } = new List<ParticipantItemViewModel>();
     }
 
     public class OrganizerMembersListViewModel

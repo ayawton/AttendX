@@ -26,14 +26,16 @@ namespace ASI.Basecode.Data.Repositories
                 .Include(r => r.Event)
                 .ThenInclude(e => e.Organization)
                 .Include(r => r.Student)
-                .Include(r => r.Attendance);
+                .Include(r => r.Attendance)
+                .ThenInclude(a => a.AttendanceModificationLogs);
         }
 
         public IQueryable<Attendance> GetAttendances()
         {
             return this.GetDbSet<Attendance>()
                 .Include(a => a.Student)
-                .Include(a => a.Event);
+                .Include(a => a.Event)
+                .Include(a => a.AttendanceModificationLogs);
         }
 
         public IQueryable<Organization> GetOrganizations()
@@ -85,6 +87,29 @@ namespace ASI.Basecode.Data.Repositories
             this.SetEntityState(registration, EntityState.Modified);
             UnitOfWork.SaveChanges();
         }
+
+        public void AddAttendance(Attendance attendance)
+        {
+            this.GetDbSet<Attendance>().Add(attendance);
+            UnitOfWork.SaveChanges();
+        }
+
+        public void UpdateAttendance(Attendance attendance)
+        {
+            this.SetEntityState(attendance, EntityState.Modified);
+            UnitOfWork.SaveChanges();
+        }
+
+        public void AddNotification(Notification notification)
+        {
+            this.GetDbSet<Notification>().Add(notification);
+            UnitOfWork.SaveChanges();
+        }
+
+        public void UpdateOrganization(Organization organization)
+        {
+            this.SetEntityState(organization, EntityState.Modified);
+            UnitOfWork.SaveChanges();
+        }
     }
 }
-

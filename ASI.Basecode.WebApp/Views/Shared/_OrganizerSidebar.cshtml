@@ -1,14 +1,19 @@
+@using ASI.Basecode.Services.Interfaces
 @using ASI.Basecode.Services.ServiceModels.Organizer
 @using Microsoft.AspNetCore.Http
 @inject IHttpContextAccessor HttpContextAccessor
+@inject IEventService EventService
 @{
     var active = ViewData["ActiveNav"] as string ?? "";
     var session = HttpContextAccessor.HttpContext?.Session;
     var sessionOrg = session?.GetString("OrganizationName");
     var sessionLogo = session?.GetString("OrganizationLogoUrl");
+    var loginId = session?.GetString("UserId")
+                  ?? HttpContextAccessor.HttpContext?.User?.FindFirst("UserId")?.Value
+                  ?? HttpContextAccessor.HttpContext?.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     var orgName = !string.IsNullOrWhiteSpace(sessionOrg)
         ? sessionOrg
-        : OrganizerSampleData.Organizer.OrganizationName;
+        : EventService.GetOrganizationProfile(loginId, sessionOrg)?.Name ?? OrganizerSampleData.Organizer.OrganizationName;
 }
 <aside class="sx-sidebar" aria-label="Organizer navigation">
     <div class="sx-sidebar-brand">
@@ -38,6 +43,9 @@
         </a>
         <a class="sx-nav-item @(active == "events" ? "is-active" : "")" asp-controller="Organizer" asp-action="ScanPass" aria-current="@(active == "events" ? "page" : null)">
             <partial name="_Icon" model='"calendar"' /><span>Events</span>
+        </a>
+        <a class="sx-nav-item @(active == "participants" ? "is-active" : "")" asp-controller="Organizer" asp-action="Participants" aria-current="@(active == "participants" ? "page" : null)">
+            <partial name="_Icon" model='"attendance"' /><span>Participants</span>
         </a>
         <a class="sx-nav-item @(active == "reports" ? "is-active" : "")" asp-controller="Organizer" asp-action="Reports" aria-current="@(active == "reports" ? "page" : null)">
             <partial name="_Icon" model='"document"' /><span>Reports</span>

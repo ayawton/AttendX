@@ -17,6 +17,19 @@ namespace ASI.Basecode.Services.Interfaces
         IList<WalkInStudentViewModel> GetWalkInCandidateStudents(string search = null);
         void RegisterWalkInStudent(int eventId, string studentNumber);
 
+        // Participant Management (Organization Domain)
+        IList<ParticipantItemViewModel> GetEventParticipants(int eventId, string search = null, string statusFilter = null, string attendanceFilter = null);
+        IList<AttendanceHistoryEntryViewModel> GetOrganizationAttendanceHistory(int? eventId, string loginId, string orgNameFromSession, string search = null);
+        void CancelParticipantRegistrationByOrganizer(int registrationId, string cancellationReason, string loginId = null);
+        void RecordManualAttendance(int registrationId, string attendanceStatus, string notes, string loginId = null);
+
+        // Organization Profile, Staff & Members
+        OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession);
+        void UpdateOrganizationProfile(OrganizationProfileViewModel model, string loginId, string orgNameFromSession);
+        OrganizerSummaryViewModel GetOrganizerSummary(string loginId, string orgNameFromSession);
+        IList<StaffItemViewModel> GetOrganizationStaff(string loginId, string orgNameFromSession);
+        IList<OrganizationMemberItemViewModel> GetOrganizationMembersList(string loginId, string orgNameFromSession);
+
         StudentSummaryViewModel GetStudentProfile(string studentNumber);
         IList<EventCardViewModel> GetStudentEvents(string search = null, string statusFilter = null, string category = null, string sort = null);
         EventDetailViewModel GetStudentEventDetail(int eventId, string studentNumber);

@@ -16,6 +16,9 @@ namespace ASI.Basecode.Data.Interfaces
         void UpdateEvent(Event ev);
         void AddEventRegistration(EventRegistration registration);
         void UpdateEventRegistration(EventRegistration registration);
+        void AddAttendance(Attendance attendance);
+        void UpdateAttendance(Attendance attendance);
+        void AddNotification(Notification notification);
+        void UpdateOrganization(Organization organization);
     }
 }
-

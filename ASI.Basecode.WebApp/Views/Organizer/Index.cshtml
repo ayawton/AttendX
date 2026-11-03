@@ -74,7 +74,7 @@
     <section class="sx-card sx-card-pad">
         <div class="ox-card-head">
             <h2 class="sx-card-title">Latest check-ins</h2>
-            <a class="sx-link" asp-controller="Organizer" asp-action="History">All events <partial name="_Icon" model='"arrow-right"' /></a>
+            <a class="sx-link" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.CurrentEvent.Id">All participants <partial name="_Icon" model='"arrow-right"' /></a>
         </div>
         <p class="sx-muted ox-checkins-sub">Recent participant arrivals recorded for this event.</p>
 
@@ -115,6 +115,9 @@
             {
                 <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Organizer" asp-action="ScanPass" asp-route-id="@Model.CurrentEvent.Id">
                     <partial name="_Icon" model='"qr"' />Scan student pass
+                </a>
+                <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.CurrentEvent.Id">
+                    <partial name="_Icon" model='"attendance"' />Participant management
                 </a>
                 <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@Model.CurrentEvent.Id">
                     <partial name="_Icon" model='"qr-frame"' />Display event QR
