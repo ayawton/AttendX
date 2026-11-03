@@ -79,6 +79,40 @@ namespace ASI.Basecode.WebApp.Controllers
             return View("Index", page);
         }
 
+        /// <summary>
+        /// Uploads a new profile picture on its own, as soon as the student chooses a file.
+        /// Does not depend on the rest of the profile form. Answers JSON to the page script,
+        /// or redirects back to the profile page for a normal form post.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Avatar(IFormFile avatar)
+        {
+            string error = avatar == null || avatar.Length == 0 ? "Choose an image first." : ValidateAvatar(avatar);
+            string url = null;
+
+            if (error == null)
+            {
+                try
+                {
+                    url = Url.Content("~/" + SaveAvatar(avatar));
+                }
+                catch (Exception ex)
+                {
+                    HandleExceptionLog(ex, "Upload profile picture");
+                    error = "We could not save your picture. Please try again.";
+                }
+            }
+
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            {
+                return Json(new { success = error == null, message = error ?? "Your profile picture was updated.", url });
+            }
+
+            if (error == null) Success("Your profile picture was updated."); else Error(error);
+            return RedirectToAction("Index");
+        }
+
         /// <summary>Changes the password after checking the current one.</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -134,7 +168,8 @@ namespace ASI.Basecode.WebApp.Controllers
             return null;
         }
 
-        private void SaveAvatar(IFormFile file)
+        /// <summary>Saves the file under wwwroot/uploads/avatars and returns its path relative to wwwroot.</summary>
+        private string SaveAvatar(IFormFile file)
         {
             var extension = DetectImageType(file);
             var folder = Path.Combine(_environment.WebRootPath, "uploads", "avatars");
@@ -162,6 +197,8 @@ namespace ASI.Basecode.WebApp.Controllers
                     _logger.LogWarning(ex, "Could not delete the previous avatar.");
                 }
             }
+
+            return AvatarFolder + "/" + fileName;
         }
     }
 }
