@@ -91,12 +91,83 @@
 
 @section Scripts {
     <script>
+        // Uploads the profile picture the moment a file is chosen, and shows it straight away
+        // in the profile header and the top bar. The rest of the form is not needed for this.
         (function () {
             var input = document.getElementById('avatar-input');
             var hint = document.getElementById('avatar-hint');
             if (!input || !hint) { return; }
+
+            var tokenInput = input.form ? input.form.querySelector('input[name="__RequestVerificationToken"]') : null;
+            var uploadUrl = '@Url.Action("Avatar", "Profile")';
+            var defaultText = hint.getAttribute('data-default') || hint.textContent;
+            var maxBytes = 2 * 1024 * 1024;
+            var busy = false;
+
+            function holders() {
+                return document.querySelectorAll('.sx-profile-head .sx-avatar, .sx-user .sx-avatar');
+            }
+
+            function showPicture(url) {
+                holders().forEach(function (holder) {
+                    var img = holder.querySelector('img');
+                    if (!img) {
+                        holder.textContent = '';
+                        img = document.createElement('img');
+                        img.alt = '';
+                        holder.appendChild(img);
+                    }
+                    img.src = url;
+                });
+            }
+
             input.addEventListener('change', function () {
-                hint.textContent = input.files && input.files.length ? 'Selected: ' + input.files[0].name : hint.getAttribute('data-default') || hint.textContent;
+                var file = input.files && input.files[0];
+                if (!file || busy) { return; }
+                if (file.size > maxBytes) {
+                    hint.textContent = 'Choose an image that is 2 MB or smaller.';
+                    input.value = '';
+                    return;
+                }
+
+                // Remember the current pictures so they can be put back if the upload fails.
+                var previous = [];
+                holders().forEach(function (holder) { previous.push({ holder: holder, html: holder.innerHTML }); });
+                var localUrl = window.URL.createObjectURL(file);
+                showPicture(localUrl);
+
+                busy = true;
+                hint.textContent = 'Uploading ' + file.name + '...';
+
+                var body = new FormData();
+                body.append('avatar', file);
+                if (tokenInput) { body.append('__RequestVerificationToken', tokenInput.value); }
+
+                fetch(uploadUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: body
+                }).then(function (response) {
+                    if (!response.ok) { throw new Error('server answered ' + response.status); }
+                    return response.json();
+                }).then(function (data) {
+                    if (data.success && data.url) {
+                        showPicture(data.url);
+                        hint.textContent = data.message;
+                    } else {
+                        previous.forEach(function (p) { p.holder.innerHTML = p.html; });
+                        hint.textContent = data.message || defaultText;
+                    }
+                }).catch(function (error) {
+                    previous.forEach(function (p) { p.holder.innerHTML = p.html; });
+                    var detail = error && error.message ? ' (' + error.message + ')' : '';
+                    hint.textContent = 'We could not upload your picture' + detail + '. Please try again.';
+                }).then(function () {
+                    busy = false;
+                    input.value = '';   // already uploaded, so "Save changes" will not send it again
+                    window.URL.revokeObjectURL(localUrl);
+                });
             });
         })();
     </script>
