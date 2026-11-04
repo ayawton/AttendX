@@ -13,7 +13,7 @@ namespace ASI.Basecode.Services.Services
 {
     /// <summary>
     /// System Administration rules: manage users and organizations, keep an audit trail in dbo.activity_logs.
-    /// Nothing is ever deleted: deactivating an account only sets its status to Inactive.
+    /// Nothing is ever deleted: deactivating or rejecting an account only updates its status.
     /// </summary>
     public class AdminService : IAdminService
     {
@@ -48,8 +48,9 @@ namespace ASI.Basecode.Services.Services
             {
                 Students = roles.Count(r => r == RoleStudent),
                 StaffAndAdmins = roles.Count(r => r != RoleStudent),
-                ActiveOrganizations = orgStatuses.Count(s => s == "Active"),
-                InactiveOrganizations = orgStatuses.Count(s => s != "Active"),
+                ActiveOrganizations = orgStatuses.Count(s => string.Equals(s, "Active", StringComparison.OrdinalIgnoreCase)),
+                PendingOrganizations = orgStatuses.Count(s => string.Equals(s, "Pending", StringComparison.OrdinalIgnoreCase)),
+                InactiveOrganizations = orgStatuses.Count(s => !string.Equals(s, "Active", StringComparison.OrdinalIgnoreCase) && !string.Equals(s, "Pending", StringComparison.OrdinalIgnoreCase)),
                 Events = _repo.GetEvents().Count(),
                 UpcomingOrOngoingEvents = _repo.GetEvents().Count(e =>
                     e.EndTime >= now && e.Status != "Cancelled" && e.Status != "Draft" && e.Status != "Completed"),
@@ -218,7 +219,7 @@ namespace ASI.Basecode.Services.Services
                         Program = u.Program,
                         Role = u.UserId,
                         RoleLabel = RoleLabel(u.UserId),
-                        Status = IsActive(u.Status) ? "Active" : "Inactive",
+                        Status = NormalizeAccountStatus(u.Status),
                         IsActive = IsActive(u.Status),
                         JoinedDate = u.CreatedTime,
                         OrganizationId = membership?.OrganizationId,
@@ -412,8 +413,23 @@ namespace ASI.Basecode.Services.Services
 
             if (!string.IsNullOrWhiteSpace(status))
             {
-                var wantActive = string.Equals(status.Trim(), "active", StringComparison.OrdinalIgnoreCase);
-                filtered = filtered.Where(o => IsActive(o.Status) == wantActive);
+                var s = status.Trim().ToLowerInvariant();
+                if (s == "pending")
+                {
+                    filtered = filtered.Where(o => string.Equals(o.Status, "Pending", StringComparison.OrdinalIgnoreCase));
+                }
+                else if (s == "active")
+                {
+                    filtered = filtered.Where(o => IsActive(o.Status));
+                }
+                else if (s == "rejected")
+                {
+                    filtered = filtered.Where(o => string.Equals(o.Status, "Rejected", StringComparison.OrdinalIgnoreCase));
+                }
+                else if (s == "inactive")
+                {
+                    filtered = filtered.Where(o => string.Equals(o.Status, "Inactive", StringComparison.OrdinalIgnoreCase));
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(program))
@@ -422,7 +438,7 @@ namespace ASI.Basecode.Services.Services
             }
 
             var rows = filtered
-                .OrderByDescending(o => IsActive(o.Status))
+                .OrderBy(o => OrgStatusOrder(o.Status))
                 .ThenBy(o => o.Name)
                 .Select(o => new AdminOrganizationRowViewModel
                 {
@@ -436,7 +452,7 @@ namespace ASI.Basecode.Services.Services
                     AdminFirstName = o.AdminFirstName,
                     AdminLastName = o.AdminLastName,
                     AdminName = $"{o.AdminFirstName} {o.AdminLastName}".Trim(),
-                    Status = IsActive(o.Status) ? "Active" : "Inactive",
+                    Status = NormalizeAccountStatus(o.Status),
                     IsActive = IsActive(o.Status),
                     RegisteredOn = o.CreatedTime,
                     MemberCount = memberCounts.ContainsKey(o.Id) ? memberCounts[o.Id] : 0,
@@ -455,8 +471,10 @@ namespace ASI.Basecode.Services.Services
                               .Distinct(StringComparer.OrdinalIgnoreCase)
                               .OrderBy(c => c)
                               .ToList(),
+                PendingCount = all.Count(o => string.Equals(o.Status, "Pending", StringComparison.OrdinalIgnoreCase)),
                 ActiveCount = all.Count(o => IsActive(o.Status)),
-                InactiveCount = all.Count(o => !IsActive(o.Status))
+                InactiveCount = all.Count(o => string.Equals(o.Status, "Inactive", StringComparison.OrdinalIgnoreCase)),
+                RejectedCount = all.Count(o => string.Equals(o.Status, "Rejected", StringComparison.OrdinalIgnoreCase))
             };
         }
 
@@ -538,12 +556,105 @@ namespace ASI.Basecode.Services.Services
             org.UpdatedTime = DateTime.Now;
             _repo.UpdateOrganization(org);
 
+            if (active)
+            {
+                LinkCourseStudentsToApprovedOrg(org);
+            }
+
             Log("Organizations", active ? "Activated" : "Deactivated", org.Id,
                 $"Organization {org.Name} ({org.OrganizationId}) set to {org.Status}. Its events and records are kept.", adminId);
 
             return AdminResult.Ok(active
                 ? $"{org.Name} is active again and can sign in."
                 : $"{org.Name} was deactivated and can no longer sign in. Its events and records are kept.");
+        }
+
+        public AdminResult ApproveOrganization(int organizationId, int adminId)
+        {
+            var org = _repo.GetOrganizations().FirstOrDefault(o => o.Id == organizationId);
+            if (org == null) return AdminResult.Fail("That organization no longer exists.");
+
+            if (IsActive(org.Status))
+            {
+                return AdminResult.Ok($"{org.Name} is already approved and active.");
+            }
+
+            org.Status = "Active";
+            org.UpdatedBy = adminId > 0 ? adminId : (int?)null;
+            org.UpdatedTime = DateTime.Now;
+            _repo.UpdateOrganization(org);
+
+            LinkCourseStudentsToApprovedOrg(org);
+
+            Log("Organizations", "Approved", org.Id,
+                $"Organization registration for {org.Name} ({org.OrganizationId}) was approved.", adminId);
+
+            return AdminResult.Ok($"Approved organization registration for {org.Name} ({org.OrganizationId}). The organization can now sign in.");
+        }
+
+        public AdminResult RejectOrganization(int organizationId, int adminId)
+        {
+            var org = _repo.GetOrganizations().FirstOrDefault(o => o.Id == organizationId);
+            if (org == null) return AdminResult.Fail("That organization no longer exists.");
+
+            if (string.Equals(org.Status, "Rejected", StringComparison.OrdinalIgnoreCase))
+            {
+                return AdminResult.Ok($"{org.Name} is already rejected.");
+            }
+
+            org.Status = "Rejected";
+            org.UpdatedBy = adminId > 0 ? adminId : (int?)null;
+            org.UpdatedTime = DateTime.Now;
+            _repo.UpdateOrganization(org);
+
+            Log("Organizations", "Rejected", org.Id,
+                $"Organization registration for {org.Name} ({org.OrganizationId}) was rejected.", adminId);
+
+            return AdminResult.Ok($"Rejected organization registration for {org.Name} ({org.OrganizationId}).");
+        }
+
+        private void LinkCourseStudentsToApprovedOrg(Organization org)
+        {
+            if (org == null || string.IsNullOrWhiteSpace(org.Course))
+            {
+                return;
+            }
+
+            var course = org.Course.Trim();
+            var existingUserIds = _repo.GetOrganizationMembers()
+                .Where(m => m.OrganizationId == org.Id)
+                .Select(m => m.UserId)
+                .ToHashSet();
+
+            var courseStudents = _repo.GetUsers()
+                .Where(u => (u.Status == "Active" || u.Status == "Pending") &&
+                            u.UserId != RoleAdmin &&
+                            u.UserId != "Organizer" &&
+                            u.Program != null &&
+                            u.Program.ToLower() == course.ToLower())
+                .ToList();
+
+            var now = DateTime.Now;
+            foreach (var student in courseStudents)
+            {
+                if (existingUserIds.Contains(student.Id))
+                {
+                    continue;
+                }
+
+                _repo.AddOrganizationMember(new OrganizationMember
+                {
+                    OrganizationId = org.Id,
+                    UserId = student.Id,
+                    MemberRole = "Member",
+                    Status = string.Equals(student.Status, "Pending", StringComparison.OrdinalIgnoreCase) ? "Pending" : "Active",
+                    CreatedBy = student.Id,
+                    CreatedTime = now,
+                    UpdatedTime = now
+                });
+
+                existingUserIds.Add(student.Id);
+            }
         }
 
         // ============================================================ Activity log
@@ -795,6 +906,22 @@ namespace ASI.Basecode.Services.Services
             return string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase);
         }
 
+        private static string NormalizeAccountStatus(string status)
+        {
+            if (string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase)) return "Active";
+            if (string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase)) return "Pending";
+            if (string.Equals(status, "Rejected", StringComparison.OrdinalIgnoreCase)) return "Rejected";
+            return "Inactive";
+        }
+
+        private static int OrgStatusOrder(string status)
+        {
+            if (string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase)) return 0;
+            if (string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase)) return 1;
+            if (string.Equals(status, "Inactive", StringComparison.OrdinalIgnoreCase)) return 2;
+            return 3;
+        }
+
         private static bool Contains(string source, string term)
         {
             return !string.IsNullOrEmpty(source) && source.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
@@ -845,20 +972,24 @@ namespace ASI.Basecode.Services.Services
         private static string NodeKind(string action)
         {
             var a = action ?? "";
-            if (a.IndexOf("Deactivat", StringComparison.OrdinalIgnoreCase) >= 0) return "delete";
+            if (a.IndexOf("Deactivat", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                a.IndexOf("Reject", StringComparison.OrdinalIgnoreCase) >= 0) return "delete";
             if (a.IndexOf("Override", StringComparison.OrdinalIgnoreCase) >= 0) return "override";
             if (a.IndexOf("Creat", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                a.IndexOf("Activat", StringComparison.OrdinalIgnoreCase) >= 0) return "create";
+                a.IndexOf("Activat", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                a.IndexOf("Approv", StringComparison.OrdinalIgnoreCase) >= 0) return "create";
             return "modify";
         }
 
         private static string BadgeKind(string action)
         {
             var a = action ?? "";
-            if (a.IndexOf("Deactivat", StringComparison.OrdinalIgnoreCase) >= 0) return "inactive";
+            if (a.IndexOf("Deactivat", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                a.IndexOf("Reject", StringComparison.OrdinalIgnoreCase) >= 0) return "inactive";
             if (a.IndexOf("Override", StringComparison.OrdinalIgnoreCase) >= 0) return "override";
             if (a.IndexOf("Creat", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                a.IndexOf("Activat", StringComparison.OrdinalIgnoreCase) >= 0) return "approved";
+                a.IndexOf("Activat", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                a.IndexOf("Approv", StringComparison.OrdinalIgnoreCase) >= 0) return "approved";
             return "updated";
         }
     }

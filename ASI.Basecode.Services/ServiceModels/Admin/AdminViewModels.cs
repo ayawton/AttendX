@@ -36,7 +36,7 @@ namespace ASI.Basecode.Services.ServiceModels.Admin
         public string Role { get; set; }
         public string RoleLabel { get; set; }
 
-        /// <summary>Active or Inactive (anything that is not Active counts as Inactive).</summary>
+        /// <summary>Active, Pending, Inactive, or Rejected.</summary>
         public string Status { get; set; }
         public bool IsActive { get; set; }
         public DateTime JoinedDate { get; set; }
@@ -90,6 +90,8 @@ namespace ASI.Basecode.Services.ServiceModels.Admin
         public string AdminName { get; set; }
         public string Status { get; set; }
         public bool IsActive { get; set; }
+        public bool IsPending => string.Equals(Status, "Pending", StringComparison.OrdinalIgnoreCase);
+        public bool IsRejected => string.Equals(Status, "Rejected", StringComparison.OrdinalIgnoreCase);
         public DateTime RegisteredOn { get; set; }
         public int MemberCount { get; set; }
         public int EventCount { get; set; }
@@ -102,8 +104,10 @@ namespace ASI.Basecode.Services.ServiceModels.Admin
         public string StatusFilter { get; set; }
         public string ProgramFilter { get; set; }
         public IList<string> Programs { get; set; } = new List<string>();
+        public int PendingCount { get; set; }
         public int ActiveCount { get; set; }
         public int InactiveCount { get; set; }
+        public int RejectedCount { get; set; }
     }
 
     /// <summary>Posted by the Edit organization form.</summary>
@@ -156,6 +160,7 @@ namespace ASI.Basecode.Services.ServiceModels.Admin
         public int Students { get; set; }
         public int StaffAndAdmins { get; set; }
         public int ActiveOrganizations { get; set; }
+        public int PendingOrganizations { get; set; }
         public int InactiveOrganizations { get; set; }
         public int Events { get; set; }
         public int UpcomingOrOngoingEvents { get; set; }

@@ -13,6 +13,8 @@ namespace ASI.Basecode.Services.Services
     {
         private const string StatusActive = "Active";
         private const string StatusInactive = "Inactive";
+        private const string StatusPending = "Pending";
+        private const string StatusRejected = "Rejected";
         private const string MemberRoleMember = "Member";
         private const int PageSize = 10;
 
@@ -24,11 +26,13 @@ namespace ASI.Basecode.Services.Services
         }
 
         /// <summary>
-        /// The organization the signed-in account belongs to, and what it may do with that organization's staff.
+        /// The organization the signed-in account belongs to, and what it may do with that organization's staff and members.
         /// </summary>
         private sealed class StaffContext
         {
             public Organization Organization { get; set; }
+
+            /// <summary>True when the caller is the Organization account or an active Organization Admin.</summary>
             public bool CanManage { get; set; }
 
             /// <summary>dbo.users.id of the signed-in staff member; null for Organization accounts.</summary>
@@ -307,6 +311,322 @@ namespace ASI.Basecode.Services.Services
         }
 
         // ------------------------------------------------------------------
+        // Organization Members (3.03) & Student Registration Approval (3.05)
+        // ------------------------------------------------------------------
+
+        public OrganizerMembersListViewModel GetMembersList(string loginId, string orgNameFromSession, string search, string role, string status, int page)
+        {
+            var model = new OrganizerMembersListViewModel
+            {
+                SearchQuery = search?.Trim(),
+                RoleFilter = NormalizeMemberRoleFilter(role),
+                StatusFilter = NormalizeMemberStatusFilter(status),
+                PageSize = PageSize
+            };
+
+            var ctx = ResolveMemberContext(loginId, orgNameFromSession);
+            if (ctx == null)
+            {
+                return model;
+            }
+
+            model.OrganizationName = ctx.Organization.Name;
+            model.OrganizationCourse = ctx.Organization.Course;
+            model.CanManage = true;
+
+            SyncCourseStudentsToMembers(ctx.Organization);
+
+            var allMembers = LoadMembers(ctx);
+            model.ActiveCount = allMembers.Count(m => m.IsActive);
+            model.PendingCount = allMembers.Count(m => m.IsPending);
+            model.InactiveCount = allMembers.Count(m => string.Equals(m.Status, StatusInactive, StringComparison.OrdinalIgnoreCase));
+            model.RejectedCount = allMembers.Count(m => m.IsRejected);
+            model.StaffCount = allMembers.Count(m => m.IsActive && StaffRoleCatalog.IsStaffRole(m.MemberRole));
+
+            model.PendingRegistrations = allMembers
+                .Where(m => m.IsPending)
+                .OrderByDescending(m => m.JoinedOn)
+                .ThenBy(m => m.FullName)
+                .ToList();
+
+            IEnumerable<OrganizationMemberItemViewModel> filtered = allMembers;
+
+            if (!string.IsNullOrWhiteSpace(model.SearchQuery))
+            {
+                var q = model.SearchQuery;
+                filtered = filtered.Where(m =>
+                    Contains(m.FullName, q) ||
+                    Contains(m.StudentNumber, q) ||
+                    Contains(m.Email, q) ||
+                    Contains(m.Program, q));
+            }
+
+            if (model.RoleFilter == MemberRoleMember)
+            {
+                filtered = filtered.Where(m => string.Equals(m.MemberRole, MemberRoleMember, StringComparison.OrdinalIgnoreCase));
+            }
+            else if (model.RoleFilter == "StaffAll")
+            {
+                filtered = filtered.Where(m => StaffRoleCatalog.IsStaffRole(m.MemberRole));
+            }
+            else if (model.RoleFilter != "All")
+            {
+                filtered = filtered.Where(m => string.Equals(m.MemberRole, model.RoleFilter, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (model.StatusFilter != "All")
+            {
+                filtered = filtered.Where(m => string.Equals(m.Status, model.StatusFilter, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var ordered = filtered
+                .OrderBy(m => MemberStatusRank(m.Status))
+                .ThenBy(m => RoleRank(m.MemberRole))
+                .ThenBy(m => m.FullName)
+                .ToList();
+
+            model.TotalRecords = ordered.Count;
+            model.TotalPages = Math.Max(1, (int)Math.Ceiling(ordered.Count / (double)PageSize));
+            model.CurrentPage = Math.Min(Math.Max(1, page), model.TotalPages);
+            model.Members = ordered.Skip((model.CurrentPage - 1) * PageSize).Take(PageSize).ToList();
+
+            return model;
+        }
+
+        public StaffStudentLookupResult LookupStudentForMember(string loginId, string orgNameFromSession, string studentNumber)
+        {
+            var ctx = ResolveMemberContext(loginId, orgNameFromSession);
+            if (ctx == null)
+            {
+                return new StaffStudentLookupResult { Message = "No active organization is linked to your account." };
+            }
+
+            var error = EvaluateMemberEligibility(ctx, studentNumber, out var user, out var existing);
+            if (user == null)
+            {
+                return new StaffStudentLookupResult { Message = error };
+            }
+
+            var result = new StaffStudentLookupResult
+            {
+                Found = true,
+                Eligible = error == null,
+                FullName = DisplayName(user),
+                Email = user.Email,
+                Program = user.Program,
+                Message = error
+            };
+
+            if (result.Eligible)
+            {
+                if (existing != null && string.Equals(existing.Status, StatusPending, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Message = $"{result.FullName} has a pending registration for {ctx.Organization.Name}. Adding them will approve their registration.";
+                }
+                else if (existing != null)
+                {
+                    result.Message = $"{result.FullName} was previously removed or rejected from {ctx.Organization.Name}. Adding them will activate their membership.";
+                }
+                else
+                {
+                    result.Message = $"{result.FullName} can be added as an active member of {ctx.Organization.Name}.";
+                }
+            }
+
+            return result;
+        }
+
+        public string AddMember(string studentNumber, string loginId, string orgNameFromSession)
+        {
+            var ctx = RequireMemberContext(loginId, orgNameFromSession);
+            var error = EvaluateMemberEligibility(ctx, studentNumber, out var user, out var existing);
+            if (error != null)
+            {
+                throw new InvalidDataException(error);
+            }
+
+            var now = DateTime.Now;
+            var reactivated = existing != null;
+
+            if (existing != null)
+            {
+                if (string.IsNullOrWhiteSpace(existing.MemberRole))
+                {
+                    existing.MemberRole = MemberRoleMember;
+                }
+                existing.Status = StatusActive;
+                existing.UpdatedBy = ctx.ActingUserId;
+                existing.UpdatedTime = now;
+                _repository.UpdateOrganizationMember(existing);
+            }
+            else
+            {
+                _repository.AddOrganizationMember(new OrganizationMember
+                {
+                    OrganizationId = ctx.Organization.Id,
+                    UserId = user.Id,
+                    MemberRole = MemberRoleMember,
+                    Status = StatusActive,
+                    CreatedBy = ctx.ActingUserId,
+                    CreatedTime = now,
+                    UpdatedBy = ctx.ActingUserId,
+                    UpdatedTime = now
+                });
+            }
+
+            if (string.Equals(user.Status, StatusPending, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(user.Status, StatusRejected, StringComparison.OrdinalIgnoreCase))
+            {
+                user.Status = StatusActive;
+                user.UpdatedBy = ctx.ActingUserId;
+                user.UpdatedTime = now;
+                _repository.UpdateUser(user);
+            }
+
+            SyncUserAccountRole(user);
+
+            var name = DisplayName(user);
+            return reactivated
+                ? $"{name} ({user.StudentNumber}) was activated as a member of {ctx.Organization.Name}."
+                : $"{name} ({user.StudentNumber}) was added as a member of {ctx.Organization.Name}.";
+        }
+
+        public string RemoveMember(int membershipId, string loginId, string orgNameFromSession)
+        {
+            var ctx = RequireMemberContext(loginId, orgNameFromSession);
+            var membership = GetMemberRecord(ctx, membershipId);
+            var user = GetUser(membership.UserId);
+            var name = DisplayName(user);
+
+            if (ctx.ActingUserId.HasValue && ctx.ActingUserId.Value == user.Id)
+            {
+                throw new InvalidDataException("You cannot remove your own membership from the organization.");
+            }
+
+            if (StaffRoleCatalog.IsStaffRole(membership.MemberRole) && !ctx.CanManage)
+            {
+                throw new InvalidDataException("Only Organization Admins can remove a member who holds a staff or officer role.");
+            }
+
+            if (string.Equals(membership.Status, StatusInactive, StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{name} is already removed from active members.";
+            }
+
+            membership.MemberRole = MemberRoleMember;
+            membership.Status = StatusInactive;
+            membership.UpdatedBy = ctx.ActingUserId;
+            membership.UpdatedTime = DateTime.Now;
+            _repository.UpdateOrganizationMember(membership);
+
+            SyncUserAccountRole(user);
+
+            return $"{name} ({user.StudentNumber}) was removed from active members. Their historical records are preserved.";
+        }
+
+        public string ReactivateMember(int membershipId, string loginId, string orgNameFromSession)
+        {
+            var ctx = RequireMemberContext(loginId, orgNameFromSession);
+            var membership = GetMemberRecord(ctx, membershipId);
+            var user = GetUser(membership.UserId);
+            var name = DisplayName(user);
+
+            if (string.Equals(membership.Status, StatusActive, StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{name} is already an active member.";
+            }
+
+            if (string.IsNullOrWhiteSpace(membership.MemberRole))
+            {
+                membership.MemberRole = MemberRoleMember;
+            }
+
+            membership.Status = StatusActive;
+            membership.UpdatedBy = ctx.ActingUserId;
+            membership.UpdatedTime = DateTime.Now;
+            _repository.UpdateOrganizationMember(membership);
+
+            if (string.Equals(user.Status, StatusPending, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(user.Status, StatusRejected, StringComparison.OrdinalIgnoreCase))
+            {
+                user.Status = StatusActive;
+                user.UpdatedBy = ctx.ActingUserId;
+                user.UpdatedTime = DateTime.Now;
+                _repository.UpdateUser(user);
+            }
+
+            SyncUserAccountRole(user);
+
+            return $"{name} ({user.StudentNumber}) was restored as an active member of {ctx.Organization.Name}.";
+        }
+
+        public string ApproveStudentRegistration(int membershipId, string loginId, string orgNameFromSession)
+        {
+            var ctx = RequireMemberContext(loginId, orgNameFromSession);
+            var membership = GetMemberRecord(ctx, membershipId);
+            var user = GetUser(membership.UserId);
+            var name = DisplayName(user);
+            var now = DateTime.Now;
+
+            if (string.IsNullOrWhiteSpace(membership.MemberRole))
+            {
+                membership.MemberRole = MemberRoleMember;
+            }
+
+            membership.Status = StatusActive;
+            membership.UpdatedBy = ctx.ActingUserId;
+            membership.UpdatedTime = now;
+            _repository.UpdateOrganizationMember(membership);
+
+            if (!string.Equals(user.Status, StatusActive, StringComparison.OrdinalIgnoreCase))
+            {
+                user.Status = StatusActive;
+                user.UpdatedBy = ctx.ActingUserId;
+                user.UpdatedTime = now;
+                _repository.UpdateUser(user);
+            }
+
+            SyncUserAccountRole(user);
+
+            return $"Approved student registration for {name} ({user.StudentNumber}). They are now an active member of {ctx.Organization.Name} and can sign in.";
+        }
+
+        public string RejectStudentRegistration(int membershipId, string loginId, string orgNameFromSession)
+        {
+            var ctx = RequireMemberContext(loginId, orgNameFromSession);
+            var membership = GetMemberRecord(ctx, membershipId);
+            var user = GetUser(membership.UserId);
+            var name = DisplayName(user);
+            var now = DateTime.Now;
+
+            if (ctx.ActingUserId.HasValue && ctx.ActingUserId.Value == user.Id)
+            {
+                throw new InvalidDataException("You cannot reject your own account.");
+            }
+
+            membership.MemberRole = MemberRoleMember;
+            membership.Status = StatusRejected;
+            membership.UpdatedBy = ctx.ActingUserId;
+            membership.UpdatedTime = now;
+            _repository.UpdateOrganizationMember(membership);
+
+            var hasOtherActiveMembership = _repository.GetOrganizationMembers()
+                .Any(m => m.UserId == user.Id && m.OrganizationId != ctx.Organization.Id && m.Status == StatusActive);
+
+            if (!hasOtherActiveMembership && !string.Equals(user.UserId, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                user.Status = StatusRejected;
+                user.UpdatedBy = ctx.ActingUserId;
+                user.UpdatedTime = now;
+                _repository.UpdateUser(user);
+            }
+
+            SyncUserAccountRole(user);
+
+            return $"Rejected student registration for {name} ({user.StudentNumber}).";
+        }
+
+        // ------------------------------------------------------------------
         // Helpers
         // ------------------------------------------------------------------
 
@@ -367,6 +687,38 @@ namespace ASI.Basecode.Services.Services
                 : null;
         }
 
+        private StaffContext ResolveMemberContext(string loginId, string orgNameFromSession)
+        {
+            if (!string.IsNullOrWhiteSpace(loginId))
+            {
+                var ctx = ResolveContext(loginId);
+                if (ctx != null)
+                {
+                    return ctx;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(orgNameFromSession))
+            {
+                var cleanName = orgNameFromSession.Trim();
+                var orgByName = _repository.GetOrganizations()
+                    .FirstOrDefault(o => o.Status == StatusActive && o.Name != null && o.Name.ToLower() == cleanName.ToLower());
+
+                if (orgByName != null)
+                {
+                    return new StaffContext { Organization = orgByName, CanManage = true };
+                }
+            }
+
+            return ResolveContext(loginId);
+        }
+
+        private StaffContext RequireMemberContext(string loginId, string orgNameFromSession)
+        {
+            return ResolveMemberContext(loginId, orgNameFromSession)
+                ?? throw new InvalidDataException("No active organization is linked to your account.");
+        }
+
         private StaffContext RequireManager(string loginId)
         {
             var ctx = ResolveContext(loginId);
@@ -379,6 +731,153 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException("Only Organization Admins can add, edit, or deactivate staff.");
             }
             return ctx;
+        }
+
+        private void SyncCourseStudentsToMembers(Organization org)
+        {
+            if (org == null || string.IsNullOrWhiteSpace(org.Course))
+            {
+                return;
+            }
+
+            var course = org.Course.Trim();
+            var existingUserIds = _repository.GetOrganizationMembers()
+                .Where(m => m.OrganizationId == org.Id)
+                .Select(m => m.UserId)
+                .ToHashSet();
+
+            var courseStudents = _repository.GetUsers()
+                .Where(u => (u.Status == StatusActive || u.Status == StatusPending) &&
+                            u.UserId != "Admin" &&
+                            u.UserId != "Organizer" &&
+                            u.Program != null &&
+                            u.Program.ToLower() == course.ToLower())
+                .ToList();
+
+            var now = DateTime.Now;
+            foreach (var student in courseStudents)
+            {
+                if (existingUserIds.Contains(student.Id))
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(student.StudentNumber) &&
+                    student.StudentNumber.StartsWith("ORG-", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var initialMemberStatus = string.Equals(student.Status, StatusPending, StringComparison.OrdinalIgnoreCase)
+                    ? StatusPending
+                    : StatusActive;
+
+                _repository.AddOrganizationMember(new OrganizationMember
+                {
+                    OrganizationId = org.Id,
+                    UserId = student.Id,
+                    MemberRole = MemberRoleMember,
+                    Status = initialMemberStatus,
+                    CreatedTime = student.CreatedTime != default ? student.CreatedTime : now,
+                    UpdatedTime = now
+                });
+
+                existingUserIds.Add(student.Id);
+            }
+        }
+
+        private List<OrganizationMemberItemViewModel> LoadMembers(StaffContext ctx)
+        {
+            var memberships = _repository.GetOrganizationMembers()
+                .Where(m => m.OrganizationId == ctx.Organization.Id)
+                .ToList();
+
+            var userIds = memberships.Select(m => m.UserId).Distinct().ToList();
+            var users = _repository.GetUsers()
+                .Where(u => userIds.Contains(u.Id))
+                .ToDictionary(u => u.Id);
+
+            return memberships
+                .Where(m => users.ContainsKey(m.UserId))
+                .Select(m =>
+                {
+                    var u = users[m.UserId];
+                    var name = DisplayName(u);
+                    var normalizedRole = StaffRoleCatalog.Normalize(m.MemberRole) ?? MemberRoleMember;
+                    return new OrganizationMemberItemViewModel
+                    {
+                        Id = m.Id,
+                        UserId = u.Id,
+                        StudentNumber = u.StudentNumber,
+                        FullName = name,
+                        Initials = Initials(name),
+                        Email = u.Email,
+                        Program = u.Program,
+                        MemberRole = normalizedRole,
+                        Status = NormalizeMemberStatus(m.Status),
+                        JoinedOn = m.CreatedTime,
+                        IsSelf = ctx.ActingUserId == u.Id
+                    };
+                })
+                .ToList();
+        }
+
+        private string EvaluateMemberEligibility(StaffContext ctx, string studentNumber, out User user, out OrganizationMember existing)
+        {
+            user = null;
+            existing = null;
+
+            var clean = studentNumber?.Trim();
+            if (string.IsNullOrWhiteSpace(clean))
+            {
+                return "Enter a Student ID Number.";
+            }
+
+            if (clean.StartsWith("ORG-", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Organization IDs cannot be added as members. Enter a student's ID Number.";
+            }
+
+            var found = _repository.GetUsers().FirstOrDefault(u => u.StudentNumber == clean);
+            if (found == null)
+            {
+                return $"No student account found with Student ID '{clean}'. The student must register an account first.";
+            }
+
+            var name = DisplayName(found);
+            user = found;
+
+            if (string.Equals(found.UserId, "Admin", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(found.UserId, "Organizer", StringComparison.OrdinalIgnoreCase))
+            {
+                return "System administrator accounts cannot be added as organization members.";
+            }
+
+            if (string.Equals(found.Status, StatusInactive, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(found.Status, "Deactivated", StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{name}'s account is deactivated by a system administrator.";
+            }
+
+            existing = _repository.GetOrganizationMembers()
+                .FirstOrDefault(m => m.OrganizationId == ctx.Organization.Id && m.UserId == found.Id);
+
+            if (existing != null && string.Equals(existing.Status, StatusActive, StringComparison.OrdinalIgnoreCase))
+            {
+                var roleLabel = StaffRoleCatalog.IsStaffRole(existing.MemberRole)
+                    ? StaffRoleCatalog.Label(existing.MemberRole)
+                    : "Member";
+                return $"{name} is already an active {roleLabel.ToLowerInvariant()} of {ctx.Organization.Name}.";
+            }
+
+            return null;
+        }
+
+        private OrganizationMember GetMemberRecord(StaffContext ctx, int membershipId)
+        {
+            return _repository.GetOrganizationMembers()
+                .FirstOrDefault(m => m.Id == membershipId && m.OrganizationId == ctx.Organization.Id)
+                ?? throw new InvalidDataException("Member record not found in your organization.");
         }
 
         private List<StaffItemViewModel> LoadStaff(StaffContext ctx)
@@ -563,6 +1062,43 @@ namespace ASI.Basecode.Services.Services
             _repository.UpdateUser(user);
         }
 
+        private static string NormalizeMemberRoleFilter(string role)
+        {
+            if (string.IsNullOrWhiteSpace(role)) return "All";
+            var clean = role.Trim();
+            if (string.Equals(clean, MemberRoleMember, StringComparison.OrdinalIgnoreCase)) return MemberRoleMember;
+            if (string.Equals(clean, "StaffAll", StringComparison.OrdinalIgnoreCase)) return "StaffAll";
+            var staffRole = StaffRoleCatalog.Normalize(clean);
+            return staffRole ?? "All";
+        }
+
+        private static string NormalizeMemberStatus(string status)
+        {
+            var s = status?.Trim();
+            if (string.Equals(s, StatusActive, StringComparison.OrdinalIgnoreCase)) return StatusActive;
+            if (string.Equals(s, StatusPending, StringComparison.OrdinalIgnoreCase)) return StatusPending;
+            if (string.Equals(s, StatusRejected, StringComparison.OrdinalIgnoreCase)) return StatusRejected;
+            return StatusInactive;
+        }
+
+        private static string NormalizeMemberStatusFilter(string status)
+        {
+            var s = status?.Trim();
+            if (string.Equals(s, StatusActive, StringComparison.OrdinalIgnoreCase)) return StatusActive;
+            if (string.Equals(s, StatusPending, StringComparison.OrdinalIgnoreCase)) return StatusPending;
+            if (string.Equals(s, StatusInactive, StringComparison.OrdinalIgnoreCase)) return StatusInactive;
+            if (string.Equals(s, StatusRejected, StringComparison.OrdinalIgnoreCase)) return StatusRejected;
+            return "All";
+        }
+
+        private static int MemberStatusRank(string status)
+        {
+            if (string.Equals(status, StatusPending, StringComparison.OrdinalIgnoreCase)) return 0;
+            if (string.Equals(status, StatusActive, StringComparison.OrdinalIgnoreCase)) return 1;
+            if (string.Equals(status, StatusInactive, StringComparison.OrdinalIgnoreCase)) return 2;
+            return 3;
+        }
+
         private static string NormalizeStatus(string status)
         {
             if (string.Equals(status?.Trim(), StatusActive, StringComparison.OrdinalIgnoreCase)) return StatusActive;
@@ -599,4 +1135,3 @@ namespace ASI.Basecode.Services.Services
         }
     }
 }
-

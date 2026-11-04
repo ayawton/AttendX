@@ -53,9 +53,23 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
 
     public class OrganizationMemberItemViewModel
     {
+        public int Id { get; set; }
+        public int UserId { get; set; }
         public string StudentNumber { get; set; }
         public string FullName { get; set; }
+        public string Initials { get; set; }
+        public string Email { get; set; }
         public string Program { get; set; }
+        public string MemberRole { get; set; } = "Member";
+        public string RoleLabel => string.Equals(MemberRole, "Member", StringComparison.OrdinalIgnoreCase)
+            ? "Member"
+            : StaffRoleCatalog.Label(MemberRole);
+        public string Status { get; set; } = "Active";
+        public bool IsActive => string.Equals(Status, "Active", StringComparison.OrdinalIgnoreCase);
+        public bool IsPending => string.Equals(Status, "Pending", StringComparison.OrdinalIgnoreCase);
+        public bool IsRejected => string.Equals(Status, "Rejected", StringComparison.OrdinalIgnoreCase);
+        public DateTime JoinedOn { get; set; }
+        public bool IsSelf { get; set; }
     }
 
     public class OrganizerEventViewModel
@@ -285,10 +299,24 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
     public class OrganizerMembersListViewModel
     {
         public string OrganizationName { get; set; }
+        public string OrganizationCourse { get; set; }
         public IList<OrganizationMemberItemViewModel> Members { get; set; } = new List<OrganizationMemberItemViewModel>();
+        public IList<OrganizationMemberItemViewModel> PendingRegistrations { get; set; } = new List<OrganizationMemberItemViewModel>();
+        public string SearchQuery { get; set; }
+        public string RoleFilter { get; set; } = "All";
+        public string StatusFilter { get; set; } = "All";
         public int TotalRecords { get; set; }
-        public int CurrentPage { get; set; }
-        public int TotalPages { get; set; }
+        public int ActiveCount { get; set; }
+        public int PendingCount { get; set; }
+        public int InactiveCount { get; set; }
+        public int RejectedCount { get; set; }
+        public int StaffCount { get; set; }
+        public int CurrentPage { get; set; } = 1;
+        public int TotalPages { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+        public int FirstRecord => TotalRecords == 0 ? 0 : ((CurrentPage - 1) * PageSize) + 1;
+        public int LastRecord => Math.Min(CurrentPage * PageSize, TotalRecords);
+        public bool CanManage { get; set; } = true;
     }
 
     public class OrganizerProfilePageViewModel

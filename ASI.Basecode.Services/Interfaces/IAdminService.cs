@@ -16,6 +16,8 @@ namespace ASI.Basecode.Services.Interfaces
         AdminOrganizationsPageViewModel GetOrganizationsPage(string query, string status, string program);
         AdminResult UpdateOrganization(AdminOrganizationFormModel model, int adminId);
         AdminResult SetOrganizationStatus(int organizationId, bool active, int adminId);
+        AdminResult ApproveOrganization(int organizationId, int adminId);
+        AdminResult RejectOrganization(int organizationId, int adminId);
 
         AdminEventsPageViewModel GetEventsPage(string query, string status, string category, string sort);
 
