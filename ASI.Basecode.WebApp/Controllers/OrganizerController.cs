@@ -652,19 +652,87 @@ namespace ASI.Basecode.WebApp.Controllers
             return model;
         }
 
-        public IActionResult Members()
+        [HttpGet]
+        public IActionResult Members(string search = null, string role = "All", string status = "All", int page = 1)
         {
-            var orgProfile = _eventService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
-            var members = _eventService.GetOrganizationMembersList(CurrentLoginId, CurrentOrgName);
-            var model = new OrganizerMembersListViewModel
-            {
-                OrganizationName = orgProfile.Name,
-                Members = members,
-                TotalRecords = members.Count,
-                CurrentPage = 1,
-                TotalPages = 1
-            };
+            var model = _staffService.GetMembersList(CurrentLoginId, CurrentOrgName, search, role, status, page);
             return View(model);
+        }
+
+        [HttpGet]
+        public IActionResult LookupMemberStudent(string studentNumber)
+        {
+            return Json(_staffService.LookupStudentForMember(CurrentLoginId, CurrentOrgName, studentNumber));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult AddMember(string studentNumber, string returnQuery = null)
+        {
+            try
+            {
+                TempData["SuccessMessage"] = _staffService.AddMember(studentNumber, CurrentLoginId, CurrentOrgName);
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Something went wrong while adding the member. Please try again.";
+            }
+
+            return RedirectToMembers(returnQuery);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RemoveMember(int id, string returnQuery = null)
+        {
+            try
+            {
+                TempData["SuccessMessage"] = _staffService.RemoveMember(id, CurrentLoginId, CurrentOrgName);
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Something went wrong while removing the member. Please try again.";
+            }
+
+            return RedirectToMembers(returnQuery);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ReactivateMember(int id, string returnQuery = null)
+        {
+            try
+            {
+                TempData["SuccessMessage"] = _staffService.ReactivateMember(id, CurrentLoginId, CurrentOrgName);
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Something went wrong while restoring the member. Please try again.";
+            }
+
+            return RedirectToMembers(returnQuery);
+        }
+
+        private IActionResult RedirectToMembers(string returnQuery)
+        {
+            var url = Url.Action(nameof(Members));
+            if (!string.IsNullOrWhiteSpace(returnQuery) && returnQuery.StartsWith("?"))
+            {
+                url += returnQuery;
+            }
+            return LocalRedirect(url);
         }
 
         [HttpGet]

@@ -1,53 +1,387 @@
-@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerMembersListViewModel
+@using ASI.Basecode.Services.ServiceModels.Organizer
+@model OrganizerMembersListViewModel
 @{
     Layout = "_OrganizerLayout";
     ViewData["Title"] = "Organization members - AttendX";
     ViewData["ActiveNav"] = "members";
+    var returnQuery = Context.Request.QueryString.HasValue ? Context.Request.QueryString.Value : "";
 }
 
-<h1 class="sx-h1">Organization members</h1>
-<p class="sx-subtitle">Verified members of the @Model.OrganizationName.</p>
-
-<div class="ox-members-toolbar">
-    <input type="search" class="ox-search-input ox-search-wide" placeholder="Search member Student ID or name" aria-label="Search member Student ID or name" />
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Organization members</h1>
+        <p class="sx-subtitle">
+            View and manage registered members of <strong>@(string.IsNullOrWhiteSpace(Model.OrganizationName) ? "your organization" : Model.OrganizationName)</strong>@(!string.IsNullOrWhiteSpace(Model.OrganizationCourse) ? $" ({Model.OrganizationCourse})" : "").
+        </p>
+    </div>
+    @if (Model.CanManage)
+    {
+        <button type="button" class="sx-btn sx-btn-primary" id="toggleAddMemberBtn">
+            <partial name="_Icon" model='"user-plus"' />Add member
+        </button>
+    }
 </div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sx-notice sx-notice-success" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"check-circle"' />
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' />
+        <span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
+@if (Model.CanManage)
+{
+    <section id="addMemberCard" class="sx-card sx-card-pad" style="display: none; margin-bottom: 18px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+            <div>
+                <h2 class="sx-h3" style="margin: 0;">Add member to @(string.IsNullOrWhiteSpace(Model.OrganizationName) ? "organization" : Model.OrganizationName)</h2>
+                <p class="sx-muted-sm" style="margin: 2px 0 0 0;">Enter a registered student's ID number to verify and add them as an organization member.</p>
+            </div>
+        </div>
+
+        <form method="post" asp-controller="Organizer" asp-action="AddMember" class="sx-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnQuery" value="@returnQuery" />
+
+            <div style="display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap;">
+                <div style="flex: 1 1 280px;">
+                    <input type="text"
+                           name="studentNumber"
+                           id="memberStudentNumberInput"
+                           class="ox-search-input"
+                           style="width: 100%;"
+                           required
+                           placeholder="Enter registered Student ID (e.g. 25266347)"
+                           autocomplete="off" />
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Add member</button>
+                    <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" id="cancelAddMemberBtn">Cancel</button>
+                </div>
+            </div>
+
+            <div id="memberLookupBox" class="sx-card" style="display: none; margin-top: 10px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                    <strong id="lookupMemberName" style="font-size: 0.95rem;"></strong>
+                    <span id="lookupMemberMeta" class="sx-muted-sm"></span>
+                    <span id="lookupMemberStatus" style="font-size: 0.84rem; margin-top: 2px;"></span>
+                </div>
+            </div>
+        </form>
+    </section>
+}
+
+<div class="ox-stats-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px;">
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Total members</span>
+            <partial name="_Icon" model='"users"' />
+        </div>
+        <p class="ox-stat-value">@(Model.ActiveCount + Model.InactiveCount)</p>
+        <p class="ox-stat-sub">Registered in this organization</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Active members</span>
+            <partial name="_Icon" model='"user-check"' />
+        </div>
+        <p class="ox-stat-value">@Model.ActiveCount</p>
+        <p class="ox-stat-sub">Currently verified members</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Staff &amp; officers</span>
+            <partial name="_Icon" model='"award"' />
+        </div>
+        <p class="ox-stat-value">@Model.StaffCount</p>
+        <p class="ox-stat-sub">Active members with staff roles</p>
+    </div>
+    <div class="sx-card ox-stat-card">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Removed / inactive</span>
+            <partial name="_Icon" model='"clock-filled"' />
+        </div>
+        <p class="ox-stat-value">@Model.InactiveCount</p>
+        <p class="ox-stat-sub">Historical records preserved</p>
+    </div>
+</div>
+
+<form method="get" asp-controller="Organizer" asp-action="Members" class="ox-events-toolbar" style="gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
+    <input type="search"
+           name="search"
+           value="@Model.SearchQuery"
+           class="ox-search-input ox-search-wide"
+           placeholder="Search member name, Student ID, email, or program..."
+           aria-label="Search member name, Student ID, email, or program" />
+
+    <select name="role" class="sx-select ox-select-narrow" aria-label="Filter by role" onchange="this.form.submit()">
+        <option value="All" selected="@(Model.RoleFilter == "All" ? "selected" : null)">All roles</option>
+        <option value="Member" selected="@(Model.RoleFilter == "Member" ? "selected" : null)">Regular member</option>
+        <option value="StaffAll" selected="@(Model.RoleFilter == "StaffAll" ? "selected" : null)">All staff &amp; officers</option>
+        <option value="@StaffRoleCatalog.Admin" selected="@(Model.RoleFilter == StaffRoleCatalog.Admin ? "selected" : null)">Organization admin</option>
+        <option value="@StaffRoleCatalog.Officer" selected="@(Model.RoleFilter == StaffRoleCatalog.Officer ? "selected" : null)">Officer</option>
+        <option value="@StaffRoleCatalog.Staff" selected="@(Model.RoleFilter == StaffRoleCatalog.Staff ? "selected" : null)">Event staff</option>
+    </select>
+
+    <select name="status" class="sx-select ox-select-narrow" aria-label="Filter by status" onchange="this.form.submit()">
+        <option value="All" selected="@(Model.StatusFilter == "All" ? "selected" : null)">All statuses</option>
+        <option value="Active" selected="@(Model.StatusFilter == "Active" ? "selected" : null)">Active</option>
+        <option value="Inactive" selected="@(Model.StatusFilter == "Inactive" ? "selected" : null)">Removed / Inactive</option>
+    </select>
+
+    <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Search</button>
+    @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.RoleFilter != "All" || Model.StatusFilter != "All")
+    {
+        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Members">Reset</a>
+    }
+</form>
 
 <div class="sx-card ox-table-card">
     <table class="ox-table">
         <thead>
             <tr>
-                <th>Student ID</th>
                 <th>Member</th>
+                <th>Student ID</th>
                 <th>Academic program</th>
-                <th>Actions</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Joined</th>
+                @if (Model.CanManage)
+                {
+                    <th>Actions</th>
+                }
             </tr>
         </thead>
         <tbody>
-            @foreach (var member in Model.Members)
+            @if (Model.Members == null || Model.Members.Count == 0)
             {
                 <tr>
-                    <td class="sx-mono">@member.StudentNumber</td>
-                    <td>@member.FullName</td>
-                    <td>@member.Program</td>
-                    <td>
-                        <button type="button" class="sx-link-danger">Remove member</button>
+                    <td colspan="@(Model.CanManage ? 7 : 6)" style="text-align: center; padding: 32px 16px;">
+                        <p class="sx-muted" style="margin-bottom: 4px;">No organization members matched your search or filter criteria.</p>
                     </td>
                 </tr>
+            }
+            else
+            {
+                @foreach (var member in Model.Members)
+                {
+                    var rolePillClass = string.Equals(member.MemberRole, StaffRoleCatalog.Admin, System.StringComparison.OrdinalIgnoreCase)
+                        ? "sx-pill sx-pill-warning"
+                        : StaffRoleCatalog.IsStaffRole(member.MemberRole)
+                            ? "sx-pill sx-pill-success"
+                            : "sx-pill sx-pill-neutral";
+
+                    var statusPillClass = member.IsActive
+                        ? "sx-pill sx-pill-success"
+                        : "sx-pill sx-pill-neutral";
+
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span class="sx-avatar">@member.Initials</span>
+                                <div class="ox-cell-stack">
+                                    <strong>
+                                        @member.FullName
+                                        @if (member.IsSelf)
+                                        {
+                                            <span class="sx-muted-sm">(You)</span>
+                                        }
+                                    </strong>
+                                    @if (!string.IsNullOrWhiteSpace(member.Email))
+                                    {
+                                        <span>@member.Email</span>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+                        <td class="sx-mono">@member.StudentNumber</td>
+                        <td>@(string.IsNullOrWhiteSpace(member.Program) ? "—" : member.Program)</td>
+                        <td>
+                            <span class="@rolePillClass">@member.RoleLabel</span>
+                        </td>
+                        <td>
+                            <span class="@statusPillClass">@member.Status</span>
+                        </td>
+                        <td>
+                            <span class="sx-muted-sm">@(member.JoinedOn != default ? member.JoinedOn.ToString("MMM d, yyyy") : "—")</span>
+                        </td>
+                        @if (Model.CanManage)
+                        {
+                            <td>
+                                @if (!member.IsSelf)
+                                {
+                                    @if (member.IsActive)
+                                    {
+                                        <form method="post"
+                                              asp-controller="Organizer"
+                                              asp-action="RemoveMember"
+                                              style="display: inline;"
+                                              onsubmit="return confirm('Remove @member.FullName from active organization members? Their historical event and attendance records will be preserved.');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@member.Id" />
+                                            <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                            <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca;">
+                                                Remove member
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form method="post"
+                                              asp-controller="Organizer"
+                                              asp-action="ReactivateMember"
+                                              style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@member.Id" />
+                                            <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                            <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #15803d; border-color: #bbf7d0;">
+                                                Restore member
+                                            </button>
+                                        </form>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="sx-muted-sm">—</span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
             }
         </tbody>
     </table>
 
     <div class="ox-table-footer">
-        <span class="ox-table-count">1&ndash;10 of @Model.TotalRecords records</span>
+        <span class="ox-table-count">@Model.FirstRecord&ndash;@Model.LastRecord of @Model.TotalRecords records</span>
         <div class="ox-pagination">
-            <button type="button" class="ox-page-btn" disabled aria-label="Previous page">
-                <partial name="_Icon" model='"chevron-left"' />
-            </button>
+            @if (Model.CurrentPage > 1)
+            {
+                <a class="ox-page-btn"
+                   asp-controller="Organizer"
+                   asp-action="Members"
+                   asp-route-search="@Model.SearchQuery"
+                   asp-route-role="@Model.RoleFilter"
+                   asp-route-status="@Model.StatusFilter"
+                   asp-route-page="@(Model.CurrentPage - 1)"
+                   aria-label="Previous page">
+                    <partial name="_Icon" model='"chevron-left"' />
+                </a>
+            }
+            else
+            {
+                <button type="button" class="ox-page-btn" disabled aria-label="Previous page">
+                    <partial name="_Icon" model='"chevron-left"' />
+                </button>
+            }
+
             <span class="ox-page-label">Page @Model.CurrentPage of @Model.TotalPages</span>
-            <button type="button" class="ox-page-btn" aria-label="Next page">
-                <partial name="_Icon" model='"chevron-right"' />
-            </button>
+
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a class="ox-page-btn"
+                   asp-controller="Organizer"
+                   asp-action="Members"
+                   asp-route-search="@Model.SearchQuery"
+                   asp-route-role="@Model.RoleFilter"
+                   asp-route-status="@Model.StatusFilter"
+                   asp-route-page="@(Model.CurrentPage + 1)"
+                   aria-label="Next page">
+                    <partial name="_Icon" model='"chevron-right"' />
+                </a>
+            }
+            else
+            {
+                <button type="button" class="ox-page-btn" disabled aria-label="Next page">
+                    <partial name="_Icon" model='"chevron-right"' />
+                </button>
+            }
         </div>
     </div>
 </div>
 
+<script>
+    (function () {
+        var toggleBtn = document.getElementById('toggleAddMemberBtn');
+        var cancelBtn = document.getElementById('cancelAddMemberBtn');
+        var card = document.getElementById('addMemberCard');
+        var input = document.getElementById('memberStudentNumberInput');
+        var box = document.getElementById('memberLookupBox');
+        var nameEl = document.getElementById('lookupMemberName');
+        var metaEl = document.getElementById('lookupMemberMeta');
+        var statusEl = document.getElementById('lookupMemberStatus');
+        var timer = null;
+
+        if (toggleBtn && card) {
+            toggleBtn.addEventListener('click', function () {
+                var isHidden = card.style.display === 'none' || !card.style.display;
+                card.style.display = isHidden ? 'block' : 'none';
+                if (isHidden && input) {
+                    input.focus();
+                }
+            });
+        }
+
+        if (cancelBtn && card) {
+            cancelBtn.addEventListener('click', function () {
+                card.style.display = 'none';
+                if (input) input.value = '';
+                if (box) box.style.display = 'none';
+            });
+        }
+
+        if (!input || !box) return;
+
+        function runLookup() {
+            var val = input.value.trim();
+            if (!val) {
+                box.style.display = 'none';
+                return;
+            }
+
+            fetch('/Organizer/LookupMemberStudent?studentNumber=' + encodeURIComponent(val))
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data) {
+                        box.style.display = 'none';
+                        return;
+                    }
+                    box.style.display = 'block';
+                    if (data.found) {
+                        nameEl.textContent = data.fullName || val;
+                        var metaParts = [];
+                        if (data.email) metaParts.push(data.email);
+                        if (data.program) metaParts.push(data.program);
+                        metaEl.textContent = metaParts.join(' · ');
+                        metaEl.style.display = metaParts.length > 0 ? 'block' : 'none';
+                    } else {
+                        nameEl.textContent = 'Student not found';
+                        metaEl.textContent = '';
+                        metaEl.style.display = 'none';
+                    }
+
+                    statusEl.textContent = data.message || '';
+                    statusEl.style.color = data.eligible ? '#15803d' : '#b91c1c';
+                    box.style.borderColor = data.eligible ? '#bbf7d0' : '#fecaca';
+                    box.style.background = data.eligible ? '#f0fdf4' : '#fef2f2';
+                })
+                .catch(function () {
+                    box.style.display = 'none';
+                });
+        }
+
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(runLookup, 250);
+        });
+        input.addEventListener('blur', runLookup);
+    })();
+</script>
