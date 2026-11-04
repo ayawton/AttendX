@@ -19,11 +19,13 @@ namespace ASI.Basecode.Services.Interfaces
         string SetStaffStatus(int membershipId, bool activate, string loginId);
         string RemoveStaff(int membershipId, string loginId);
 
-        // 3.03 Organization Members
+        // 3.03 Organization Members & 3.05 Student Registration Approval
         OrganizerMembersListViewModel GetMembersList(string loginId, string orgNameFromSession, string search, string role, string status, int page);
         StaffStudentLookupResult LookupStudentForMember(string loginId, string orgNameFromSession, string studentNumber);
         string AddMember(string studentNumber, string loginId, string orgNameFromSession);
         string RemoveMember(int membershipId, string loginId, string orgNameFromSession);
         string ReactivateMember(int membershipId, string loginId, string orgNameFromSession);
+        string ApproveStudentRegistration(int membershipId, string loginId, string orgNameFromSession);
+        string RejectStudentRegistration(int membershipId, string loginId, string orgNameFromSession);
     }
 }

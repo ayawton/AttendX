@@ -19,6 +19,19 @@
     </div>
 </div>
 
+@if (Model.PendingOrganizations > 0)
+{
+    <div class="sx-notice sx-notice-warning" style="margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <partial name="_Icon" model='"info"' />
+            <span><strong>@Model.PendingOrganizations organization registration@(Model.PendingOrganizations == 1 ? "" : "s") pending approval.</strong></span>
+        </div>
+        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Admin" asp-action="Organization" asp-route-status="pending">
+            Review applications
+        </a>
+    </div>
+}
+
 <!-- Overview Bar -->
 <div class="sx-card ox-event-bar">
     <div>
@@ -47,7 +60,7 @@
             <partial name="_Icon" model='"campus"' />
         </div>
         <p class="ox-stat-value">@Model.ActiveOrganizations.ToString("N0")</p>
-        <p class="ox-stat-sub">@Model.InactiveOrganizations inactive</p>
+        <p class="ox-stat-sub">@Model.PendingOrganizations pending &middot; @Model.InactiveOrganizations inactive/rejected</p>
     </div>
 
     <div class="sx-card ox-stat-card">

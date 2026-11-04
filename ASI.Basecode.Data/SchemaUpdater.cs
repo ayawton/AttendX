@@ -5,10 +5,12 @@ using System;
 namespace ASI.Basecode.Data
 {
     /// <summary>
-    /// Brings an existing attendx_db up to the shape the student features need, every time the app starts.
+    /// Brings an existing attendx_db up to the shape the student, organizer, and admin features need, every time the app starts.
     /// Every statement checks first and does nothing when the change is already there, so it is safe to run
     /// repeatedly and on every teammate's machine. It never drops data.
-    ///   - dbo.users:  phone_number, academic_program, avatar_url
+    ///   - dbo.users:  phone_number, academic_program, avatar_url, status check includes Pending & Rejected
+    ///   - dbo.organizations: status check includes Pending & Rejected
+    ///   - dbo.organization_members: status check includes Pending & Rejected
     ///   - dbo.events: category, agenda
     ///   - dbo.event_registrations: the status check accepts Registered, Confirmed, Waitlisted and Cancelled
     /// </summary>
@@ -46,6 +48,51 @@ namespace ASI.Basecode.Data
                   EXEC (@drop);
                   ALTER TABLE dbo.event_registrations WITH CHECK ADD CONSTRAINT CK_registrations_status
                       CHECK (status IN (N'Registered', N'Confirmed', N'Waitlisted', N'Cancelled'));
+              END",
+
+            // Allow Pending and Rejected statuses on dbo.users for Student Registration Approval (WBS 3.05).
+            @"IF OBJECT_ID(N'dbo.users', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                                  WHERE parent_object_id = OBJECT_ID(N'dbo.users')
+                                    AND definition LIKE N'%Pending%' AND definition LIKE N'%Rejected%')
+              BEGIN
+                  DECLARE @dropUsers NVARCHAR(MAX) = N'';
+                  SELECT @dropUsers = @dropUsers + N'ALTER TABLE dbo.users DROP CONSTRAINT ' + QUOTENAME(name) + N';'
+                  FROM sys.check_constraints
+                  WHERE parent_object_id = OBJECT_ID(N'dbo.users') AND definition LIKE N'%status%';
+                  EXEC (@dropUsers);
+                  ALTER TABLE dbo.users WITH CHECK ADD CONSTRAINT CK_users_status
+                      CHECK (status IN (N'Pending', N'Active', N'Inactive', N'Rejected', N'Deactivated'));
+              END",
+
+            // Allow Pending and Rejected statuses on dbo.organizations for Organization Registration Approval.
+            @"IF OBJECT_ID(N'dbo.organizations', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                                  WHERE parent_object_id = OBJECT_ID(N'dbo.organizations')
+                                    AND definition LIKE N'%Pending%' AND definition LIKE N'%Rejected%')
+              BEGIN
+                  DECLARE @dropOrgs NVARCHAR(MAX) = N'';
+                  SELECT @dropOrgs = @dropOrgs + N'ALTER TABLE dbo.organizations DROP CONSTRAINT ' + QUOTENAME(name) + N';'
+                  FROM sys.check_constraints
+                  WHERE parent_object_id = OBJECT_ID(N'dbo.organizations') AND definition LIKE N'%status%';
+                  EXEC (@dropOrgs);
+                  ALTER TABLE dbo.organizations WITH CHECK ADD CONSTRAINT CK_organizations_status
+                      CHECK (status IN (N'Pending', N'Active', N'Inactive', N'Rejected'));
+              END",
+
+            // Allow Pending and Rejected statuses on dbo.organization_members for Student Registration Approval (WBS 3.05).
+            @"IF OBJECT_ID(N'dbo.organization_members', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                                  WHERE parent_object_id = OBJECT_ID(N'dbo.organization_members')
+                                    AND definition LIKE N'%Pending%' AND definition LIKE N'%Rejected%')
+              BEGIN
+                  DECLARE @dropOrgMembers NVARCHAR(MAX) = N'';
+                  SELECT @dropOrgMembers = @dropOrgMembers + N'ALTER TABLE dbo.organization_members DROP CONSTRAINT ' + QUOTENAME(name) + N';'
+                  FROM sys.check_constraints
+                  WHERE parent_object_id = OBJECT_ID(N'dbo.organization_members') AND definition LIKE N'%status%';
+                  EXEC (@dropOrgMembers);
+                  ALTER TABLE dbo.organization_members WITH CHECK ADD CONSTRAINT CK_org_members_status
+                      CHECK (status IN (N'Pending', N'Active', N'Inactive', N'Rejected'));
               END"
         };
 

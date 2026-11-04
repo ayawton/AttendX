@@ -725,6 +725,46 @@ namespace ASI.Basecode.WebApp.Controllers
             return RedirectToMembers(returnQuery);
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ApproveStudentRegistration(int id, string returnQuery = null)
+        {
+            try
+            {
+                TempData["SuccessMessage"] = _staffService.ApproveStudentRegistration(id, CurrentLoginId, CurrentOrgName);
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Something went wrong while approving the student registration. Please try again.";
+            }
+
+            return RedirectToMembers(returnQuery);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RejectStudentRegistration(int id, string returnQuery = null)
+        {
+            try
+            {
+                TempData["SuccessMessage"] = _staffService.RejectStudentRegistration(id, CurrentLoginId, CurrentOrgName);
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Something went wrong while rejecting the student registration. Please try again.";
+            }
+
+            return RedirectToMembers(returnQuery);
+        }
+
         private IActionResult RedirectToMembers(string returnQuery)
         {
             var url = Url.Action(nameof(Members));

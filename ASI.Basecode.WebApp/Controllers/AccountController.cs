@@ -129,7 +129,8 @@ namespace ASI.Basecode.WebApp.Controllers
             }
             else
             {
-                TempData["ErrorMessage"] = "Incorrect Student ID / Organization ID or Password.";
+                var blockReason = _userService.GetLoginBlockReason(model.UserId, model.Password);
+                TempData["ErrorMessage"] = blockReason ?? "Incorrect Student ID / Organization ID or Password.";
                 return View(model);
             }
         }
@@ -168,7 +169,7 @@ namespace ASI.Basecode.WebApp.Controllers
                 }
 
                 _userService.AddUser(model);
-                TempData["SuccessMessage"] = $"Student account created! Sign in using your Student ID ({model.StudentIdNumber}).";
+                TempData["SuccessMessage"] = $"Student registration submitted! Your account ({model.StudentIdNumber}) is pending approval from your course organization before you can sign in.";
                 return RedirectToAction("Login", "Account");
             }
             catch (InvalidDataException ex)
@@ -211,7 +212,7 @@ namespace ASI.Basecode.WebApp.Controllers
                 var generatedOrgId = _userService.AddOrganizationAccount(model);
                 TempData["GeneratedOrgId"] = generatedOrgId;
                 TempData["GeneratedOrgName"] = model.OrganizationName;
-                TempData["SuccessMessage"] = $"Organization account created! Your Organization ID is {generatedOrgId}.";
+                TempData["SuccessMessage"] = $"Organization registration submitted! Your Organization ID is {generatedOrgId}. Your account is pending approval by the System Administrator before you can sign in.";
                 return RedirectToAction("Login", "Account");
             }
             catch (InvalidDataException ex)

@@ -135,6 +135,24 @@ namespace ASI.Basecode.WebApp.Controllers
             return RedirectToAction(nameof(Organization));
         }
 
+        [HttpPost("Organization/Approve")]
+        [ValidateAntiForgeryToken]
+        public IActionResult ApproveOrganization(int id)
+        {
+            var result = _adminService.ApproveOrganization(id, CurrentAdminId);
+            TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+            return RedirectToAction(nameof(Organization));
+        }
+
+        [HttpPost("Organization/Reject")]
+        [ValidateAntiForgeryToken]
+        public IActionResult RejectOrganization(int id)
+        {
+            var result = _adminService.RejectOrganization(id, CurrentAdminId);
+            TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+            return RedirectToAction(nameof(Organization));
+        }
+
         // -------------------------------------------------------------- Events
 
         [HttpGet("Events")]

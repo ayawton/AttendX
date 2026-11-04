@@ -66,6 +66,8 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
             : StaffRoleCatalog.Label(MemberRole);
         public string Status { get; set; } = "Active";
         public bool IsActive => string.Equals(Status, "Active", StringComparison.OrdinalIgnoreCase);
+        public bool IsPending => string.Equals(Status, "Pending", StringComparison.OrdinalIgnoreCase);
+        public bool IsRejected => string.Equals(Status, "Rejected", StringComparison.OrdinalIgnoreCase);
         public DateTime JoinedOn { get; set; }
         public bool IsSelf { get; set; }
     }
@@ -299,12 +301,15 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public string OrganizationName { get; set; }
         public string OrganizationCourse { get; set; }
         public IList<OrganizationMemberItemViewModel> Members { get; set; } = new List<OrganizationMemberItemViewModel>();
+        public IList<OrganizationMemberItemViewModel> PendingRegistrations { get; set; } = new List<OrganizationMemberItemViewModel>();
         public string SearchQuery { get; set; }
         public string RoleFilter { get; set; } = "All";
         public string StatusFilter { get; set; } = "All";
         public int TotalRecords { get; set; }
         public int ActiveCount { get; set; }
+        public int PendingCount { get; set; }
         public int InactiveCount { get; set; }
+        public int RejectedCount { get; set; }
         public int StaffCount { get; set; }
         public int CurrentPage { get; set; } = 1;
         public int TotalPages { get; set; } = 1;

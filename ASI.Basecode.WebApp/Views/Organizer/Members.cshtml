@@ -11,7 +11,7 @@
     <div>
         <h1 class="sx-h1">Organization members</h1>
         <p class="sx-subtitle">
-            View and manage registered members of <strong>@(string.IsNullOrWhiteSpace(Model.OrganizationName) ? "your organization" : Model.OrganizationName)</strong>@(!string.IsNullOrWhiteSpace(Model.OrganizationCourse) ? $" ({Model.OrganizationCourse})" : "").
+            Review pending student registrations and manage registered members of <strong>@(string.IsNullOrWhiteSpace(Model.OrganizationName) ? "your organization" : Model.OrganizationName)</strong>@(!string.IsNullOrWhiteSpace(Model.OrganizationCourse) ? $" ({Model.OrganizationCourse})" : "").
         </p>
     </div>
     @if (Model.CanManage)
@@ -82,19 +82,19 @@
 <div class="ox-stats-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px;">
     <div class="sx-card ox-stat-card">
         <div class="ox-stat-top">
-            <span class="ox-stat-label">Total members</span>
-            <partial name="_Icon" model='"users"' />
-        </div>
-        <p class="ox-stat-value">@(Model.ActiveCount + Model.InactiveCount)</p>
-        <p class="ox-stat-sub">Registered in this organization</p>
-    </div>
-    <div class="sx-card ox-stat-card">
-        <div class="ox-stat-top">
             <span class="ox-stat-label">Active members</span>
             <partial name="_Icon" model='"user-check"' />
         </div>
         <p class="ox-stat-value">@Model.ActiveCount</p>
-        <p class="ox-stat-sub">Currently verified members</p>
+        <p class="ox-stat-sub">Approved &amp; verified members</p>
+    </div>
+    <div class="sx-card ox-stat-card" style="@(Model.PendingCount > 0 ? "border-color: #fde68a; background: #fffbeb;" : "")">
+        <div class="ox-stat-top">
+            <span class="ox-stat-label">Pending approvals</span>
+            <partial name="_Icon" model='"clock-filled"' />
+        </div>
+        <p class="ox-stat-value">@Model.PendingCount</p>
+        <p class="ox-stat-sub">Awaiting staff approval</p>
     </div>
     <div class="sx-card ox-stat-card">
         <div class="ox-stat-top">
@@ -106,13 +106,94 @@
     </div>
     <div class="sx-card ox-stat-card">
         <div class="ox-stat-top">
-            <span class="ox-stat-label">Removed / inactive</span>
-            <partial name="_Icon" model='"clock-filled"' />
+            <span class="ox-stat-label">Removed / rejected</span>
+            <partial name="_Icon" model='"users"' />
         </div>
-        <p class="ox-stat-value">@Model.InactiveCount</p>
-        <p class="ox-stat-sub">Historical records preserved</p>
+        <p class="ox-stat-value">@(Model.InactiveCount + Model.RejectedCount)</p>
+        <p class="ox-stat-sub">@Model.InactiveCount removed &middot; @Model.RejectedCount rejected</p>
     </div>
 </div>
+
+@if (Model.PendingRegistrations != null && Model.PendingRegistrations.Count > 0)
+{
+    <section class="sx-card ox-table-card" style="margin-bottom: 20px; border: 1px solid #fde68a;">
+        <div style="padding: 16px 20px; background: #fffbeb; border-bottom: 1px solid #fde68a; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div>
+                <h2 class="sx-h3" style="margin: 0; color: #92400e;">
+                    Pending student registrations (@Model.PendingRegistrations.Count)
+                </h2>
+                <p class="sx-muted-sm" style="margin: 2px 0 0 0; color: #b45309;">
+                    Students who registered under <strong>@(string.IsNullOrWhiteSpace(Model.OrganizationCourse) ? Model.OrganizationName : Model.OrganizationCourse)</strong> and are awaiting organization staff approval before they can sign in.
+                </p>
+            </div>
+            <span class="sx-pill sx-pill-warning">@Model.PendingRegistrations.Count pending</span>
+        </div>
+
+        <table class="ox-table">
+            <thead>
+                <tr>
+                    <th>Applicant</th>
+                    <th>Student ID</th>
+                    <th>Academic program</th>
+                    <th>Requested</th>
+                    <th>Decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var pending in Model.PendingRegistrations)
+                {
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span class="sx-avatar">@pending.Initials</span>
+                                <div class="ox-cell-stack">
+                                    <strong>@pending.FullName</strong>
+                                    @if (!string.IsNullOrWhiteSpace(pending.Email))
+                                    {
+                                        <span>@pending.Email</span>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+                        <td class="sx-mono">@pending.StudentNumber</td>
+                        <td>@(string.IsNullOrWhiteSpace(pending.Program) ? "—" : pending.Program)</td>
+                        <td>
+                            <span class="sx-muted-sm">@(pending.JoinedOn != default ? pending.JoinedOn.ToString("MMM d, yyyy") : "—")</span>
+                        </td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <form method="post"
+                                      asp-controller="Organizer"
+                                      asp-action="ApproveStudentRegistration"
+                                      style="display: inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@pending.Id" />
+                                    <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                    <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">
+                                        Approve
+                                    </button>
+                                </form>
+
+                                <form method="post"
+                                      asp-controller="Organizer"
+                                      asp-action="RejectStudentRegistration"
+                                      style="display: inline;"
+                                      onsubmit="return confirm('Reject student registration for @pending.FullName (@pending.StudentNumber)?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@pending.Id" />
+                                    <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                    <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca;">
+                                        Reject
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
 
 <form method="get" asp-controller="Organizer" asp-action="Members" class="ox-events-toolbar" style="gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
     <input type="search"
@@ -133,8 +214,10 @@
 
     <select name="status" class="sx-select ox-select-narrow" aria-label="Filter by status" onchange="this.form.submit()">
         <option value="All" selected="@(Model.StatusFilter == "All" ? "selected" : null)">All statuses</option>
+        <option value="Pending" selected="@(Model.StatusFilter == "Pending" ? "selected" : null)">Pending approval</option>
         <option value="Active" selected="@(Model.StatusFilter == "Active" ? "selected" : null)">Active</option>
         <option value="Inactive" selected="@(Model.StatusFilter == "Inactive" ? "selected" : null)">Removed / Inactive</option>
+        <option value="Rejected" selected="@(Model.StatusFilter == "Rejected" ? "selected" : null)">Rejected</option>
     </select>
 
     <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Search</button>
@@ -153,7 +236,7 @@
                 <th>Academic program</th>
                 <th>Role</th>
                 <th>Status</th>
-                <th>Joined</th>
+                <th>Joined / Requested</th>
                 @if (Model.CanManage)
                 {
                     <th>Actions</th>
@@ -181,7 +264,9 @@
 
                     var statusPillClass = member.IsActive
                         ? "sx-pill sx-pill-success"
-                        : "sx-pill sx-pill-neutral";
+                        : member.IsPending
+                            ? "sx-pill sx-pill-warning"
+                            : "sx-pill sx-pill-neutral";
 
                     <tr>
                         <td>
@@ -218,7 +303,36 @@
                             <td>
                                 @if (!member.IsSelf)
                                 {
-                                    @if (member.IsActive)
+                                    @if (member.IsPending)
+                                    {
+                                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                            <form method="post"
+                                                  asp-controller="Organizer"
+                                                  asp-action="ApproveStudentRegistration"
+                                                  style="display: inline;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@member.Id" />
+                                                <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                                <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #15803d; border-color: #bbf7d0;">
+                                                    Approve
+                                                </button>
+                                            </form>
+
+                                            <form method="post"
+                                                  asp-controller="Organizer"
+                                                  asp-action="RejectStudentRegistration"
+                                                  style="display: inline;"
+                                                  onsubmit="return confirm('Reject student registration for @member.FullName (@member.StudentNumber)?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@member.Id" />
+                                                <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                                <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca;">
+                                                    Reject
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                    else if (member.IsActive)
                                     {
                                         <form method="post"
                                               asp-controller="Organizer"
@@ -230,6 +344,20 @@
                                             <input type="hidden" name="returnQuery" value="@returnQuery" />
                                             <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca;">
                                                 Remove member
+                                            </button>
+                                        </form>
+                                    }
+                                    else if (member.IsRejected)
+                                    {
+                                        <form method="post"
+                                              asp-controller="Organizer"
+                                              asp-action="ApproveStudentRegistration"
+                                              style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@member.Id" />
+                                            <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                            <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #15803d; border-color: #bbf7d0;">
+                                                Approve registration
                                             </button>
                                         </form>
                                     }
