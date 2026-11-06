@@ -76,6 +76,9 @@ registration, event window, organization isolation, QR rotation).
 dotnet test ASI.Basecode.Tests/ASI.Basecode.Tests.csproj
 ```
 
+For the full manual QA pass, including test data setup, expected results, and known gaps, see
+[qr-checkin-testing-checklist.md](qr-checkin-testing-checklist.md).
+
 ## Timezone
 
 `AppClock` returns Philippine time by default so check-in timestamps and `Present`/`Late` decisions do
