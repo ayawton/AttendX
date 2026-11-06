@@ -1,4 +1,5 @@
 using ASI.Basecode.Data.Interfaces;
+using ASI.Basecode.Services.Manager;
 using ASI.Basecode.Data.Models;
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.ServiceModels.Organizer;
@@ -32,7 +33,7 @@ namespace ASI.Basecode.Services.Services
         }
 
         /// <summary>Clock used by check-in rules. Server local time (PHT on the project machines); tests replace it.</summary>
-        public Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+        public Func<DateTime> Clock { get; set; } = () => AppClock.Now;
 
         public IList<OrganizerEventViewModel> GetOrganizerEvents(string loginId, string orgNameFromSession, string search = null, string statusFilter = null)
         {
@@ -92,12 +93,12 @@ namespace ASI.Basecode.Services.Services
                 Organization = org?.Name ?? orgNameFromSession ?? "Organization workspace",
                 Category = "General",
                 Status = "Draft",
-                Start = DateTime.Now.Date.AddDays(7).AddHours(9),
-                End = DateTime.Now.Date.AddDays(7).AddHours(17),
+                Start = Clock().Date.AddDays(7).AddHours(9),
+                End = Clock().Date.AddDays(7).AddHours(17),
                 Venue = "No venue set",
                 Description = "Click '+ Create event' to create and publish your organization's first campus event.",
                 RegistrationDeadline = "N/A",
-                RegistrationDeadlineDate = DateTime.Now.Date.AddDays(6),
+                RegistrationDeadlineDate = Clock().Date.AddDays(6),
                 WaitlistState = "Disabled",
                 Capacity = 0,
                 AvailableCapacity = 0,
@@ -177,8 +178,8 @@ namespace ASI.Basecode.Services.Services
                 Status = status,
                 CreatedBy = createdByUserId,
                 UpdatedBy = createdByUserId,
-                CreatedTime = DateTime.Now,
-                UpdatedTime = DateTime.Now
+                CreatedTime = Clock(),
+                UpdatedTime = Clock()
             };
 
             _eventRepository.AddEvent(ev);
@@ -264,7 +265,7 @@ namespace ASI.Basecode.Services.Services
             }
 
             ev.UpdatedBy = ResolveStaffUserId(loginId);
-            ev.UpdatedTime = DateTime.Now;
+            ev.UpdatedTime = Clock();
 
             _eventRepository.UpdateEvent(ev);
         }
@@ -294,7 +295,7 @@ namespace ASI.Basecode.Services.Services
             }
 
             ev.Status = cleanStatus;
-            ev.UpdatedTime = DateTime.Now;
+            ev.UpdatedTime = Clock();
             _eventRepository.UpdateEvent(ev);
         }
 
@@ -318,7 +319,7 @@ namespace ASI.Basecode.Services.Services
 
             ev.Status = "Cancelled";
             ev.CancellationReason = cancellationReason.Trim();
-            ev.UpdatedTime = DateTime.Now;
+            ev.UpdatedTime = Clock();
             _eventRepository.UpdateEvent(ev);
         }
 
@@ -401,7 +402,7 @@ namespace ASI.Basecode.Services.Services
                 {
                     existing.IndividualQrCode = QrCodes.NewPassCode(ev.Id, student.Id);
                 }
-                existing.UpdatedTime = DateTime.Now;
+                existing.UpdatedTime = Clock();
                 _eventRepository.UpdateEventRegistration(existing);
                 return;
             }
@@ -415,8 +416,8 @@ namespace ASI.Basecode.Services.Services
                 Status = targetStatus,
                 CreatedBy = student.Id,
                 UpdatedBy = student.Id,
-                CreatedTime = DateTime.Now,
-                UpdatedTime = DateTime.Now
+                CreatedTime = Clock(),
+                UpdatedTime = Clock()
             });
         }
 
@@ -630,10 +631,10 @@ namespace ASI.Basecode.Services.Services
             var wasConfirmed = string.Equals(reg.Status, "Registered", StringComparison.OrdinalIgnoreCase);
 
             reg.Status = "Cancelled";
-            reg.CancelledAt = DateTime.Now;
+            reg.CancelledAt = Clock();
             reg.CancellationReason = cancellationReason.Trim();
             reg.UpdatedBy = actorId;
-            reg.UpdatedTime = DateTime.Now;
+            reg.UpdatedTime = Clock();
             _eventRepository.UpdateEventRegistration(reg);
 
             var eventTitle = reg.Event?.Title ?? "the event";
@@ -646,8 +647,8 @@ namespace ASI.Basecode.Services.Services
                 Type = "Cancellation",
                 IsRead = false,
                 CreatedBy = actorId,
-                CreatedTime = DateTime.Now,
-                UpdatedTime = DateTime.Now
+                CreatedTime = Clock(),
+                UpdatedTime = Clock()
             });
 
             // Auto-promote earliest waitlisted participant if a confirmed slot opened up
@@ -662,7 +663,7 @@ namespace ASI.Basecode.Services.Services
                 {
                     nextWaitlisted.Status = "Registered";
                     nextWaitlisted.UpdatedBy = actorId;
-                    nextWaitlisted.UpdatedTime = DateTime.Now;
+                    nextWaitlisted.UpdatedTime = Clock();
                     _eventRepository.UpdateEventRegistration(nextWaitlisted);
 
                     _eventRepository.AddNotification(new Notification
@@ -674,8 +675,8 @@ namespace ASI.Basecode.Services.Services
                         Type = "Registration",
                         IsRead = false,
                         CreatedBy = actorId,
-                        CreatedTime = DateTime.Now,
-                        UpdatedTime = DateTime.Now
+                        CreatedTime = Clock(),
+                        UpdatedTime = Clock()
                     });
                 }
             }
@@ -1068,7 +1069,7 @@ namespace ASI.Basecode.Services.Services
             {
                 org.LogoUrl = model.SocialLink.Trim();
             }
-            org.UpdatedTime = DateTime.Now;
+            org.UpdatedTime = Clock();
 
             _eventRepository.UpdateOrganization(org);
         }
@@ -1254,8 +1255,8 @@ namespace ASI.Basecode.Services.Services
                     Organization = "Campus Organization",
                     Category = "General",
                     Status = "Closed",
-                    Start = DateTime.Now.Date.AddDays(7).AddHours(9),
-                    End = DateTime.Now.Date.AddDays(7).AddHours(17),
+                    Start = Clock().Date.AddDays(7).AddHours(9),
+                    End = Clock().Date.AddDays(7).AddHours(17),
                     Venue = "TBA",
                     Description = "No events have been published yet. Please check back soon.",
                     Capacity = 0,
@@ -1285,7 +1286,7 @@ namespace ASI.Basecode.Services.Services
             }
 
             var isOpenStatus = ev.Status == "Published" || ev.Status == "Registration Open" || ev.Status == "Ongoing";
-            var isBeforeDeadline = DateTime.Now <= ev.RegistrationDeadline;
+            var isBeforeDeadline = Clock() <= ev.RegistrationDeadline;
             var hasCapacityOrWaitlist = placesLeft > 0 || ev.AllowWaitlist;
 
             return new EventDetailViewModel
@@ -1343,7 +1344,7 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException($"Registration is not available because this event is '{ev.Status}'.");
             }
 
-            if (DateTime.Now > ev.RegistrationDeadline)
+            if (Clock() > ev.RegistrationDeadline)
             {
                 throw new InvalidDataException("The registration deadline for this event has already passed.");
             }
@@ -1377,7 +1378,7 @@ namespace ASI.Basecode.Services.Services
                 {
                     existing.IndividualQrCode = QrCodes.NewPassCode(ev.Id, student.Id);
                 }
-                existing.UpdatedTime = DateTime.Now;
+                existing.UpdatedTime = Clock();
                 _eventRepository.UpdateEventRegistration(existing);
                 return registrationStatus;
             }
@@ -1392,8 +1393,8 @@ namespace ASI.Basecode.Services.Services
                 Status = registrationStatus,
                 CreatedBy = student.Id,
                 UpdatedBy = student.Id,
-                CreatedTime = DateTime.Now,
-                UpdatedTime = DateTime.Now
+                CreatedTime = Clock(),
+                UpdatedTime = Clock()
             });
 
             return registrationStatus;
@@ -1420,7 +1421,7 @@ namespace ASI.Basecode.Services.Services
             }
 
             reg.Status = "Cancelled";
-            reg.UpdatedTime = DateTime.Now;
+            reg.UpdatedTime = Clock();
             _eventRepository.UpdateEventRegistration(reg);
         }
 

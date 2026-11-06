@@ -36,7 +36,7 @@ namespace ASI.Basecode.Services.Services
         }
 
         /// <summary>Clock used by every rule. Server local time (PHT on the project machines); tests replace it.</summary>
-        public Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+        public Func<DateTime> Clock { get; set; } = () => AppClock.Now;
 
         // ------------------------------------------------------------------ identity
 
