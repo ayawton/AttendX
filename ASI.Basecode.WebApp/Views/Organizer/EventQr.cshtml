@@ -41,6 +41,14 @@
     }
 
     <button type="button" class="sx-btn sx-btn-outline sx-btn-block" onclick="window.print()"><partial name="_Icon" model='"print"' />Print event QR</button>
+
+    @if (Model.Event.Status != "Completed" && Model.Event.Status != "Cancelled")
+    {
+        <form method="post" asp-controller="Organizer" asp-action="RegenerateEventQr" asp-route-id="@Model.Event.Id"
+              onsubmit="return confirm('Generate a new QR code? The current code will stop working for students.');">
+            <button type="submit" class="sx-btn sx-btn-outline sx-btn-block"><partial name="_Icon" model='"refresh"' />Regenerate QR code</button>
+        </form>
+    }
 </section>
 
 @section Scripts {

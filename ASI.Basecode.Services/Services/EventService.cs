@@ -959,6 +959,28 @@ namespace ASI.Basecode.Services.Services
             _eventRepository.UpdateEvent(ev);
         }
 
+        public string RegenerateEventQr(int eventId, string loginId, string orgNameFromSession)
+        {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            var ev = _eventRepository.GetEventById(eventId);
+            if (org == null || ev == null || ev.OrganizationId != org.Id)
+            {
+                throw new InvalidDataException("We could not find that event for your organization.");
+            }
+
+            if (string.Equals(ev.Status, EventStatuses.Completed, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ev.Status, EventStatuses.Cancelled, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException("Cannot regenerate the QR code for an event that is " + ev.Status + ".");
+            }
+
+            ev.EventQrCode = QrCodes.NewEventCode(ev.OrganizationId);
+            ev.UpdatedBy = ResolveStaffUserId(loginId);
+            ev.UpdatedTime = Clock();
+            _eventRepository.UpdateEvent(ev);
+            return ev.EventQrCode;
+        }
+
         private static OrganizerCheckInResultViewModel CheckInFail(string message, string code)
         {
             return new OrganizerCheckInResultViewModel { Success = false, Message = message, Code = code };

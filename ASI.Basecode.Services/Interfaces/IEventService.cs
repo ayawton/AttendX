@@ -27,6 +27,7 @@ namespace ASI.Basecode.Services.Interfaces
         OrganizerEventViewModel GetEventQr(int? eventId, string loginId, string orgNameFromSession);
         OrganizerScanPassViewModel GetScanPassPage(int? eventId, string loginId, string orgNameFromSession);
         OrganizerCheckInResultViewModel CheckInPass(int eventId, string scannedCode, string loginId, string orgNameFromSession);
+        string RegenerateEventQr(int eventId, string loginId, string orgNameFromSession);
 
         // Organization Profile, Staff & Members
         OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession);

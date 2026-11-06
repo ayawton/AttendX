@@ -198,6 +198,47 @@ namespace ASI.Basecode.Tests
             Assert.Contains("ended", page.ScanDisabledReason);
         }
 
+        [Fact]
+        public void RegenerateEventQr_ReplacesTheCurrentCode()
+        {
+            var scenario = CreateScenario();
+            scenario.Event.EventQrCode = "EVT-1-AAAAAAAAAAAA";
+
+            var newCode = scenario.Service.RegenerateEventQr(10, null, null);
+
+            Assert.NotEqual("EVT-1-AAAAAAAAAAAA", newCode);
+            Assert.StartsWith("EVT-1-", newCode);
+            Assert.Equal(newCode, scenario.Event.EventQrCode);
+        }
+
+        [Fact]
+        public void RegenerateEventQr_ForCompletedEvent_IsRejected()
+        {
+            var scenario = CreateScenario();
+            scenario.Event.Status = "Completed";
+
+            Assert.Throws<System.IO.InvalidDataException>(() => scenario.Service.RegenerateEventQr(10, null, null));
+        }
+
+        [Fact]
+        public void RegenerateEventQr_ForAnotherOrganization_IsRejected()
+        {
+            var scenario = CreateScenario();
+            scenario.Repository.Events.Add(new Event
+            {
+                Id = 20,
+                OrganizationId = 2,
+                Title = "Someone Else's Event",
+                Venue = "Hall",
+                Status = "Ongoing",
+                StartTime = new DateTime(2026, 11, 6, 9, 0, 0),
+                EndTime = new DateTime(2026, 11, 6, 17, 0, 0),
+                Capacity = 100
+            });
+
+            Assert.Throws<System.IO.InvalidDataException>(() => scenario.Service.RegenerateEventQr(20, null, null));
+        }
+
         private static Scenario CreateScenario()
         {
             var repository = new FakeEventRepository();
