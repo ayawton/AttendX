@@ -417,6 +417,15 @@ namespace ASI.Basecode.Services.Services
                 return null;
             }
 
+            // Registrations created before the pass column existed have no code yet: issue one now.
+            if (string.IsNullOrWhiteSpace(reg.IndividualQrCode))
+            {
+                reg.IndividualQrCode = QrCodes.NewPassCode(eventId, studentId);
+                reg.UpdatedBy = studentId;
+                reg.UpdatedTime = now;
+                _registrations.Save();
+            }
+
             var counts = TakenCounts(new List<int> { eventId });
             return new PassViewModel
             {
@@ -779,8 +788,7 @@ namespace ASI.Basecode.Services.Services
 
         private static string NewPassCode(int eventId, int studentId)
         {
-            return "AXP-" + eventId.ToString(CultureInfo.InvariantCulture) + "-" + studentId.ToString(CultureInfo.InvariantCulture)
-                   + "-" + Guid.NewGuid().ToString("N").Substring(0, 12).ToUpperInvariant();
+            return QrCodes.NewPassCode(eventId, studentId);
         }
 
         /// <summary>Number of confirmed registrations per event, for availability text.</summary>

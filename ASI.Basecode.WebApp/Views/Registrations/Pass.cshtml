@@ -40,14 +40,5 @@
 
 @section Scripts {
     <script src="~/lib/qrcode/qrcode.js"></script>
-    <script>
-        (function () {
-            var holder = document.querySelector('[data-qr]');
-            if (!holder || typeof qrcode !== 'function') { return; }
-            var qr = qrcode(0, 'M');
-            qr.addData(holder.getAttribute('data-qr'));
-            qr.make();
-            holder.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-        })();
-    </script>
+    <script src="~/js/qr-render.js" asp-append-version="true"></script>
 }

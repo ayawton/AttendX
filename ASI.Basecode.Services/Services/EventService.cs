@@ -31,6 +31,9 @@ namespace ASI.Basecode.Services.Services
             _eventRepository = eventRepository;
         }
 
+        /// <summary>Clock used by check-in rules. Server local time (PHT on the project machines); tests replace it.</summary>
+        public Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+
         public IList<OrganizerEventViewModel> GetOrganizerEvents(string loginId, string orgNameFromSession, string search = null, string statusFilter = null)
         {
             var org = ResolveOrganization(loginId, orgNameFromSession);
@@ -155,7 +158,7 @@ namespace ASI.Basecode.Services.Services
 
             int? createdByUserId = ResolveStaffUserId(loginId);
 
-            var qrCode = $"EVT-{org.Id}-{Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant()}";
+            var qrCode = QrCodes.NewEventCode(org.Id);
 
             var ev = new Event
             {
@@ -394,12 +397,16 @@ namespace ASI.Basecode.Services.Services
                 existing.Status = targetStatus;
                 existing.CancelledAt = null;
                 existing.CancellationReason = null;
+                if (string.IsNullOrWhiteSpace(existing.IndividualQrCode))
+                {
+                    existing.IndividualQrCode = QrCodes.NewPassCode(ev.Id, student.Id);
+                }
                 existing.UpdatedTime = DateTime.Now;
                 _eventRepository.UpdateEventRegistration(existing);
                 return;
             }
 
-            var passQr = $"PASS-{ev.Id}-{student.Id}-{Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant()}";
+            var passQr = QrCodes.NewPassCode(ev.Id, student.Id);
             _eventRepository.AddEventRegistration(new EventRegistration
             {
                 EventId = ev.Id,
@@ -694,12 +701,14 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException("Participant registration not found.");
             }
 
-            if (string.Equals(reg.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(reg.Status, "Cancelled", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(reg.Status, "Waitlisted", StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidDataException("Cannot record attendance for a cancelled registration.");
+                throw new InvalidDataException("Cannot record attendance for a cancelled or waitlisted registration.");
             }
 
             var actorId = ResolveStaffUserId(loginId);
+            var now = Clock();
 
             if (reg.Attendance == null)
             {
@@ -708,14 +717,14 @@ namespace ASI.Basecode.Services.Services
                     RegistrationId = reg.Id,
                     EventId = reg.EventId,
                     StudentId = reg.StudentId,
-                    CheckInTime = DateTime.Now,
+                    CheckInTime = now,
                     AttendanceMethod = "Manual",
                     Status = cleanStatus,
                     Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
                     CreatedBy = actorId,
                     UpdatedBy = actorId,
-                    CreatedTime = DateTime.Now,
-                    UpdatedTime = DateTime.Now
+                    CreatedTime = now,
+                    UpdatedTime = now
                 });
             }
             else
@@ -723,9 +732,275 @@ namespace ASI.Basecode.Services.Services
                 reg.Attendance.Status = cleanStatus;
                 reg.Attendance.Notes = string.IsNullOrWhiteSpace(notes) ? reg.Attendance.Notes : notes.Trim();
                 reg.Attendance.UpdatedBy = actorId;
-                reg.Attendance.UpdatedTime = DateTime.Now;
+                reg.Attendance.UpdatedTime = now;
                 _eventRepository.UpdateAttendance(reg.Attendance);
             }
+        }
+
+        // =====================================================================
+        // QR CHECK-IN (ORGANIZER DOMAIN)
+        // =====================================================================
+
+        public OrganizerEventViewModel GetEventQr(int? eventId, string loginId, string orgNameFromSession)
+        {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            if (org == null)
+            {
+                return null;
+            }
+
+            Event ev;
+            if (eventId.HasValue && eventId.Value > 0)
+            {
+                ev = _eventRepository.GetEventById(eventId.Value);
+                if (ev == null || ev.OrganizationId != org.Id)
+                {
+                    return null;
+                }
+            }
+            else
+            {
+                var first = GetOrganizerEvents(loginId, orgNameFromSession).FirstOrDefault();
+                if (first == null || first.Id <= 0)
+                {
+                    return null;
+                }
+
+                ev = _eventRepository.GetEventById(first.Id);
+                if (ev == null || ev.OrganizationId != org.Id)
+                {
+                    return null;
+                }
+            }
+
+            EnsureEventQrCode(ev);
+            return MapToOrganizerEventViewModel(ev);
+        }
+
+        public OrganizerScanPassViewModel GetScanPassPage(int? eventId, string loginId, string orgNameFromSession)
+        {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            if (org == null)
+            {
+                return null;
+            }
+
+            var events = GetOrganizerEvents(loginId, orgNameFromSession);
+            OrganizerEventViewModel current;
+            if (eventId.HasValue && eventId.Value > 0)
+            {
+                current = GetEventQr(eventId, loginId, orgNameFromSession);
+                if (current == null)
+                {
+                    return null;
+                }
+            }
+            else
+            {
+                current = GetEventQr(null, loginId, orgNameFromSession);
+                if (current == null)
+                {
+                    return null;
+                }
+            }
+
+            var effective = EventRules.EffectiveStatus(current.Status, current.Start, current.End, Clock());
+            var canScan = effective == EventStatuses.Ongoing;
+
+            string reason = null;
+            if (!canScan)
+            {
+                if (effective == EventStatuses.Cancelled)
+                {
+                    reason = "This event has been cancelled.";
+                }
+                else if (effective == EventStatuses.Completed)
+                {
+                    reason = "This event has ended, so check-in is closed.";
+                }
+                else if (effective == EventStatuses.Draft)
+                {
+                    reason = "This event is still a draft. Publish it before opening check-in.";
+                }
+                else
+                {
+                    reason = "Check-in opens when the event starts at "
+                             + current.Start.ToString("h:mm tt", CultureInfo.InvariantCulture) + ".";
+                }
+            }
+
+            return new OrganizerScanPassViewModel
+            {
+                CurrentEvent = current,
+                Events = events,
+                CanScan = canScan,
+                ScanDisabledReason = reason
+            };
+        }
+
+        public OrganizerCheckInResultViewModel CheckInPass(int eventId, string scannedCode, string loginId, string orgNameFromSession)
+        {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            var ev = _eventRepository.GetEventById(eventId);
+            if (org == null || ev == null || ev.OrganizationId != org.Id)
+            {
+                return CheckInFail("We could not find that event for your organization.", "EventNotFound");
+            }
+
+            var now = Clock();
+            var effective = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, now);
+            if (effective == EventStatuses.Cancelled)
+            {
+                return CheckInFail("This event has been cancelled.", "Ended");
+            }
+            if (effective == EventStatuses.Completed)
+            {
+                return CheckInFail("This event has ended, so check-in is closed.", "Ended");
+            }
+            if (effective != EventStatuses.Ongoing)
+            {
+                return CheckInFail("Check-in opens when the event starts at "
+                    + ev.StartTime.ToString("h:mm tt", CultureInfo.InvariantCulture) + ".", "NotStarted");
+            }
+
+            var code = EventRules.NormalizeScannedCode(scannedCode);
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                return CheckInFail("Scan a student pass or type the pass code.", "InvalidCode");
+            }
+
+            var lookup = code.ToUpperInvariant();
+            var reg = _eventRepository.GetEventRegistrations()
+                .FirstOrDefault(r => r.IndividualQrCode != null && r.IndividualQrCode.ToUpper() == lookup);
+
+            if (reg == null)
+            {
+                return CheckInFail("This pass is not recognised. It may belong to another organization.", "InvalidPass");
+            }
+            if (reg.EventId != ev.Id)
+            {
+                var otherTitle = reg.Event != null ? reg.Event.Title : "another event";
+                return CheckInFail("This pass is for " + otherTitle + ", not " + ev.Title + ".", "WrongEvent");
+            }
+            if (!RegistrationStatuses.IsConfirmed(reg.Status))
+            {
+                return CheckInFail("This registration is " + reg.Status + ", so the student cannot check in.", "NotConfirmed");
+            }
+            if (reg.Attendance != null)
+            {
+                return AlreadyCheckedInResult(reg);
+            }
+
+            var status = EventRules.AttendanceStatusFor(ev.StartTime, now);
+            var actorId = ResolveStaffUserId(loginId);
+
+            try
+            {
+                _eventRepository.AddAttendance(new Attendance
+                {
+                    RegistrationId = reg.Id,
+                    EventId = ev.Id,
+                    StudentId = reg.StudentId,
+                    CheckInTime = now,
+                    AttendanceMethod = "Individual_QR",
+                    Status = status,
+                    Notes = "Pass scanned by organizer",
+                    CreatedBy = actorId,
+                    CreatedTime = now,
+                    UpdatedBy = actorId,
+                    UpdatedTime = now
+                });
+            }
+            catch (Exception) when (_eventRepository.GetAttendances().Any(a => a.RegistrationId == reg.Id))
+            {
+                // UQ_attendances_registration: a second scanner raced the first one.
+                return AlreadyCheckedInResult(reg);
+            }
+
+            _eventRepository.AddNotification(new Notification
+            {
+                UserId = reg.StudentId,
+                EventId = ev.Id,
+                Type = "Attendance",
+                Title = "Attendance recorded",
+                Message = "Your pass was scanned for " + ev.Title + " (" + status + ").",
+                IsRead = false,
+                CreatedBy = actorId,
+                CreatedTime = now,
+                UpdatedTime = now
+            });
+
+            return new OrganizerCheckInResultViewModel
+            {
+                Success = true,
+                Code = status,
+                AttendanceStatus = status,
+                CheckInTime = now.ToString("h:mm tt", CultureInfo.InvariantCulture),
+                StudentName = StudentFullName(reg.Student),
+                StudentNumber = reg.Student?.StudentNumber,
+                Program = StudentProgram(reg.Student),
+                RegistrationStatus = RegistrationStatuses.Display(reg.Status),
+                Message = status == "Late"
+                    ? "Attendance recorded as Late. The student checked in after the grace period."
+                    : "Attendance recorded as Present. The student is checked in."
+            };
+        }
+
+        private void EnsureEventQrCode(Event ev)
+        {
+            if (!string.IsNullOrWhiteSpace(ev.EventQrCode))
+            {
+                return;
+            }
+
+            ev.EventQrCode = QrCodes.NewEventCode(ev.OrganizationId);
+            ev.UpdatedTime = Clock();
+            _eventRepository.UpdateEvent(ev);
+        }
+
+        private static OrganizerCheckInResultViewModel CheckInFail(string message, string code)
+        {
+            return new OrganizerCheckInResultViewModel { Success = false, Message = message, Code = code };
+        }
+
+        private static OrganizerCheckInResultViewModel AlreadyCheckedInResult(EventRegistration reg)
+        {
+            var attendance = reg.Attendance;
+            var timeText = attendance != null
+                ? attendance.CheckInTime.ToString("h:mm tt", CultureInfo.InvariantCulture)
+                : string.Empty;
+            return new OrganizerCheckInResultViewModel
+            {
+                Success = false,
+                Code = "AlreadyCheckedIn",
+                Message = "This student was already checked in"
+                          + (timeText.Length > 0 ? " at " + timeText : string.Empty)
+                          + (attendance != null && !string.IsNullOrWhiteSpace(attendance.Status) ? " (" + attendance.Status + ")." : "."),
+                StudentName = StudentFullName(reg.Student),
+                StudentNumber = reg.Student?.StudentNumber,
+                Program = StudentProgram(reg.Student),
+                RegistrationStatus = RegistrationStatuses.Display(reg.Status),
+                AttendanceStatus = attendance?.Status,
+                CheckInTime = timeText
+            };
+        }
+
+        private static string StudentFullName(User user)
+        {
+            if (user == null)
+            {
+                return "Student";
+            }
+            return ((user.FirstName ?? string.Empty) + " " + (user.LastName ?? string.Empty)).Trim();
+        }
+
+        private static string StudentProgram(User user)
+        {
+            if (user == null)
+            {
+                return null;
+            }
+            return !string.IsNullOrWhiteSpace(user.AcademicProgram) ? user.AcademicProgram : user.Program;
         }
 
         public OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession)
@@ -1098,12 +1373,16 @@ namespace ASI.Basecode.Services.Services
             if (existing != null)
             {
                 existing.Status = registrationStatus;
+                if (string.IsNullOrWhiteSpace(existing.IndividualQrCode))
+                {
+                    existing.IndividualQrCode = QrCodes.NewPassCode(ev.Id, student.Id);
+                }
                 existing.UpdatedTime = DateTime.Now;
                 _eventRepository.UpdateEventRegistration(existing);
                 return registrationStatus;
             }
 
-            var passQr = $"PASS-{ev.Id}-{student.Id}-{Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant()}";
+            var passQr = QrCodes.NewPassCode(ev.Id, student.Id);
 
             _eventRepository.AddEventRegistration(new EventRegistration
             {

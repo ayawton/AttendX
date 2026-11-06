@@ -189,7 +189,7 @@
                         </td>
                         <td>
                             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                                @if (p.RegistrationStatus != "Cancelled")
+                                @if (p.RegistrationStatus != "Cancelled" && p.RegistrationStatus != "Waitlisted")
                                 {
                                     <button type="button"
                                             class="sx-btn sx-btn-outline sx-btn-sm js-open-attendance"
