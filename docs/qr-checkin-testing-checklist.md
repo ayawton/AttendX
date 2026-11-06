@@ -196,7 +196,7 @@ Preparation: reset attendance and sign in as student `18972141`.
 - [ ] The check-in time is recorded and displayed in PHT.
 - [ ] The organizer's **Participants** page shows the same status and time.
 - [ ] Only one row exists in `attendances` for the registration.
-- [ ] No student notification is required for self check-in; notifications are only created when an organizer scans a pass.
+- [ ] Self check-in also creates an unread attendance notification; verify it appears in **Notifications**.
 
 ### STU-03 — Duplicate check-in
 
