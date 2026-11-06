@@ -97,6 +97,7 @@
 
             <h2 class="sx-card-title">Having trouble?</h2>
             <p class="sx-muted">Allow camera access in your browser settings and use HTTPS or localhost. Keep the full pass QR inside the frame, or use manual attendance below.</p>
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"qr-frame"' />Display event QR</a>
             <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"attendance"' />Manage participants</a>
             <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"user-plus"' />Register walk-in</a>
         </aside>

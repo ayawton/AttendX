@@ -11,6 +11,19 @@ server is always the authority that validates the code and writes the attendance
 | Organizer pass check-in | Event staff scans the student's individual pass | `AXP-{eventId}-{studentId}-{12 hex}` | `Individual_QR` |
 | Manual attendance | Staff sets the status in Participants | — | `Manual` |
 
+## Where to click (organizer)
+
+| What you need | Where to find it |
+|---|---|
+| Event QR and its `EVT-…` code | **Dashboard → Event operations → Display event QR**, or **History → Manage event → Display event QR**. The **Event QR** shortcut is also in the Scanner, Participants and walk-in sub-navigation. |
+| Student pass code (`AXP-…`) | **Participants → Pass code** column. The same code is under the QR on the student's **My pass** page. |
+| Start scanning passes | **Scanner** in the organizer sidebar (the **Events** link opens the scanner), or **Dashboard → Scan student pass**. |
+
+The scanner only enables check-in while the selected event's effective status is `Ongoing` — either
+its stored status is `Ongoing`, or the current time is between its start and end time. If check-in is
+disabled, set the status from **History → Manage event → Update event status** and confirm the event
+window includes the current time.
+
 ## Where things live
 
 | Concern | File |
