@@ -5,6 +5,9 @@
     object currentEventId = string.IsNullOrWhiteSpace(queryId) ? null : queryId;
 }
 <nav class="ox-subnav" aria-label="Event operations quick navigation">
+    <a class="ox-subnav-item @(active == "dashboard" ? "is-active" : "")" asp-controller="Organizer" asp-action="EventDashboard" asp-route-id="@currentEventId">
+        <partial name="_Icon" model='"dashboard"' /><span>Event dashboard</span>
+    </a>
     <a class="ox-subnav-item @(active == "scanner" ? "is-active" : "")" asp-controller="Organizer" asp-action="ScanPass" asp-route-id="@currentEventId">
         <partial name="_Icon" model='"qr"' /><span>Scanner</span>
     </a>

@@ -84,7 +84,8 @@
                             <span class="sx-badge @(ev.IsNeutralStatus ? "ox-badge-neutral" : "")">@ev.Status</span>
                         </td>
                         <td>
-                            <div style="display: flex; gap: 8px;">
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Organizer" asp-action="EventDashboard" asp-route-id="@ev.Id">Dashboard</a>
                                 <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="ManageEvent" asp-route-id="@ev.Id">Manage event</a>
                                 @if (ev.CanEdit)
                                 {
