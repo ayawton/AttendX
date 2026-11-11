@@ -20,22 +20,23 @@ namespace ASI.Basecode.Services.Interfaces
         /// <summary>Events for the "choose an event" dropdown, newest first. Drafts are left out.</summary>
         IList<ReportEventOption> GetEventOptions(ReportScope scope);
 
-        /// <summary>
-        /// Registration Report. status: All, Confirmed, Waitlisted or Cancelled.
-        /// search matches name, student number, email or program.
-        /// </summary>
+        /// <summary>status: All, Confirmed, Waitlisted or Cancelled. search: name, student number, email or program.</summary>
         RegistrationReportViewModel GetRegistrationReport(ReportScope scope, int? eventId, string status, string search);
 
-        /// <summary>
-        /// Attendance Report: every confirmed registrant and their attendance.
-        /// outcome: All, Present, Late, Excused, Absent or Not checked in.
-        /// </summary>
+        /// <summary>outcome: All, Present, Late, Excused, Absent or Not checked in.</summary>
         AttendanceReportViewModel GetAttendanceReport(ReportScope scope, int? eventId, string outcome, string search);
 
-        /// <summary>
-        /// Absent Participant Report: confirmed registrants who did not attend.
-        /// Before the event ends, lists those not checked in yet instead.
-        /// </summary>
+        /// <summary>Confirmed registrants who did not attend (before the event ends: not checked in yet).</summary>
         AbsentReportViewModel GetAbsentReport(ReportScope scope, int? eventId, string search);
+
+        /// <summary>view: "events" or "students". sort: "default", "lowest" or "highest".</summary>
+        PercentageReportViewModel GetPercentageReport(ReportScope scope, string view, string search, string sort);
+
+        EventSummaryViewModel GetEventSummary(ReportScope scope, int? eventId);
+
+        /// <summary>mode: "signin" (blank sheet to sign) or "record" (who attended).</summary>
+        AttendanceSheetViewModel GetAttendanceSheet(ReportScope scope, int? eventId, string mode);
+
+        ReportExportViewModel GetExportPage(ReportScope scope, int? eventId);
     }
 }

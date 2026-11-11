@@ -91,6 +91,53 @@
     background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; margin-bottom: 16px;
 }
 
+/* ---- Small helpers */
+.rx-right { text-align: right; }
+.rx-link { color: #047857; text-decoration: none; }
+.rx-link:hover { text-decoration: underline; }
+.rx-links { font-size: 13px; color: #64748b; }
+.rx-section-title { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #0f172a; }
+
+/* ---- Sub-tabs (By event / By student, Sign-in / Record) */
+.rx-subtabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 12px; background: #f1f5f9; border-radius: 10px; }
+.rx-subtab { padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #475569; text-decoration: none; }
+.rx-subtab.is-active { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
+
+/* ---- Rate bar */
+.rx-rate { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.rx-bar { width: 80px; height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+.rx-bar > span { display: block; height: 100%; background: #10b981; }
+.rx-rate.is-low .rx-bar > span { background: #ef4444; }
+.rx-rate.is-low strong { color: #b91c1c; }
+
+/* ---- Event summary */
+.rx-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.rx-facts { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; font-size: 13px; }
+.rx-facts dt { color: #64748b; font-weight: 500; }
+.rx-facts dd { margin: 0; text-align: right; font-weight: 600; color: #0f172a; }
+.rx-description { margin-bottom: 16px; }
+.rx-description p { margin: 0; font-size: 13px; color: #334155; white-space: pre-line; }
+
+/* ---- Printable attendance sheet */
+.rx-sheet { background: #fff; }
+.rx-sheet-counts { font-size: 13px; color: #334155; margin: 0 0 10px; }
+.rx-sheet-table { border: 1px solid #cbd5e1; }
+.rx-sheet-table th, .rx-sheet-table td { border: 1px solid #cbd5e1; }
+.rx-sheet-table td { height: 30px; vertical-align: middle; }
+.rx-time-col { width: 90px; }
+.rx-sign-col { width: 28%; }
+.rx-signoff { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 24px; margin-top: 40px; font-size: 12px; color: #475569; }
+.rx-sign-line { display: block; border-bottom: 1px solid #0f172a; height: 28px; margin-bottom: 4px; }
+
+/* ---- Export page */
+.rx-export-section { margin-bottom: 16px; }
+.rx-export-list { list-style: none; margin: 0; padding: 0; }
+.rx-export-list li {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 12px 0; border-top: 1px solid #f1f5f9;
+}
+.rx-export-list li > div { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+
 /* ---- Printing: only the report itself goes on paper */
 .rx-print-only { display: none; }
 
@@ -116,4 +163,9 @@
     .rx-table th, .rx-table td { padding: 6px 8px; }
     .rx-table tr { page-break-inside: avoid; }
     .rx-table thead { display: table-header-group; } /* repeat headings on every page */
+
+    .rx-bar > span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .rx-sheet-table td { height: 32px; }
+    .rx-sheet .rx-event { border: none !important; padding: 0 0 8px !important; }
+    .rx-signoff { page-break-inside: avoid; }
 }

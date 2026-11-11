@@ -294,7 +294,301 @@ namespace ASI.Basecode.Services.Services
             return model;
         }
 
+        // ================================================================ Attendance Percentage
+
+        public PercentageReportViewModel GetPercentageReport(ReportScope scope, string view, string search, string sort)
+        {
+            EnsureAllowed(scope);
+            var now = Clock();
+
+            var model = new PercentageReportViewModel
+            {
+                View = string.Equals((view ?? string.Empty).Trim(), "students", StringComparison.OrdinalIgnoreCase) ? "students" : "events",
+                Search = (search ?? string.Empty).Trim(),
+                Sort = NormalizeRateSort(sort),
+                ScopeName = scope.OrganizationName,
+                GeneratedAt = now
+            };
+
+            var events = ScopedEvents(scope).ToList();
+            var eventIds = events.Select(e => e.Id).ToList();
+            var registrations = _repo.GetRegistrations()
+                .Where(r => eventIds.Contains(r.EventId)
+                            && (r.Status == RegistrationStatuses.Registered || r.Status == RegistrationStatuses.Confirmed))
+                .ToList();
+            var byEvent = registrations.GroupBy(r => r.EventId).ToDictionary(g => g.Key, g => g.ToList());
+
+            // ---- One row per event
+            var eventRows = new List<EventRateRow>();
+            foreach (var ev in events)
+            {
+                var effective = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, now);
+                var regs = byEvent.TryGetValue(ev.Id, out var list) ? list : new List<EventRegistration>();
+                var stats = Stats.From(regs, effective);
+                eventRows.Add(new EventRateRow
+                {
+                    EventId = ev.Id,
+                    Title = ev.Title,
+                    Organization = ev.Organization?.Name ?? "—",
+                    Start = ev.StartTime,
+                    DateText = ev.StartTime.ToString("MMM d, yyyy", CultureInfo.InvariantCulture),
+                    Status = effective,
+                    Confirmed = stats.Confirmed,
+                    Present = stats.Present,
+                    Late = stats.Late,
+                    Excused = stats.Excused,
+                    Absent = stats.Absent,
+                    NotCheckedIn = stats.NotCheckedIn,
+                    Expected = stats.Expected,
+                    Rate = stats.Rate,
+                    HasRate = effective == EventStatuses.Completed || effective == EventStatuses.Ongoing,
+                    IsFinal = effective == EventStatuses.Completed
+                });
+            }
+
+            // Overall numbers only count finished events, so they never change afterwards.
+            var finished = eventRows.Where(r => r.IsFinal).ToList();
+            model.CompletedEventCount = finished.Count;
+            model.TotalExpected = finished.Sum(r => r.Expected);
+            model.TotalAttended = finished.Sum(r => r.Present + r.Late);
+            model.OverallRate = ReportRules.Percent(model.TotalAttended, model.TotalExpected);
+
+            // ---- One row per student, across finished events only
+            var finishedIds = new HashSet<int>(finished.Select(r => r.EventId));
+            var studentRows = registrations
+                .Where(r => finishedIds.Contains(r.EventId))
+                .GroupBy(r => r.StudentId)
+                .Select(g =>
+                {
+                    var s = g.First().Student;
+                    var outcomes = g.Select(r => ReportRules.AttendanceOutcome(r, EventStatuses.Completed)).ToList();
+                    var present = outcomes.Count(o => o == ReportRules.Present);
+                    var late = outcomes.Count(o => o == ReportRules.Late);
+                    var excused = outcomes.Count(o => o == ReportRules.Excused);
+                    var first = (s?.FirstName ?? string.Empty).Trim();
+                    var last = (s?.LastName ?? string.Empty).Trim();
+                    return new StudentRateRow
+                    {
+                        StudentNumber = s?.StudentNumber ?? "—",
+                        FirstName = first,
+                        LastName = last,
+                        FullName = (first + " " + last).Trim(),
+                        Program = ProgramOf(s),
+                        Email = s?.Email ?? "—",
+                        Events = outcomes.Count,
+                        Attended = present + late,
+                        Late = late,
+                        Excused = excused,
+                        Absent = outcomes.Count(o => o == ReportRules.Absent),
+                        Rate = ReportRules.AttendanceRate(present, late, ReportRules.ExpectedAttendees(outcomes.Count, excused))
+                    };
+                })
+                .ToList();
+
+            // ---- Search
+            if (model.Search.Length > 0)
+            {
+                var q = model.Search;
+                eventRows = eventRows.Where(r => Contains(r.Title, q) || Contains(r.Organization, q)).ToList();
+                studentRows = studentRows.Where(r =>
+                    Contains(r.FullName, q) || Contains(r.StudentNumber, q) ||
+                    Contains(r.Email, q) || Contains(r.Program, q)).ToList();
+            }
+
+            // ---- Sort (events without a rate always go last)
+            switch (model.Sort)
+            {
+                case "lowest":
+                    eventRows = eventRows.OrderBy(r => r.HasRate ? 0 : 1).ThenBy(r => r.Rate).ThenByDescending(r => r.Start).ToList();
+                    studentRows = studentRows.OrderBy(r => r.Rate).ThenBy(r => r.LastName).ThenBy(r => r.FirstName).ToList();
+                    break;
+                case "highest":
+                    eventRows = eventRows.OrderBy(r => r.HasRate ? 0 : 1).ThenByDescending(r => r.Rate).ThenByDescending(r => r.Start).ToList();
+                    studentRows = studentRows.OrderByDescending(r => r.Rate).ThenBy(r => r.LastName).ThenBy(r => r.FirstName).ToList();
+                    break;
+                default:
+                    eventRows = eventRows.OrderByDescending(r => r.Start).ToList();
+                    studentRows = studentRows.OrderBy(r => r.LastName).ThenBy(r => r.FirstName).ToList();
+                    break;
+            }
+
+            for (var i = 0; i < eventRows.Count; i++) eventRows[i].RowNumber = i + 1;
+            for (var i = 0; i < studentRows.Count; i++) studentRows[i].RowNumber = i + 1;
+
+            model.EventRows = eventRows;
+            model.StudentRows = studentRows;
+            return model;
+        }
+
+        // ================================================================ Event Summary
+
+        public EventSummaryViewModel GetEventSummary(ReportScope scope, int? eventId)
+        {
+            EnsureAllowed(scope);
+            var now = Clock();
+
+            var model = new EventSummaryViewModel
+            {
+                Events = GetEventOptions(scope),
+                GeneratedAt = now
+            };
+
+            var ev = FindEvent(scope, eventId ?? model.Events.FirstOrDefault()?.Id);
+            if (ev == null)
+            {
+                model.Message = NoEventMessage(model.Events.Count);
+                return model;
+            }
+
+            model.SelectedEventId = ev.Id;
+            model.Event = ToHeader(ev, now, "Event summary report");
+            var effective = model.Event.Status;
+            model.IsFinal = effective == EventStatuses.Completed;
+            model.Notice = AttendanceNotice(model.Event);
+
+            model.Description = string.IsNullOrWhiteSpace(ev.Description) ? "No description." : ev.Description.Trim();
+            model.CancellationReason = effective == EventStatuses.Cancelled ? ev.CancellationReason : null;
+            model.RegistrationDeadlineText = ev.RegistrationDeadline.ToString(DateTimeFormat, CultureInfo.InvariantCulture);
+            model.AllowWaitlist = ev.AllowWaitlist;
+
+            var registrations = _repo.GetRegistrations().Where(r => r.EventId == ev.Id).ToList();
+            var confirmed = registrations.Where(r => RegistrationStatuses.IsConfirmed(r.Status)).ToList();
+
+            // ---- Registration
+            model.Capacity = ev.Capacity;
+            model.Confirmed = confirmed.Count;
+            model.Waitlisted = registrations.Count(r => r.Status == RegistrationStatuses.Waitlisted);
+            model.Cancelled = registrations.Count(r => r.Status == RegistrationStatuses.Cancelled);
+            model.TotalRegistrations = registrations.Count;
+            model.CapacityUsedPercent = ReportRules.Percent(model.Confirmed, ev.Capacity);
+
+            // ---- Attendance
+            var stats = Stats.From(confirmed, effective);
+            model.Present = stats.Present;
+            model.Late = stats.Late;
+            model.Excused = stats.Excused;
+            model.Absent = stats.Absent;
+            model.NotCheckedIn = stats.NotCheckedIn;
+            model.Expected = stats.Expected;
+            model.AttendanceRate = stats.Rate;
+            model.OnTimePercent = ReportRules.Percent(stats.Present, stats.Present + stats.Late);
+
+            // ---- Check-ins (only real arrivals: Present or Late)
+            var checkIns = confirmed
+                .Where(r => r.Attendance != null
+                            && (r.Attendance.Status == ReportRules.Present || r.Attendance.Status == ReportRules.Late))
+                .Select(r => r.Attendance)
+                .ToList();
+            model.EventQrCheckIns = checkIns.Count(a => a.AttendanceMethod == "Event_QR");
+            model.PassQrCheckIns = checkIns.Count(a => a.AttendanceMethod == "Individual_QR");
+            model.ManualCheckIns = checkIns.Count(a => a.AttendanceMethod == "Manual");
+            model.FirstCheckInText = checkIns.Count > 0
+                ? checkIns.Min(a => a.CheckInTime).ToString("h:mm tt", CultureInfo.InvariantCulture)
+                : "—";
+            model.LastCheckInText = checkIns.Count > 0
+                ? checkIns.Max(a => a.CheckInTime).ToString("h:mm tt", CultureInfo.InvariantCulture)
+                : "—";
+
+            return model;
+        }
+
+        // ================================================================ Printable Attendance Sheet
+
+        public AttendanceSheetViewModel GetAttendanceSheet(ReportScope scope, int? eventId, string mode)
+        {
+            EnsureAllowed(scope);
+            var now = Clock();
+
+            var model = new AttendanceSheetViewModel
+            {
+                Events = GetEventOptions(scope),
+                Mode = string.Equals((mode ?? string.Empty).Trim(), "record", StringComparison.OrdinalIgnoreCase) ? "record" : "signin",
+                GeneratedAt = now
+            };
+
+            var ev = FindEvent(scope, eventId ?? model.Events.FirstOrDefault()?.Id);
+            if (ev == null)
+            {
+                model.Message = NoEventMessage(model.Events.Count);
+                return model;
+            }
+
+            model.SelectedEventId = ev.Id;
+            model.Event = ToHeader(ev, now, model.Mode == "signin" ? "Attendance sign-in sheet" : "Attendance record");
+
+            var rows = LoadAttendanceRows(ev.Id, model.Event.Status);
+            model.Present = rows.Count(r => r.Outcome == ReportRules.Present);
+            model.Late = rows.Count(r => r.Outcome == ReportRules.Late);
+            model.Excused = rows.Count(r => r.Outcome == ReportRules.Excused);
+            model.Absent = rows.Count(r => r.Outcome == ReportRules.Absent);
+            model.NotCheckedIn = rows.Count(r => r.Outcome == ReportRules.NotCheckedIn);
+
+            model.Rows = Number(rows.OrderBy(r => r.LastName).ThenBy(r => r.FirstName).ToList());
+            model.BlankRows = model.Mode == "signin" ? 10 : 0;
+            return model;
+        }
+
+        // ================================================================ Export Records page
+
+        public ReportExportViewModel GetExportPage(ReportScope scope, int? eventId)
+        {
+            EnsureAllowed(scope);
+            var now = Clock();
+
+            var model = new ReportExportViewModel
+            {
+                Events = GetEventOptions(scope),
+                ScopeName = scope.OrganizationName
+            };
+
+            var ev = FindEvent(scope, eventId ?? model.Events.FirstOrDefault()?.Id);
+            if (ev == null)
+            {
+                model.Message = NoEventMessage(model.Events.Count);
+                return model;
+            }
+
+            model.SelectedEventId = ev.Id;
+            model.Event = ToHeader(ev, now, "Export records");
+            return model;
+        }
+
         // ================================================================ Helpers
+
+        /// <summary>Attendance counts for a set of confirmed registrations.</summary>
+        private sealed class Stats
+        {
+            public int Confirmed { get; private set; }
+            public int Present { get; private set; }
+            public int Late { get; private set; }
+            public int Excused { get; private set; }
+            public int Absent { get; private set; }
+            public int NotCheckedIn { get; private set; }
+            public int Expected => ReportRules.ExpectedAttendees(Confirmed, Excused);
+            public double Rate => ReportRules.AttendanceRate(Present, Late, Expected);
+
+            public static Stats From(IEnumerable<EventRegistration> confirmedRegistrations, string effectiveEventStatus)
+            {
+                var outcomes = confirmedRegistrations
+                    .Select(r => ReportRules.AttendanceOutcome(r, effectiveEventStatus))
+                    .ToList();
+                return new Stats
+                {
+                    Confirmed = outcomes.Count,
+                    Present = outcomes.Count(o => o == ReportRules.Present),
+                    Late = outcomes.Count(o => o == ReportRules.Late),
+                    Excused = outcomes.Count(o => o == ReportRules.Excused),
+                    Absent = outcomes.Count(o => o == ReportRules.Absent),
+                    NotCheckedIn = outcomes.Count(o => o == ReportRules.NotCheckedIn)
+                };
+            }
+        }
+
+        private static string NormalizeRateSort(string sort)
+        {
+            var s = (sort ?? string.Empty).Trim().ToLowerInvariant();
+            return s == "lowest" || s == "highest" ? s : "default";
+        }
 
         private static void EnsureAllowed(ReportScope scope)
         {

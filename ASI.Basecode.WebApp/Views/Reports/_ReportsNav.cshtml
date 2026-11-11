@@ -1,30 +1,23 @@
 @* Tabs across the top of every report. Model = key of the report being shown. *@
 @model string
 @{
-    // Action = null means "not built yet" and shows as a greyed-out tab.
     var reports = new[]
     {
-        new { Key = "registration", Label = "Registration", Action = "Registration" },
-        new { Key = "attendance",   Label = "Attendance",   Action = "Attendance" },
+        new { Key = "registration", Label = "Registration",        Action = "Registration" },
+        new { Key = "attendance",   Label = "Attendance",          Action = "Attendance" },
         new { Key = "absent",       Label = "Absent participants", Action = "Absent" },
-        new { Key = "percentage",   Label = "Attendance %", Action = (string)null },
-        new { Key = "summary",      Label = "Event summary", Action = (string)null },
-        new { Key = "sheet",        Label = "Attendance sheet", Action = (string)null }
+        new { Key = "percentage",   Label = "Attendance %",        Action = "Percentage" },
+        new { Key = "summary",      Label = "Event summary",       Action = "Summary" },
+        new { Key = "sheet",        Label = "Attendance sheet",    Action = "Sheet" },
+        new { Key = "export",       Label = "Export records",      Action = "Export" }
     };
 }
 
 <nav class="rx-nav rx-no-print" aria-label="Reports">
     @foreach (var r in reports)
     {
-        if (r.Action != null)
-        {
-            <a class="rx-nav-item @(r.Key == Model ? "is-active" : "")"
-               asp-controller="Reports" asp-action="@r.Action"
-               aria-current="@(r.Key == Model ? "page" : null)">@r.Label</a>
-        }
-        else
-        {
-            <span class="rx-nav-item is-soon" title="Coming soon">@r.Label</span>
-        }
+        <a class="rx-nav-item @(r.Key == Model ? "is-active" : "")"
+           asp-controller="Reports" asp-action="@r.Action"
+           aria-current="@(r.Key == Model ? "page" : null)">@r.Label</a>
     }
 </nav>

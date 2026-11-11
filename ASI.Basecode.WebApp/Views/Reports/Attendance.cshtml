@@ -19,7 +19,10 @@
     </div>
     @if (ev != null)
     {
-        <div class="rx-head-actions"><partial name="_PrintButton" /></div>
+        <div class="rx-head-actions">
+            <partial name="_CsvButton" model='Url.Action("ExportAttendance", "Reports", new { eventId = Model.SelectedEventId, outcome = Model.OutcomeFilter, q = Model.Search })' />
+            <partial name="_PrintButton" />
+        </div>
     }
 </div>
 

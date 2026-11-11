@@ -1,0 +1,150 @@
+@model ASI.Basecode.Services.ServiceModels.Reports.AttendanceSheetViewModel
+@{
+    Layout = ViewData["ReportsLayout"] as string ?? "_OrganizerLayout";
+    ViewData["Title"] = "Printable attendance sheet - AttendX";
+    ViewData["ActiveNav"] = "reports";
+    var ev = Model.Event;
+    var signIn = Model.Mode == "signin";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="sx-page-head rx-no-print">
+    <div>
+        <h1 class="sx-h1">Printable attendance sheet</h1>
+        <p class="sx-subtitle">
+            @(signIn ? "A sign-in sheet to print and bring to the venue. Extra blank lines are included for walk-ins."
+                     : "A printout of who attended, for filing or signing off.")
+        </p>
+    </div>
+    @if (ev != null)
+    {
+        <div class="rx-head-actions"><partial name="_PrintButton" /></div>
+    }
+</div>
+
+<partial name="_ReportsNav" model='"sheet"' />
+
+<!-- Sign-in sheet / Attendance record -->
+<div class="rx-subtabs rx-no-print">
+    <a class="rx-subtab @(signIn ? "is-active" : "")" asp-controller="Reports" asp-action="Sheet" asp-route-eventId="@Model.SelectedEventId" asp-route-mode="signin">Blank sign-in sheet</a>
+    <a class="rx-subtab @(!signIn ? "is-active" : "")" asp-controller="Reports" asp-action="Sheet" asp-route-eventId="@Model.SelectedEventId" asp-route-mode="record">Attendance record</a>
+</div>
+
+<form method="get" asp-controller="Reports" asp-action="Sheet" class="sx-card sx-card-pad rx-filters rx-no-print">
+    <input type="hidden" name="mode" value="@Model.Mode" />
+    <label class="rx-field rx-field-wide">
+        <span>Event</span>
+        <select name="eventId" class="sx-select" onchange="this.form.submit()">
+            @if (Model.Events.Count == 0)
+            {
+                <option value="">No events yet</option>
+            }
+            @foreach (var option in Model.Events)
+            {
+                <option value="@option.Id" selected="@(option.Id == Model.SelectedEventId)">@option.Label</option>
+            }
+        </select>
+    </label>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="rx-empty">@Model.Message</div>
+}
+
+@if (ev != null)
+{
+    <div class="rx-sheet">
+        <partial name="_ReportEventHeader" model="ev" />
+
+        @if (!signIn)
+        {
+            <p class="rx-sheet-counts">
+                Present <strong>@Model.Present</strong> ·
+                Late <strong>@Model.Late</strong> ·
+                Excused <strong>@Model.Excused</strong> ·
+                @(ev.Status == "Completed" ? "Absent" : "Not checked in") <strong>@(Model.Absent + Model.NotCheckedIn)</strong> ·
+                Confirmed <strong>@Model.Rows.Count</strong>
+            </p>
+        }
+
+        <table class="rx-table rx-sheet-table">
+            <thead>
+                @if (signIn)
+                {
+                    <tr>
+                        <th class="rx-num">#</th>
+                        <th>Student ID</th>
+                        <th>Name</th>
+                        <th>Program</th>
+                        <th class="rx-time-col">Time in</th>
+                        <th class="rx-sign-col">Signature</th>
+                    </tr>
+                }
+                else
+                {
+                    <tr>
+                        <th class="rx-num">#</th>
+                        <th>Student ID</th>
+                        <th>Name</th>
+                        <th>Program</th>
+                        <th>Attendance</th>
+                        <th>Check-in time</th>
+                        <th>Method</th>
+                    </tr>
+                }
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    if (signIn)
+                    {
+                        <tr>
+                            <td class="rx-num">@row.RowNumber</td>
+                            <td class="sx-mono">@row.StudentNumber</td>
+                            <td class="rx-strong">@row.LastName, @row.FirstName</td>
+                            <td>@row.Program</td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td class="rx-num">@row.RowNumber</td>
+                            <td class="sx-mono">@row.StudentNumber</td>
+                            <td class="rx-strong">@row.LastName, @row.FirstName</td>
+                            <td>@row.Program</td>
+                            <td>@row.Outcome</td>
+                            <td>@row.CheckInTimeText</td>
+                            <td>@row.Method</td>
+                        </tr>
+                    }
+                }
+
+                @* Blank numbered lines for walk-ins (sign-in sheet only) *@
+                @for (var i = 1; i <= Model.BlankRows; i++)
+                {
+                    <tr class="rx-blank-row">
+                        <td class="rx-num">@(Model.Rows.Count + i)</td>
+                        <td></td><td></td><td></td><td></td><td></td>
+                    </tr>
+                }
+
+                @if (Model.Rows.Count == 0 && Model.BlankRows == 0)
+                {
+                    <tr><td colspan="7" class="rx-table-empty">This event has no confirmed participants.</td></tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="rx-signoff">
+            <div><span class="rx-sign-line"></span>Prepared by (name and signature)</div>
+            <div><span class="rx-sign-line"></span>Verified by (name and signature)</div>
+            <div><span class="rx-sign-line"></span>Date</div>
+        </div>
+    </div>
+}

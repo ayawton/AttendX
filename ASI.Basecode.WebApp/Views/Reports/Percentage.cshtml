@@ -1,0 +1,196 @@
+@model ASI.Basecode.Services.ServiceModels.Reports.PercentageReportViewModel
+@using System.Globalization
+@{
+    Layout = ViewData["ReportsLayout"] as string ?? "_OrganizerLayout";
+    ViewData["Title"] = "Attendance percentage - AttendX";
+    ViewData["ActiveNav"] = "reports";
+    var byStudent = Model.View == "students";
+    var hasFilters = !string.IsNullOrWhiteSpace(Model.Search) || Model.Sort != "default";
+    var exportUrl = byStudent
+        ? Url.Action("ExportStudentRates", "Reports", new { q = Model.Search, sort = Model.Sort })
+        : Url.Action("ExportEventRates", "Reports", new { q = Model.Search, sort = Model.Sort });
+    Func<double, string> pct = v => v.ToString("0.#", CultureInfo.InvariantCulture);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="sx-page-head rx-no-print">
+    <div>
+        <h1 class="sx-h1">Attendance percentage</h1>
+        <p class="sx-subtitle">Attendance rate = (Present + Late) ÷ (Confirmed − Excused). Viewing: @Model.ScopeName</p>
+    </div>
+    <div class="rx-head-actions">
+        <partial name="_CsvButton" model="exportUrl" />
+        <partial name="_PrintButton" />
+    </div>
+</div>
+
+<partial name="_ReportsNav" model='"percentage"' />
+
+<!-- By event / By student -->
+<div class="rx-subtabs rx-no-print">
+    <a class="rx-subtab @(!byStudent ? "is-active" : "")" asp-controller="Reports" asp-action="Percentage" asp-route-view="events">By event</a>
+    <a class="rx-subtab @(byStudent ? "is-active" : "")" asp-controller="Reports" asp-action="Percentage" asp-route-view="students">By student</a>
+</div>
+
+<form method="get" asp-controller="Reports" asp-action="Percentage" class="sx-card sx-card-pad rx-filters rx-no-print">
+    <input type="hidden" name="view" value="@Model.View" />
+    <label class="rx-field rx-field-wide">
+        <span>Search</span>
+        <input type="search" name="q" value="@Model.Search" class="rx-input"
+               placeholder="@(byStudent ? "Name, Student ID, email or program" : "Event title or organization")" />
+    </label>
+    <label class="rx-field">
+        <span>Sort</span>
+        <select name="sort" class="sx-select" onchange="this.form.submit()">
+            <option value="default" selected="@(Model.Sort == "default")">@(byStudent ? "Name A–Z" : "Newest event first")</option>
+            <option value="lowest" selected="@(Model.Sort == "lowest")">Lowest attendance first</option>
+            <option value="highest" selected="@(Model.Sort == "highest")">Highest attendance first</option>
+        </select>
+    </label>
+    <div class="rx-filter-buttons">
+        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Apply</button>
+        @if (hasFilters)
+        {
+            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Reports" asp-action="Percentage" asp-route-view="@Model.View">Reset</a>
+        }
+    </div>
+</form>
+
+<p class="rx-print-only rx-print-title">AttendX · Attendance percentage @(byStudent ? "by student" : "by event") · @Model.ScopeName · Generated @Model.GeneratedAt.ToString("MMM d, yyyy · h:mm tt")</p>
+
+<!-- Overall (finished events only) -->
+<div class="rx-stats">
+    <div class="rx-stat rx-stat-highlight">
+        <span class="rx-stat-label">Overall attendance</span>
+        <strong class="rx-stat-value">@pct(Model.OverallRate)%</strong>
+        <span class="rx-stat-sub">across finished events</span>
+    </div>
+    <div class="rx-stat">
+        <span class="rx-stat-label">Finished events</span>
+        <strong class="rx-stat-value">@Model.CompletedEventCount</strong>
+        <span class="rx-stat-sub">counted in the overall rate</span>
+    </div>
+    <div class="rx-stat">
+        <span class="rx-stat-label">Attended</span>
+        <strong class="rx-stat-value">@Model.TotalAttended</strong>
+        <span class="rx-stat-sub">of @Model.TotalExpected expected</span>
+    </div>
+</div>
+
+@if (!byStudent)
+{
+    <div class="sx-card rx-table-card">
+        <table class="rx-table">
+            <thead>
+                <tr>
+                    <th class="rx-num">#</th>
+                    <th>Event</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th class="rx-right">Confirmed</th>
+                    <th class="rx-right">Present</th>
+                    <th class="rx-right">Late</th>
+                    <th class="rx-right">Excused</th>
+                    <th class="rx-right">Absent</th>
+                    <th>Attendance</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.EventRows.Count == 0)
+                {
+                    <tr><td colspan="10" class="rx-table-empty">No events to show.</td></tr>
+                }
+                @foreach (var row in Model.EventRows)
+                {
+                    <tr>
+                        <td class="rx-num">@row.RowNumber</td>
+                        <td>
+                            <a class="rx-strong rx-link" asp-controller="Reports" asp-action="Summary" asp-route-eventId="@row.EventId">@row.Title</a>
+                            <div class="rx-muted">@row.Organization</div>
+                        </td>
+                        <td>@row.DateText</td>
+                        <td><span class="sx-badge">@row.Status</span></td>
+                        <td class="rx-right">@row.Confirmed</td>
+                        <td class="rx-right">@row.Present</td>
+                        <td class="rx-right">@row.Late</td>
+                        <td class="rx-right">@row.Excused</td>
+                        <td class="rx-right">@(row.IsFinal ? row.Absent.ToString() : "—")</td>
+                        <td>
+                            @if (row.HasRate)
+                            {
+                                <div class="rx-rate">
+                                    <div class="rx-bar"><span style="width: @pct(row.Rate)%"></span></div>
+                                    <strong>@pct(row.Rate)%</strong>
+                                    @if (!row.IsFinal)
+                                    {
+                                        <span class="rx-muted">so far</span>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="rx-muted">@(row.Status == "Cancelled" ? "Cancelled" : "Not started")</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="rx-table-footer">@Model.EventRows.Count events. Absent is shown once an event has ended.</div>
+    </div>
+}
+else
+{
+    <div class="sx-card rx-table-card">
+        <table class="rx-table">
+            <thead>
+                <tr>
+                    <th class="rx-num">#</th>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Program</th>
+                    <th class="rx-right">Events</th>
+                    <th class="rx-right">Attended</th>
+                    <th class="rx-right">Late</th>
+                    <th class="rx-right">Excused</th>
+                    <th class="rx-right">Absent</th>
+                    <th>Attendance</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.StudentRows.Count == 0)
+                {
+                    <tr><td colspan="10" class="rx-table-empty">No student records yet. Students appear here once an event they registered for has ended.</td></tr>
+                }
+                @foreach (var row in Model.StudentRows)
+                {
+                    var low = row.Rate < 50;
+                    <tr>
+                        <td class="rx-num">@row.RowNumber</td>
+                        <td class="sx-mono">@row.StudentNumber</td>
+                        <td>
+                            <div class="rx-strong">@row.FullName</div>
+                            <div class="rx-muted">@row.Email</div>
+                        </td>
+                        <td>@row.Program</td>
+                        <td class="rx-right">@row.Events</td>
+                        <td class="rx-right">@row.Attended</td>
+                        <td class="rx-right">@row.Late</td>
+                        <td class="rx-right">@row.Excused</td>
+                        <td class="rx-right">@row.Absent</td>
+                        <td>
+                            <div class="rx-rate @(low ? "is-low" : "")">
+                                <div class="rx-bar"><span style="width: @pct(row.Rate)%"></span></div>
+                                <strong>@pct(row.Rate)%</strong>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="rx-table-footer">@Model.StudentRows.Count students. Only finished events are counted; below 50% is shown in red.</div>
+    </div>
+}
