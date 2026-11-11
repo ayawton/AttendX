@@ -39,6 +39,7 @@ namespace ASI.Basecode.WebApp
             this._services.AddScoped<IAdminService, AdminService>();
             this._services.AddScoped<IEventService, EventService>();
             this._services.AddScoped<IOrganizationStaffService, OrganizationStaffService>();
+            this._services.AddScoped<IReportService, ReportService>();
 
             // Repositories
             this._services.AddScoped<IUserRepository, UserRepository>();
@@ -47,11 +48,13 @@ namespace ASI.Basecode.WebApp
             this._services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             this._services.AddScoped<INotificationRepository, NotificationRepository>();
             this._services.AddScoped<IAdminRepository, AdminRepository>();
+            this._services.AddScoped<IReportRepository, ReportRepository>();
 
             // Manager Class
             this._services.AddScoped<SignInManager>();
 
             this._services.AddHttpClient();
+
         }
     }
 }
