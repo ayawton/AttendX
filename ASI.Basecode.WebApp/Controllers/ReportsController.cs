@@ -50,6 +50,36 @@ namespace ASI.Basecode.WebApp.Controllers
             return View(model);
         }
 
+        /// <summary>/Reports/Attendance?eventId=1&amp;outcome=Late&amp;q=lentejas</summary>
+        [HttpGet]
+        public IActionResult Attendance(int? eventId, string outcome, string q)
+        {
+            var scope = CurrentScope();
+            if (!scope.IsAllowed)
+            {
+                return Denied();
+            }
+
+            var model = _reports.GetAttendanceReport(scope, eventId, outcome, q);
+            UseLayoutFor(scope);
+            return View(model);
+        }
+
+        /// <summary>/Reports/Absent?eventId=1&amp;q=lentejas</summary>
+        [HttpGet]
+        public IActionResult Absent(int? eventId, string q)
+        {
+            var scope = CurrentScope();
+            if (!scope.IsAllowed)
+            {
+                return Denied();
+            }
+
+            var model = _reports.GetAbsentReport(scope, eventId, q);
+            UseLayoutFor(scope);
+            return View(model);
+        }
+
         // ------------------------------------------------------------------ who is signed in
 
         /// <summary>The login ID (Student ID or ORG-... ID), read the same way OrganizerController reads it.</summary>

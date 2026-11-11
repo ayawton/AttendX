@@ -7,6 +7,7 @@ namespace ASI.Basecode.Services.Interfaces
     /// Reports &amp; Records: registration, attendance, absentees, attendance %, event summary,
     /// export and the printable attendance sheet. Read-only.
     /// Every method takes a ReportScope so an organization can only ever see its own events.
+    /// When eventId is null, the newest event is used.
     /// </summary>
     public interface IReportService
     {
@@ -20,9 +21,21 @@ namespace ASI.Basecode.Services.Interfaces
         IList<ReportEventOption> GetEventOptions(ReportScope scope);
 
         /// <summary>
-        /// Registration Report for one event. When eventId is null, the newest event is used.
-        /// status: All, Confirmed, Waitlisted or Cancelled. search matches name, student number, email or program.
+        /// Registration Report. status: All, Confirmed, Waitlisted or Cancelled.
+        /// search matches name, student number, email or program.
         /// </summary>
         RegistrationReportViewModel GetRegistrationReport(ReportScope scope, int? eventId, string status, string search);
+
+        /// <summary>
+        /// Attendance Report: every confirmed registrant and their attendance.
+        /// outcome: All, Present, Late, Excused, Absent or Not checked in.
+        /// </summary>
+        AttendanceReportViewModel GetAttendanceReport(ReportScope scope, int? eventId, string outcome, string search);
+
+        /// <summary>
+        /// Absent Participant Report: confirmed registrants who did not attend.
+        /// Before the event ends, lists those not checked in yet instead.
+        /// </summary>
+        AbsentReportViewModel GetAbsentReport(ReportScope scope, int? eventId, string search);
     }
 }

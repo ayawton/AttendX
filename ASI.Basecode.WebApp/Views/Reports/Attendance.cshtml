@@ -1,0 +1,158 @@
+@model ASI.Basecode.Services.ServiceModels.Reports.AttendanceReportViewModel
+@{
+    Layout = ViewData["ReportsLayout"] as string ?? "_OrganizerLayout";
+    ViewData["Title"] = "Attendance report - AttendX";
+    ViewData["ActiveNav"] = "reports";
+    var ev = Model.Event;
+    var hasFilters = Model.OutcomeFilter != "All" || !string.IsNullOrWhiteSpace(Model.Search);
+    var outcomes = new[] { "All", "Present", "Late", "Excused", "Absent", "Not checked in" };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="sx-page-head rx-no-print">
+    <div>
+        <h1 class="sx-h1">Attendance report</h1>
+        <p class="sx-subtitle">Every confirmed participant and how their attendance turned out. Viewing: @ViewData["ReportsScopeName"]</p>
+    </div>
+    @if (ev != null)
+    {
+        <div class="rx-head-actions"><partial name="_PrintButton" /></div>
+    }
+</div>
+
+<partial name="_ReportsNav" model='"attendance"' />
+
+<!-- Filters -->
+<form method="get" asp-controller="Reports" asp-action="Attendance" class="sx-card sx-card-pad rx-filters rx-no-print">
+    <label class="rx-field rx-field-wide">
+        <span>Event</span>
+        <select name="eventId" class="sx-select" onchange="this.form.submit()">
+            @if (Model.Events.Count == 0)
+            {
+                <option value="">No events yet</option>
+            }
+            @foreach (var option in Model.Events)
+            {
+                <option value="@option.Id" selected="@(option.Id == Model.SelectedEventId)">@option.Label</option>
+            }
+        </select>
+    </label>
+
+    <label class="rx-field">
+        <span>Attendance</span>
+        <select name="outcome" class="sx-select" onchange="this.form.submit()">
+            @foreach (var o in outcomes)
+            {
+                <option value="@o" selected="@(Model.OutcomeFilter == o)">@(o == "All" ? "All attendance" : o)</option>
+            }
+        </select>
+    </label>
+
+    <label class="rx-field rx-field-wide">
+        <span>Search</span>
+        <input type="search" name="q" value="@Model.Search" class="rx-input" placeholder="Name, Student ID, email or program" />
+    </label>
+
+    <div class="rx-filter-buttons">
+        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Apply</button>
+        @if (hasFilters)
+        {
+            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Reports" asp-action="Attendance" asp-route-eventId="@Model.SelectedEventId">Reset</a>
+        }
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="rx-empty">@Model.Message</div>
+}
+
+@if (ev != null)
+{
+    <partial name="_ReportEventHeader" model="ev" />
+
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="rx-notice">@Model.Notice</div>
+    }
+
+    <!-- Totals for the whole event (filters do not change these) -->
+    <div class="rx-stats">
+        <div class="rx-stat rx-stat-highlight">
+            <span class="rx-stat-label">Attendance rate</span>
+            <strong class="rx-stat-value">@Model.AttendanceRate.ToString("0.#")%</strong>
+            <span class="rx-stat-sub">@(Model.PresentCount + Model.LateCount) attended of @Model.ExpectedCount expected</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">Present</span>
+            <strong class="rx-stat-value">@Model.PresentCount</strong>
+            <span class="rx-stat-sub">on time</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">Late</span>
+            <strong class="rx-stat-value">@Model.LateCount</strong>
+            <span class="rx-stat-sub">more than 15 min after start</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">Excused</span>
+            <strong class="rx-stat-value">@Model.ExcusedCount</strong>
+            <span class="rx-stat-sub">not counted in the rate</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">@(Model.IsFinal ? "Absent" : "Not checked in")</span>
+            <strong class="rx-stat-value">@(Model.IsFinal ? Model.AbsentCount : Model.NotCheckedInCount + Model.AbsentCount)</strong>
+            <span class="rx-stat-sub">of @Model.ConfirmedCount confirmed</span>
+        </div>
+    </div>
+
+    <div class="sx-card rx-table-card">
+        <table class="rx-table">
+            <thead>
+                <tr>
+                    <th class="rx-num">#</th>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Program</th>
+                    <th>Attendance</th>
+                    <th>Check-in time</th>
+                    <th>Method</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="rx-table-empty">
+                            @(hasFilters ? "No participants match these filters." : "This event has no confirmed participants.")
+                        </td>
+                    </tr>
+                }
+                @foreach (var row in Model.Rows)
+                {
+                    var pill = row.Outcome == "Present" ? "sx-pill sx-pill-success"
+                             : row.Outcome == "Late" || row.Outcome == "Excused" ? "sx-pill sx-pill-warning"
+                             : row.Outcome == "Absent" ? "sx-pill rx-pill-danger"
+                             : "sx-pill";
+                    <tr>
+                        <td class="rx-num">@row.RowNumber</td>
+                        <td class="sx-mono">@row.StudentNumber</td>
+                        <td>
+                            <div class="rx-strong">@row.FullName</div>
+                            <div class="rx-muted">@row.Email</div>
+                        </td>
+                        <td>@row.Program</td>
+                        <td><span class="@pill">@row.Outcome</span></td>
+                        <td>@row.CheckInTimeText</td>
+                        <td>@row.Method</td>
+                        <td class="rx-muted">@(string.IsNullOrEmpty(row.Notes) ? "—" : row.Notes)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="rx-table-footer">Showing @Model.Rows.Count of @Model.ConfirmedCount confirmed participants</div>
+    </div>
+}

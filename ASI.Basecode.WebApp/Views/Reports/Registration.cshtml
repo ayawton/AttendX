@@ -19,16 +19,7 @@
     </div>
     @if (ev != null)
     {
-        <div class="rx-head-actions">
-            <button type="button" class="sx-btn sx-btn-outline" onclick="window.print()">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                    <rect x="6" y="14" width="12" height="8"></rect>
-                </svg>
-                Print
-            </button>
-        </div>
+        <div class="rx-head-actions"><partial name="_PrintButton" /></div>
     }
 </div>
 
@@ -82,18 +73,7 @@
 @if (ev != null)
 {
     <!-- Event header (also printed at the top of the paper copy) -->
-    <section class="sx-card sx-card-pad rx-event">
-        <div>
-            <p class="rx-print-only rx-print-title">AttendX · Registration report</p>
-            <h2 class="rx-event-title">@ev.Title</h2>
-            <p class="rx-event-meta">@ev.Organization · @ev.Category</p>
-            <p class="rx-event-meta">@ev.ScheduleText · @ev.Venue</p>
-        </div>
-        <div class="rx-event-side">
-            <span class="sx-badge">@ev.Status</span>
-            <span class="rx-generated">Generated @Model.GeneratedAt.ToString("MMM d, yyyy · h:mm tt")</span>
-        </div>
-    </section>
+    <partial name="_ReportEventHeader" model="ev" />
 
     <!-- Totals for the whole event (filters do not change these) -->
     <div class="rx-stats">

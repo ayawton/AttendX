@@ -19,6 +19,12 @@ namespace ASI.Basecode.Services.Services
         private const string StatusAll = "All";
         private const string StatusConfirmed = "Confirmed";
 
+        /// <summary>Attendance outcomes in the order the reports list them.</summary>
+        private static readonly string[] OutcomeOrder =
+        {
+            ReportRules.Present, ReportRules.Late, ReportRules.Excused, ReportRules.Absent, ReportRules.NotCheckedIn
+        };
+
         private readonly IReportRepository _repo;
 
         public ReportService(IReportRepository repo)
@@ -122,14 +128,12 @@ namespace ASI.Basecode.Services.Services
             var ev = FindEvent(scope, eventId ?? model.Events.FirstOrDefault()?.Id);
             if (ev == null)
             {
-                model.Message = model.Events.Count == 0
-                    ? "There are no events to report on yet."
-                    : "That event was not found among your organization's events.";
+                model.Message = NoEventMessage(model.Events.Count);
                 return model;
             }
 
             model.SelectedEventId = ev.Id;
-            model.Event = ToHeader(ev, now);
+            model.Event = ToHeader(ev, now, "Registration report");
 
             var registrations = _repo.GetRegistrations()
                 .Where(r => r.EventId == ev.Id)
@@ -172,6 +176,124 @@ namespace ASI.Basecode.Services.Services
             return model;
         }
 
+        // ================================================================ Attendance Report
+
+        public AttendanceReportViewModel GetAttendanceReport(ReportScope scope, int? eventId, string outcome, string search)
+        {
+            EnsureAllowed(scope);
+            var now = Clock();
+
+            var model = new AttendanceReportViewModel
+            {
+                Events = GetEventOptions(scope),
+                OutcomeFilter = NormalizeOutcomeFilter(outcome),
+                Search = (search ?? string.Empty).Trim(),
+                GeneratedAt = now
+            };
+
+            var ev = FindEvent(scope, eventId ?? model.Events.FirstOrDefault()?.Id);
+            if (ev == null)
+            {
+                model.Message = NoEventMessage(model.Events.Count);
+                return model;
+            }
+
+            model.SelectedEventId = ev.Id;
+            model.Event = ToHeader(ev, now, "Attendance report");
+            model.IsFinal = model.Event.Status == EventStatuses.Completed;
+            model.Notice = AttendanceNotice(model.Event);
+
+            var all = LoadAttendanceRows(ev.Id, model.Event.Status);
+
+            // Totals are for the whole event, whatever the filters are.
+            model.ConfirmedCount = all.Count;
+            model.PresentCount = all.Count(r => r.Outcome == ReportRules.Present);
+            model.LateCount = all.Count(r => r.Outcome == ReportRules.Late);
+            model.ExcusedCount = all.Count(r => r.Outcome == ReportRules.Excused);
+            model.AbsentCount = all.Count(r => r.Outcome == ReportRules.Absent);
+            model.NotCheckedInCount = all.Count(r => r.Outcome == ReportRules.NotCheckedIn);
+            model.ExpectedCount = ReportRules.ExpectedAttendees(model.ConfirmedCount, model.ExcusedCount);
+            model.AttendanceRate = ReportRules.AttendanceRate(model.PresentCount, model.LateCount, model.ExpectedCount);
+
+            IEnumerable<AttendanceReportRow> rows = all;
+            if (model.OutcomeFilter != StatusAll)
+            {
+                rows = rows.Where(r => r.Outcome == model.OutcomeFilter);
+            }
+            rows = ApplyPersonSearch(rows, model.Search);
+
+            model.Rows = Number(rows
+                .OrderBy(r => OutcomeRank(r.Outcome))
+                .ThenBy(r => r.LastName)
+                .ThenBy(r => r.FirstName)
+                .ToList());
+
+            return model;
+        }
+
+        // ================================================================ Absent Participant Report
+
+        public AbsentReportViewModel GetAbsentReport(ReportScope scope, int? eventId, string search)
+        {
+            EnsureAllowed(scope);
+            var now = Clock();
+
+            var model = new AbsentReportViewModel
+            {
+                Events = GetEventOptions(scope),
+                Search = (search ?? string.Empty).Trim(),
+                GeneratedAt = now
+            };
+
+            var ev = FindEvent(scope, eventId ?? model.Events.FirstOrDefault()?.Id);
+            if (ev == null)
+            {
+                model.Message = NoEventMessage(model.Events.Count);
+                return model;
+            }
+
+            model.SelectedEventId = ev.Id;
+            model.Event = ToHeader(ev, now, "Absent participant report");
+
+            var effective = model.Event.Status;
+            model.IsFinal = effective == EventStatuses.Completed;
+
+            var all = LoadAttendanceRows(ev.Id, effective);
+            model.ConfirmedCount = all.Count;
+            model.ExcusedCount = all.Count(r => r.Outcome == ReportRules.Excused);
+            model.ExpectedCount = ReportRules.ExpectedAttendees(model.ConfirmedCount, model.ExcusedCount);
+
+            List<AttendanceReportRow> absentees;
+            if (effective == EventStatuses.Cancelled)
+            {
+                absentees = new List<AttendanceReportRow>();
+                model.Notice = "This event was cancelled, so nobody is counted as absent.";
+            }
+            else if (model.IsFinal)
+            {
+                absentees = all.Where(r => r.Outcome == ReportRules.Absent).ToList();
+            }
+            else
+            {
+                // Before the event ends nobody is absent yet: show who still has not checked in.
+                absentees = all.Where(r => r.Outcome == ReportRules.NotCheckedIn
+                                           || r.Outcome == ReportRules.Absent).ToList();
+                model.Notice = "This event has not ended yet. The list shows confirmed participants who have not checked in. "
+                    + "They are counted as absent automatically after "
+                    + model.Event.End.ToString(DateTimeFormat, CultureInfo.InvariantCulture) + ".";
+            }
+
+            model.AbsentCount = absentees.Count;
+            model.AbsentPercent = ReportRules.Percent(model.AbsentCount, model.ExpectedCount);
+
+            model.Rows = Number(ApplyPersonSearch(absentees, model.Search)
+                .OrderBy(r => r.LastName)
+                .ThenBy(r => r.FirstName)
+                .ToList());
+
+            return model;
+        }
+
         // ================================================================ Helpers
 
         private static void EnsureAllowed(ReportScope scope)
@@ -205,7 +327,91 @@ namespace ASI.Basecode.Services.Services
             return ScopedEvents(scope).FirstOrDefault(e => e.Id == id);
         }
 
-        private static ReportEventHeader ToHeader(Event ev, DateTime now)
+        private static string NoEventMessage(int eventCount)
+        {
+            return eventCount == 0
+                ? "There are no events to report on yet."
+                : "That event was not found among your organization's events.";
+        }
+
+        /// <summary>Confirmed registrations of one event, each with its attendance outcome.</summary>
+        private List<AttendanceReportRow> LoadAttendanceRows(int eventId, string effectiveEventStatus)
+        {
+            return _repo.GetRegistrations()
+                .Where(r => r.EventId == eventId
+                            && (r.Status == RegistrationStatuses.Registered || r.Status == RegistrationStatuses.Confirmed))
+                .ToList()
+                .Select(r => ToAttendanceRow(r, effectiveEventStatus))
+                .ToList();
+        }
+
+        private static AttendanceReportRow ToAttendanceRow(EventRegistration r, string effectiveEventStatus)
+        {
+            var s = r.Student;
+            var first = (s?.FirstName ?? string.Empty).Trim();
+            var last = (s?.LastName ?? string.Empty).Trim();
+            var outcome = ReportRules.AttendanceOutcome(r, effectiveEventStatus);
+            var a = r.Attendance;
+            var autoAbsent = a == null && outcome == ReportRules.Absent;
+
+            return new AttendanceReportRow
+            {
+                RegistrationId = r.Id,
+                StudentNumber = s?.StudentNumber ?? "—",
+                FirstName = first,
+                LastName = last,
+                FullName = (first + " " + last).Trim(),
+                Email = s?.Email ?? "—",
+                Phone = string.IsNullOrWhiteSpace(s?.PhoneNumber) ? "—" : s.PhoneNumber,
+                Program = ProgramOf(s),
+                Outcome = outcome,
+                IsAutoAbsent = autoAbsent,
+                CheckInTime = a?.CheckInTime,
+                CheckInTimeText = a != null && outcome != ReportRules.Absent && outcome != ReportRules.Excused
+                    ? a.CheckInTime.ToString(DateTimeFormat, CultureInfo.InvariantCulture)
+                    : "—",
+                Method = MethodLabel(a?.AttendanceMethod),
+                Notes = autoAbsent
+                    ? "No check-in recorded"
+                    : (string.IsNullOrWhiteSpace(a?.Notes) ? string.Empty : a.Notes.Trim())
+            };
+        }
+
+        private static string AttendanceNotice(ReportEventHeader ev)
+        {
+            if (ev.Status == EventStatuses.Cancelled)
+            {
+                return "This event was cancelled, so no attendance is expected.";
+            }
+            if (ev.Status != EventStatuses.Completed)
+            {
+                return "This event has not ended yet, so these numbers can still change. Participants without a check-in "
+                    + "are counted as absent automatically after " + ev.End.ToString(DateTimeFormat, CultureInfo.InvariantCulture) + ".";
+            }
+            return null;
+        }
+
+        private static IEnumerable<AttendanceReportRow> ApplyPersonSearch(IEnumerable<AttendanceReportRow> rows, string q)
+        {
+            if (string.IsNullOrEmpty(q))
+            {
+                return rows;
+            }
+            return rows.Where(r =>
+                Contains(r.FullName, q) || Contains(r.StudentNumber, q) ||
+                Contains(r.Email, q) || Contains(r.Program, q));
+        }
+
+        private static List<AttendanceReportRow> Number(List<AttendanceReportRow> rows)
+        {
+            for (var i = 0; i < rows.Count; i++)
+            {
+                rows[i].RowNumber = i + 1;
+            }
+            return rows;
+        }
+
+        private static ReportEventHeader ToHeader(Event ev, DateTime now, string reportName)
         {
             return new ReportEventHeader
             {
@@ -218,7 +424,9 @@ namespace ASI.Basecode.Services.Services
                 End = ev.EndTime,
                 ScheduleText = ScheduleText(ev.StartTime, ev.EndTime),
                 Status = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, now),
-                Capacity = ev.Capacity
+                Capacity = ev.Capacity,
+                ReportName = reportName,
+                GeneratedAt = now
             };
         }
 
@@ -255,6 +463,17 @@ namespace ASI.Basecode.Services.Services
             return "—";
         }
 
+        private static string MethodLabel(string method)
+        {
+            switch (method)
+            {
+                case "Event_QR": return "Event QR";
+                case "Individual_QR": return "Pass QR";
+                case "Manual": return "Manual";
+                default: return "—";
+            }
+        }
+
         /// <summary>"Nov 6, 2026 · 9:00 AM – 5:00 PM", or both full dates when it spans days.</summary>
         private static string ScheduleText(DateTime start, DateTime end)
         {
@@ -273,11 +492,24 @@ namespace ASI.Basecode.Services.Services
             return StatusAll;
         }
 
+        private static string NormalizeOutcomeFilter(string outcome)
+        {
+            var s = (outcome ?? string.Empty).Trim();
+            var match = OutcomeOrder.FirstOrDefault(o => string.Equals(o, s, StringComparison.OrdinalIgnoreCase));
+            return match ?? StatusAll;
+        }
+
         private static int StatusOrder(string displayStatus)
         {
             if (displayStatus == StatusConfirmed) return 0;
             if (displayStatus == RegistrationStatuses.Waitlisted) return 1;
             return 2;
+        }
+
+        private static int OutcomeRank(string outcome)
+        {
+            var i = Array.IndexOf(OutcomeOrder, outcome);
+            return i < 0 ? OutcomeOrder.Length : i;
         }
 
         private static bool Contains(string source, string term)

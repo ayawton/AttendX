@@ -1,0 +1,134 @@
+@model ASI.Basecode.Services.ServiceModels.Reports.AbsentReportViewModel
+@{
+    Layout = ViewData["ReportsLayout"] as string ?? "_OrganizerLayout";
+    ViewData["Title"] = "Absent participant report - AttendX";
+    ViewData["ActiveNav"] = "reports";
+    var ev = Model.Event;
+    var hasSearch = !string.IsNullOrWhiteSpace(Model.Search);
+    var countLabel = Model.IsFinal ? "Absent" : "Not checked in yet";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="sx-page-head rx-no-print">
+    <div>
+        <h1 class="sx-h1">Absent participant report</h1>
+        <p class="sx-subtitle">Confirmed participants who did not attend, with their contact details for follow-up. Viewing: @ViewData["ReportsScopeName"]</p>
+    </div>
+    @if (ev != null)
+    {
+        <div class="rx-head-actions"><partial name="_PrintButton" /></div>
+    }
+</div>
+
+<partial name="_ReportsNav" model='"absent"' />
+
+<!-- Filters -->
+<form method="get" asp-controller="Reports" asp-action="Absent" class="sx-card sx-card-pad rx-filters rx-no-print">
+    <label class="rx-field rx-field-wide">
+        <span>Event</span>
+        <select name="eventId" class="sx-select" onchange="this.form.submit()">
+            @if (Model.Events.Count == 0)
+            {
+                <option value="">No events yet</option>
+            }
+            @foreach (var option in Model.Events)
+            {
+                <option value="@option.Id" selected="@(option.Id == Model.SelectedEventId)">@option.Label</option>
+            }
+        </select>
+    </label>
+
+    <label class="rx-field rx-field-wide">
+        <span>Search</span>
+        <input type="search" name="q" value="@Model.Search" class="rx-input" placeholder="Name, Student ID, email or program" />
+    </label>
+
+    <div class="rx-filter-buttons">
+        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Apply</button>
+        @if (hasSearch)
+        {
+            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Reports" asp-action="Absent" asp-route-eventId="@Model.SelectedEventId">Reset</a>
+        }
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="rx-empty">@Model.Message</div>
+}
+
+@if (ev != null)
+{
+    <partial name="_ReportEventHeader" model="ev" />
+
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="rx-notice">@Model.Notice</div>
+    }
+
+    <div class="rx-stats">
+        <div class="rx-stat rx-stat-highlight">
+            <span class="rx-stat-label">@countLabel</span>
+            <strong class="rx-stat-value">@Model.AbsentCount</strong>
+            <span class="rx-stat-sub">@Model.AbsentPercent.ToString("0.#")% of @Model.ExpectedCount expected</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">Confirmed</span>
+            <strong class="rx-stat-value">@Model.ConfirmedCount</strong>
+            <span class="rx-stat-sub">registered participants</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">Excused</span>
+            <strong class="rx-stat-value">@Model.ExcusedCount</strong>
+            <span class="rx-stat-sub">not counted as absent</span>
+        </div>
+    </div>
+
+    <div class="sx-card rx-table-card">
+        <table class="rx-table">
+            <thead>
+                <tr>
+                    <th class="rx-num">#</th>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Program</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>How recorded</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="rx-table-empty">
+                            @(hasSearch ? "No participants match this search."
+                              : Model.IsFinal ? "Everyone who registered attended (or was excused)."
+                              : "Everyone confirmed has checked in so far.")
+                        </td>
+                    </tr>
+                }
+                @foreach (var row in Model.Rows)
+                {
+                    var howRecorded = row.Outcome == "Not checked in" ? "Not checked in yet"
+                                    : row.IsAutoAbsent ? "No check-in by the end of the event"
+                                    : string.IsNullOrEmpty(row.Notes) ? "Marked absent by staff"
+                                    : "Marked absent by staff: " + row.Notes;
+                    <tr>
+                        <td class="rx-num">@row.RowNumber</td>
+                        <td class="sx-mono">@row.StudentNumber</td>
+                        <td class="rx-strong">@row.FullName</td>
+                        <td>@row.Program</td>
+                        <td>@row.Email</td>
+                        <td class="sx-mono">@row.Phone</td>
+                        <td class="rx-muted">@howRecorded</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="rx-table-footer">Showing @Model.Rows.Count of @Model.AbsentCount</div>
+    </div>
+}

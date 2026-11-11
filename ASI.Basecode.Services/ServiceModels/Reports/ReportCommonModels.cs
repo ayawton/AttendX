@@ -14,7 +14,7 @@ namespace ASI.Basecode.Services.ServiceModels.Reports
         public string Label { get; set; }
     }
 
-    /// <summary>The event details printed at the top of every report.</summary>
+    /// <summary>The event details shown (and printed) at the top of every report.</summary>
     public class ReportEventHeader
     {
         public int Id { get; set; }
@@ -32,5 +32,10 @@ namespace ASI.Basecode.Services.ServiceModels.Reports
         public string Status { get; set; }
 
         public int Capacity { get; set; }
+
+        /// <summary>"Registration report", "Attendance report"... printed above the title on paper.</summary>
+        public string ReportName { get; set; }
+
+        public DateTime GeneratedAt { get; set; }
     }
 }
