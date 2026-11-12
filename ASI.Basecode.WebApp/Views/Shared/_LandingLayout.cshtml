@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F7F9F8" />
+    <title>@(ViewData["Title"] ?? "AttendX")</title>
+    <meta name="description" content="@(ViewData["Description"] ?? "AttendX gives student organizations a faster way to register attendees, scan them in, and keep attendance records that hold up.")" />
+    <meta property="og:title" content="@(ViewData["Title"] ?? "AttendX")" />
+    <meta property="og:description" content="@(ViewData["Description"] ?? "Campus events, accounted for.")" />
+    <meta property="og:type" content="website" />
+    <link rel="preload" href="~/fonts/geist/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/fonts/geist/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+</head>
+<body class="lp-body">
+    @RenderBody()
+    <script src="~/js/landing.js" asp-append-version="true"></script>
+</body>
+</html>
