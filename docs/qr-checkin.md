@@ -71,6 +71,9 @@ The camera API (`getUserMedia`) only works in a secure context: `https://` or `l
 
 A plain `http://192.168.x.x` URL will load the page but the browser will block the camera.
 
+For a two-device mobile hotspot setup, LAN binding, firewall rules, manual code fallback, and
+troubleshooting, see [qr-checkin-hotspot-setup.md](qr-checkin-hotspot-setup.md).
+
 ## Tests
 
 `ASI.Basecode.Tests` covers code formats, URL/code normalization, the Present/Late grace period, and
