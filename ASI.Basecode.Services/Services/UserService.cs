@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Mail;
 using static ASI.Basecode.Resources.Constants.Enums;
 
 namespace ASI.Basecode.Services.Services
@@ -17,11 +18,13 @@ namespace ASI.Basecode.Services.Services
     {
         private readonly IUserRepository _repository;
         private readonly IMapper _mapper;
+        private readonly IAuditService _audit;
 
-        public UserService(IUserRepository repository, IMapper mapper)
+        public UserService(IUserRepository repository, IMapper mapper, IAuditService audit = null)
         {
             _mapper = mapper;
             _repository = repository;
+            _audit = audit;
         }
 
         /// <summary>
@@ -304,9 +307,35 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException("Student ID Number is required.");
             }
 
+            if (studentNumber.Length > 50)
+            {
+                throw new InvalidDataException("Student ID Number must be 50 characters or fewer.");
+            }
+
             if (studentNumber.StartsWith("ORG-", StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidDataException("Student ID Number cannot start with 'ORG-'.");
+            }
+
+            var firstName = (model.FirstName ?? string.Empty).Trim();
+            var lastName = (model.LastName ?? string.Empty).Trim();
+            if (firstName.Length == 0 || lastName.Length == 0)
+            {
+                throw new InvalidDataException("First name and last name are required.");
+            }
+            if (firstName.Length > 100 || lastName.Length > 100)
+            {
+                throw new InvalidDataException("Names must be 100 characters or fewer.");
+            }
+            if (!string.IsNullOrWhiteSpace(model.Program) && model.Program.Trim().Length > 150)
+            {
+                throw new InvalidDataException("Course / Program must be 150 characters or fewer.");
+            }
+
+            var passwordError = ValidatePassword(model.Password);
+            if (passwordError != null)
+            {
+                throw new InvalidDataException(passwordError);
             }
 
             if (!CourseHasOrganization(model.Program))
@@ -317,6 +346,11 @@ namespace ASI.Basecode.Services.Services
             var email = !string.IsNullOrWhiteSpace(model.Email)
                 ? model.Email.Trim()
                 : $"{studentNumber.ToLowerInvariant()}@student.attendx.edu";
+
+            if (email.Length > 150 || !IsValidEmail(email))
+            {
+                throw new InvalidDataException("Enter a valid email address of 150 characters or fewer.");
+            }
 
             if (_repository.GetUsers().Any(x => x.StudentNumber == studentNumber || x.Email == email))
             {
@@ -329,8 +363,8 @@ namespace ASI.Basecode.Services.Services
             {
                 UserId = "Student",
                 StudentNumber = studentNumber,
-                FirstName = model.FirstName?.Trim() ?? string.Empty,
-                LastName = model.LastName?.Trim() ?? string.Empty,
+                FirstName = firstName,
+                LastName = lastName,
                 Email = email,
                 Program = model.Program?.Trim(),
                 PasswordHash = PasswordManager.EncryptPassword(model.Password),
@@ -361,6 +395,10 @@ namespace ASI.Basecode.Services.Services
                     });
                 }
             }
+
+            _audit?.Record("Users", "Registered", user.Id,
+                $"Student account {user.FirstName} {user.LastName} ({studentNumber}) registered and is pending approval.",
+                user.Id);
         }
 
         public List<string> GetTakenCourses()
@@ -433,6 +471,36 @@ namespace ASI.Basecode.Services.Services
             {
                 throw new InvalidDataException("Please select a course/program for this organization.");
             }
+            if (course.Length > 150)
+            {
+                throw new InvalidDataException("Course / Program must be 150 characters or fewer.");
+            }
+            if (string.IsNullOrWhiteSpace(orgName))
+            {
+                throw new InvalidDataException("Organization name is required.");
+            }
+            if (orgName.Length > 150)
+            {
+                throw new InvalidDataException("Organization name must be 150 characters or fewer.");
+            }
+            if (string.IsNullOrWhiteSpace(contactEmail) || contactEmail.Length > 150 || !IsValidEmail(contactEmail))
+            {
+                throw new InvalidDataException("Enter a valid contact email address of 150 characters or fewer.");
+            }
+            if (!string.IsNullOrWhiteSpace(model.Description) && model.Description.Trim().Length > 2000)
+            {
+                throw new InvalidDataException("Description must be 2,000 characters or fewer.");
+            }
+            if ((model.FirstName ?? "").Trim().Length > 100 || (model.LastName ?? "").Trim().Length > 100)
+            {
+                throw new InvalidDataException("Admin names must be 100 characters or fewer.");
+            }
+
+            var passwordError = ValidatePassword(model.Password);
+            if (passwordError != null)
+            {
+                throw new InvalidDataException(passwordError);
+            }
 
             if (_repository.GetOrganizations().Any(o => (o.Status == "Active" || o.Status == "Pending") && o.Course == course))
             {
@@ -462,6 +530,10 @@ namespace ASI.Basecode.Services.Services
             };
 
             _repository.AddOrganization(organization);
+
+            _audit?.Record("Organizations", "Registered", organization.Id,
+                $"Organization {orgName} ({generatedOrgId}) registered for {course} and is pending approval.",
+                null, generatedOrgId);
 
             return generatedOrgId;
         }
@@ -579,74 +651,53 @@ namespace ASI.Basecode.Services.Services
 
         private Organization ResolveOrganizationForUser(string loginId, string orgNameFromSession, out bool canEdit)
         {
-            canEdit = true;
-            var allOrgs = _repository.GetOrganizations().ToList();
-            if (allOrgs.Count == 0)
+            canEdit = false;
+            if (string.IsNullOrWhiteSpace(loginId))
             {
                 return null;
             }
 
-            var activeOrgs = allOrgs.Where(o => string.Equals(o.Status, "Active", StringComparison.OrdinalIgnoreCase)).ToList();
-            var pool = activeOrgs.Count > 0 ? activeOrgs : allOrgs;
-
-            if (!string.IsNullOrWhiteSpace(loginId))
+            var activeOrgs = _repository.GetOrganizations()
+                .Where(o => o.Status == "Active")
+                .ToList();
+            if (activeOrgs.Count == 0)
             {
-                var cleanId = loginId.Trim();
-
-                // 1. Direct Organization account login (e.g. ORG-BSCS-1001)
-                var byOrgId = pool.FirstOrDefault(o =>
-                    o.OrganizationId != null &&
-                    string.Equals(o.OrganizationId, cleanId, StringComparison.OrdinalIgnoreCase));
-                if (byOrgId != null)
-                {
-                    canEdit = true;
-                    return byOrgId;
-                }
-
-                // 2. Staff / Officer / Admin user login via StudentNumber -> read-only view of their organization profile
-                var user = _repository.GetUsers().FirstOrDefault(u => u.StudentNumber == cleanId);
-                if (user != null)
-                {
-                    canEdit = false;
-
-                    var memberships = _repository.GetOrganizationMembers()
-                        .Where(m => m.UserId == user.Id && m.Status == "Active")
-                        .ToList();
-
-                    var primaryMembership = memberships
-                        .OrderBy(m => m.MemberRole == "Admin" ? 0 : (m.MemberRole == "Officer" ? 1 : (m.MemberRole == "Staff" ? 2 : 3)))
-                        .FirstOrDefault();
-
-                    if (primaryMembership != null)
-                    {
-                        var memberOrg = pool.FirstOrDefault(o => o.Id == primaryMembership.OrganizationId);
-                        if (memberOrg != null)
-                        {
-                            return memberOrg;
-                        }
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(user.Program))
-                    {
-                        var courseOrg = pool.FirstOrDefault(o => string.Equals(o.Course, user.Program, StringComparison.OrdinalIgnoreCase));
-                        if (courseOrg != null)
-                        {
-                            return courseOrg;
-                        }
-                    }
-                }
+                return null;
             }
 
-            if (!string.IsNullOrWhiteSpace(orgNameFromSession))
+            var cleanId = loginId.Trim();
+
+            // 1. Direct Organization account login (e.g. ORG-BSCS-1001).
+            var byOrgId = activeOrgs.FirstOrDefault(o =>
+                o.OrganizationId != null &&
+                string.Equals(o.OrganizationId.Trim(), cleanId, StringComparison.OrdinalIgnoreCase));
+            if (byOrgId != null)
             {
-                var byName = pool.FirstOrDefault(o => string.Equals(o.Name, orgNameFromSession.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (byName != null)
-                {
-                    return byName;
-                }
+                canEdit = true;
+                return byOrgId;
             }
 
-            return pool.FirstOrDefault(o => !string.IsNullOrWhiteSpace(o.OrganizationId)) ?? pool.First();
+            // 2. Active student staff account -> read-only organization profile for that membership only.
+            var user = _repository.GetUsers()
+                .FirstOrDefault(u => u.StudentNumber == cleanId && u.Status == "Active");
+            if (user == null)
+            {
+                return null;
+            }
+
+            var primaryMembership = _repository.GetOrganizationMembers()
+                .Where(m => m.UserId == user.Id && m.Status == "Active")
+                .ToList()
+                .Where(m => string.Equals(m.MemberRole, "Admin", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(m.MemberRole, "Officer", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(m.MemberRole, "Staff", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(m => string.Equals(m.MemberRole, "Admin", StringComparison.OrdinalIgnoreCase) ? 0
+                    : (string.Equals(m.MemberRole, "Officer", StringComparison.OrdinalIgnoreCase) ? 1 : 2))
+                .FirstOrDefault();
+
+            return primaryMembership == null
+                ? null
+                : activeOrgs.FirstOrDefault(o => o.Id == primaryMembership.OrganizationId);
         }
 
         private static OrganizationProfileViewModel MapToOrganizationProfileViewModel(Organization org, bool canEdit)
@@ -665,6 +716,32 @@ namespace ASI.Basecode.Services.Services
                 LogoUrl = org.LogoUrl,
                 CanEdit = canEdit
             };
+        }
+
+        private static string ValidatePassword(string password)
+        {
+            if (string.IsNullOrWhiteSpace(password)) return "A password is required.";
+            if (password.Length < 8) return "Password must be at least 8 characters.";
+            if (password.Length > 100) return "Password must be 100 characters or fewer.";
+            if (!password.Any(char.IsLetter) || !password.Any(char.IsDigit))
+            {
+                return "Password must contain at least one letter and one number.";
+            }
+            return null;
+        }
+
+        private static bool IsValidEmail(string email)
+        {
+            try
+            {
+                var address = new MailAddress(email);
+                return string.Equals(address.Address, email, StringComparison.OrdinalIgnoreCase)
+                       && address.Host.Contains('.');
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
         }
 
         private static string GetCourseAcronym(string course)

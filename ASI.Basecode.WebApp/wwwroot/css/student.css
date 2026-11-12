@@ -350,10 +350,7 @@ html, body { margin: 0; padding: 0; }
 .sx-pass .sx-notice { text-align: left; margin-bottom: 16px; }
 .sx-pass .sx-btn-block + .sx-btn-block { margin-top: 10px; }
 
-/* ---------- Scan event QR ---------- */
-
-.sx-scan-event { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; margin: 24px 0 16px; }
-.sx-scan-event .sx-muted-sm { margin-top: 4px !important; }
+/* ---------- Camera scanner ---------- */
 
 .sx-scan-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 

@@ -29,8 +29,6 @@ public partial class Event
 
     public bool AllowWaitlist { get; set; }
 
-    public string EventQrCode { get; set; }
-
     public string Status { get; set; }
 
     public string CancellationReason { get; set; }

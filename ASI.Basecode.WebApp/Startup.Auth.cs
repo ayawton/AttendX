@@ -42,7 +42,7 @@ namespace ASI.Basecode.WebApp
                     Name = $"{this._environment.ApplicationName}_{token.CookieName}"
                 };
                 options.LoginPath = new PathString("/Account/Login");
-                options.AccessDeniedPath = new PathString("/html/Forbidden.html");
+                options.AccessDeniedPath = new PathString("/Account/AccessDenied");
                 options.ReturnUrlParameter = "ReturnUrl";
                 options.TicketDataFormat = new CustomJwtDataFormat(SecurityAlgorithms.HmacSha256, _tokenValidationParameters, Configuration, tokenProviderOptionsFactory);
             });
@@ -53,6 +53,10 @@ namespace ASI.Basecode.WebApp
                 {
                     policy.RequireAuthenticatedUser();
                 });
+
+                options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
+                options.AddPolicy("OrganizerWorkspace", policy => policy.RequireRole("Organizer", "Staff"));
+                options.AddPolicy("StudentWorkspace", policy => policy.RequireRole("Student", "Staff"));
             });
 
             this._services.AddMvc(options =>

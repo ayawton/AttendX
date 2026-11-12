@@ -125,6 +125,7 @@ public partial class AttendxDbContext : DbContext
 
             entity.HasOne(d => d.Registration).WithOne(p => p.Attendance)
                 .HasForeignKey<Attendance>(d => d.RegistrationId)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_attendances_registrations");
 
             entity.HasOne(d => d.Student).WithMany(p => p.AttendanceStudents)
@@ -163,6 +164,7 @@ public partial class AttendxDbContext : DbContext
 
             entity.HasOne(d => d.Attendance).WithMany(p => p.AttendanceModificationLogs)
                 .HasForeignKey(d => d.AttendanceId)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_mod_logs_attendances");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AttendanceModificationLogCreatedByNavigations)
@@ -183,8 +185,6 @@ public partial class AttendxDbContext : DbContext
 
             entity.HasIndex(e => e.Status, "IX_events_status");
 
-            entity.HasIndex(e => e.EventQrCode, "UQ_events_event_qr_code").IsUnique();
-
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.AllowWaitlist).HasColumnName("allow_waitlist");
             entity.Property(e => e.CancellationReason).HasColumnName("cancellation_reason");
@@ -196,9 +196,6 @@ public partial class AttendxDbContext : DbContext
             entity.Property(e => e.CreatedTime).HasColumnName("created_time");
             entity.Property(e => e.Description).HasColumnName("description");
             entity.Property(e => e.EndTime).HasColumnName("end_time");
-            entity.Property(e => e.EventQrCode)
-                .HasMaxLength(100)
-                .HasColumnName("event_qr_code");
             entity.Property(e => e.OrganizationId).HasColumnName("organization_id");
             entity.Property(e => e.PosterUrl)
                 .HasMaxLength(255)
@@ -273,6 +270,7 @@ public partial class AttendxDbContext : DbContext
 
             entity.HasOne(d => d.Event).WithMany(p => p.EventRegistrations)
                 .HasForeignKey(d => d.EventId)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_registrations_events");
 
             entity.HasOne(d => d.Student).WithMany(p => p.EventRegistrationStudents)

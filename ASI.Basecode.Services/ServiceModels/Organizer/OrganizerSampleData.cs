@@ -53,8 +53,6 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
 
         public static IList<CheckInItemViewModel> LatestCheckIns { get; } = new List<CheckInItemViewModel>();
 
-        public static IList<string> SamplePasses { get; } = new List<string>();
-
         public static IList<WalkInStudentViewModel> WalkInStudents { get; } = new List<WalkInStudentViewModel>();
 
         public static IList<string> LifecycleStatuses { get; } = new List<string>

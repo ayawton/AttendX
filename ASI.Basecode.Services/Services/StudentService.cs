@@ -16,27 +16,27 @@ namespace ASI.Basecode.Services.Services
         private readonly IUserRepository _users;
         private readonly IEventRepository _events;
         private readonly IEventRegistrationRepository _registrations;
-        private readonly IAttendanceRepository _attendances;
         private readonly INotificationRepository _notifications;
+        private readonly IAuditService _audit;
 
         public StudentService(
             IUnitOfWork uow,
             IUserRepository users,
             IEventRepository events,
             IEventRegistrationRepository registrations,
-            IAttendanceRepository attendances,
-            INotificationRepository notifications)
+            INotificationRepository notifications,
+            IAuditService audit = null)
         {
             _uow = uow;
             _users = users;
             _events = events;
             _registrations = registrations;
-            _attendances = attendances;
             _notifications = notifications;
+            _audit = audit;
         }
 
         /// <summary>Clock used by every rule. Server local time (PHT on the project machines); tests replace it.</summary>
-        public Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+        public Func<DateTime> Clock { get; set; } = () => AppClock.Now;
 
         // ------------------------------------------------------------------ identity
 
@@ -101,15 +101,11 @@ namespace ASI.Basecode.Services.Services
             var counts = TakenCounts(confirmed.Select(r => r.EventId).Concat(discover.Select(e => e.Id)).ToList());
 
             var next = confirmed.FirstOrDefault();
-            var checkIn = confirmed.FirstOrDefault(r =>
-                r.Attendance == null
-                && EventRules.EffectiveStatus(r.Event.Status, r.Event.StartTime, r.Event.EndTime, now) == EventStatuses.Ongoing);
 
             return new StudentDashboardViewModel
             {
                 Student = ToSummary(user),
                 NextEvent = next == null ? null : ToCard(next.Event, counts, now),
-                CheckInEvent = checkIn == null ? null : ToCard(checkIn.Event, counts, now),
                 ConfirmedUpcoming = confirmed.Count,
                 Waitlisted = waitlisted,
                 Upcoming = discover.Select(e => ToCard(e, counts, now)).ToList()
@@ -257,7 +253,15 @@ namespace ASI.Basecode.Services.Services
                 var taken = _registrations.GetRegistrationsLight().Count(r =>
                     r.EventId == eventId && (r.Status == RegistrationStatuses.Registered || r.Status == RegistrationStatuses.Confirmed));
                 var hasPlace = taken < ev.Capacity;
+                if (!hasPlace && !ev.AllowWaitlist)
+                {
+                    return ServiceResult.Fail(
+                        $"This event has reached its maximum capacity ({ev.Capacity}) and waitlist is disabled.",
+                        "CapacityFull");
+                }
+
                 var status = hasPlace ? RegistrationStatuses.Registered : RegistrationStatuses.Waitlisted;
+                int registrationId;
 
                 if (existing != null)
                 {
@@ -265,24 +269,31 @@ namespace ASI.Basecode.Services.Services
                     existing.Status = status;
                     existing.CancelledAt = null;
                     existing.CancellationReason = null;
+                    if (string.IsNullOrWhiteSpace(existing.IndividualQrCode))
+                    {
+                        existing.IndividualQrCode = QrCodes.NewPassCode(eventId, studentId);
+                    }
                     existing.UpdatedBy = studentId;
                     existing.UpdatedTime = now;
                     _registrations.Save();
+                    registrationId = existing.Id;
                 }
                 else
                 {
-                    _registrations.Add(new EventRegistration
+                    var registration = new EventRegistration
                     {
                         EventId = eventId,
                         StudentId = studentId,
                         Status = status,
                         // The column is unique and a unique constraint allows only one NULL, so every row gets a code.
-                        IndividualQrCode = NewPassCode(eventId, studentId),
+                        IndividualQrCode = QrCodes.NewPassCode(eventId, studentId),
                         CreatedBy = studentId,
                         CreatedTime = now,
                         UpdatedBy = studentId,
                         UpdatedTime = now
-                    });
+                    };
+                    _registrations.Add(registration);
+                    registrationId = registration.Id;
                 }
 
                 if (hasPlace)
@@ -297,6 +308,11 @@ namespace ASI.Basecode.Services.Services
                 }
 
                 tx.Commit();
+
+                _audit?.Record("Registrations", "Student registered", registrationId,
+                    $"{student.FirstName} {student.LastName} ({student.StudentNumber}) registered for '{ev.Title}' as {status}.",
+                    studentId);
+
                 return hasPlace
                     ? ServiceResult.Ok("You're registered for " + ev.Title + ".", "Registered")
                     : ServiceResult.Ok("This event is full, so you've been added to the waitlist.", "Waitlisted");
@@ -351,10 +367,19 @@ namespace ASI.Basecode.Services.Services
                         _registrations.Save();
                         Notify(next.StudentId, eventId, "Promotion", "A place opened up",
                             "Good news! You've moved off the waitlist for " + title + ". Your registration is now confirmed.", now);
+
+                        _audit?.Record("Registrations", "Waitlist promoted", next.Id,
+                            $"Registration #{next.Id} was promoted from the waitlist for '{title}' after a student cancellation.",
+                            null);
                     }
                 }
 
                 tx.Commit();
+
+                _audit?.Record("Registrations", "Cancelled by student", reg.Id,
+                    $"Student #{studentId} cancelled their registration for '{title}'. The record was kept.",
+                    studentId);
+
                 return ServiceResult.Ok("Your registration for " + title + " was cancelled.");
             }
         }
@@ -406,6 +431,8 @@ namespace ASI.Basecode.Services.Services
             };
         }
 
+        // ------------------------------------------------------------------ individual pass
+
         public PassViewModel GetPass(int studentId, int eventId)
         {
             var now = Clock();
@@ -417,6 +444,15 @@ namespace ASI.Basecode.Services.Services
                 return null;
             }
 
+            // Registrations created before the pass column existed have no code yet: issue one now.
+            if (string.IsNullOrWhiteSpace(reg.IndividualQrCode))
+            {
+                reg.IndividualQrCode = QrCodes.NewPassCode(eventId, studentId);
+                reg.UpdatedBy = studentId;
+                reg.UpdatedTime = now;
+                _registrations.Save();
+            }
+
             var counts = TakenCounts(new List<int> { eventId });
             return new PassViewModel
             {
@@ -425,137 +461,6 @@ namespace ASI.Basecode.Services.Services
                 RegistrationStatus = RegistrationStatuses.Display(reg.Status),
                 AttendanceStatus = AttendanceText(reg, now),
                 QrValue = reg.IndividualQrCode
-            };
-        }
-
-        // ------------------------------------------------------------------ check-in
-
-        public ScanViewModel GetScan(int studentId, int eventId)
-        {
-            var now = Clock();
-            var user = RequireUser(studentId);
-            var ev = _events.GetEvents().FirstOrDefault(e => e.Id == eventId);
-            if (ev == null)
-            {
-                return null;
-            }
-
-            var reg = _registrations.GetRegistrations()
-                .FirstOrDefault(r => r.EventId == eventId && r.StudentId == studentId);
-            var counts = TakenCounts(new List<int> { eventId });
-            var effective = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, now);
-
-            string state;
-            string message;
-            if (reg == null || !RegistrationStatuses.IsConfirmed(reg.Status))
-            {
-                state = "NotRegistered";
-                message = "You need a confirmed registration for this event before you can check in.";
-            }
-            else if (reg.Attendance != null)
-            {
-                state = "CheckedIn";
-                message = "You're already checked in (" + reg.Attendance.Status + ").";
-            }
-            else if (effective == EventStatuses.Completed || effective == EventStatuses.Cancelled)
-            {
-                state = "Ended";
-                message = effective == EventStatuses.Cancelled ? "This event has been cancelled." : "This event has ended, so check-in is closed.";
-            }
-            else if (effective != EventStatuses.Ongoing)
-            {
-                state = "NotStarted";
-                message = "Check-in opens when the event starts at " + ev.StartTime.ToString("h:mm tt", CultureInfo.InvariantCulture) + ".";
-            }
-            else
-            {
-                state = "Ready";
-                message = "Ready for a confirmed registration. Scan outcomes will remain here.";
-            }
-
-            return new ScanViewModel
-            {
-                Event = ToCard(ev, counts, now),
-                Student = ToSummary(user),
-                State = state,
-                StateMessage = message
-            };
-        }
-
-        public CheckInResult CheckIn(int studentId, int eventId, string scannedCode)
-        {
-            var now = Clock();
-            var reg = _registrations.GetRegistrations()
-                .FirstOrDefault(r => r.EventId == eventId && r.StudentId == studentId);
-            if (reg == null || !RegistrationStatuses.IsConfirmed(reg.Status))
-            {
-                return CheckInFail("You need a confirmed registration for this event before you can check in.", "NotRegistered");
-            }
-
-            var ev = reg.Event;
-            if (reg.Attendance != null)
-            {
-                return CheckInFail("You're already checked in for this event.", "AlreadyCheckedIn");
-            }
-
-            var effective = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, now);
-            if (effective == EventStatuses.Cancelled)
-            {
-                return CheckInFail("This event has been cancelled.", "Ended");
-            }
-            if (effective == EventStatuses.Completed)
-            {
-                return CheckInFail("This event has ended, so check-in is closed.", "Ended");
-            }
-            if (effective != EventStatuses.Ongoing)
-            {
-                return CheckInFail("Check-in opens when the event starts at " + ev.StartTime.ToString("h:mm tt", CultureInfo.InvariantCulture) + ".", "NotStarted");
-            }
-
-            if (string.IsNullOrWhiteSpace(ev.EventQrCode))
-            {
-                return CheckInFail("This event doesn't have a check-in code yet. Please ask the event staff.", "NoCode");
-            }
-            if (!EventRules.CodesMatch(scannedCode, ev.EventQrCode))
-            {
-                return CheckInFail("That code doesn't match this event. Scan the event QR shown at the venue.", "InvalidCode");
-            }
-
-            var status = EventRules.AttendanceStatusFor(ev.StartTime, now);
-            try
-            {
-                _attendances.Add(new Attendance
-                {
-                    RegistrationId = reg.Id,
-                    EventId = eventId,
-                    StudentId = studentId,
-                    CheckInTime = now,
-                    AttendanceMethod = "Event_QR",
-                    Status = status,
-                    CreatedBy = studentId,
-                    CreatedTime = now,
-                    UpdatedBy = studentId,
-                    UpdatedTime = now
-                });
-            }
-            catch (Exception) when (_attendances.GetAttendances().Any(a => a.RegistrationId == reg.Id))
-            {
-                // UQ_attendances_registration: a second scan raced the first one.
-                return CheckInFail("You're already checked in for this event.", "AlreadyCheckedIn");
-            }
-
-            Notify(studentId, eventId, "Attendance", "Attendance recorded",
-                "You're checked in for " + ev.Title + " (" + status + ").", now);
-
-            return new CheckInResult
-            {
-                Success = true,
-                Code = status,
-                AttendanceStatus = status,
-                CheckedInAt = now.ToString("h:mm tt", CultureInfo.InvariantCulture),
-                Message = status == "Late"
-                    ? "You're checked in, recorded as Late."
-                    : "You're checked in. Enjoy the event!"
             };
         }
 
@@ -645,6 +550,23 @@ namespace ASI.Basecode.Services.Services
             var phone = (form.Phone ?? string.Empty).Trim();
             var program = (form.Program ?? string.Empty).Trim();
 
+            if (fullName.Length > 200)
+            {
+                result.Errors["FullName"] = "Your name must be 200 characters or fewer.";
+            }
+            if (email.Length > 150 || (email.Length > 0 && !LooksLikeEmail(email)))
+            {
+                result.Errors["Email"] = "Enter a valid email address of 150 characters or fewer.";
+            }
+            if (phone.Length > 30)
+            {
+                result.Errors["Phone"] = "Phone number must be 30 characters or fewer.";
+            }
+            if (program.Length > 150)
+            {
+                result.Errors["Program"] = "Program must be 150 characters or fewer.";
+            }
+
             string first = user.FirstName;
             string last = user.LastName;
             if (!string.Equals(fullName, FullName(user), StringComparison.Ordinal))
@@ -685,6 +607,9 @@ namespace ASI.Basecode.Services.Services
             user.UpdatedTime = Clock();
             _users.UpdateUser(user);
 
+            _audit?.Record("Security", "Profile updated", studentId,
+                $"Student #{studentId} updated their profile details.", studentId);
+
             return ServiceResult.Ok("Your profile was updated.");
         }
 
@@ -701,9 +626,18 @@ namespace ASI.Basecode.Services.Services
             {
                 result.Errors["CurrentPassword"] = "Your current password is incorrect.";
             }
-            if ((model.NewPassword ?? string.Empty).Length < 8)
+            var newPassword = model.NewPassword ?? string.Empty;
+            if (newPassword.Length < 8)
             {
                 result.Errors["NewPassword"] = "Use at least 8 characters.";
+            }
+            else if (newPassword.Length > 100)
+            {
+                result.Errors["NewPassword"] = "Password must be 100 characters or fewer.";
+            }
+            else if (!newPassword.Any(char.IsLetter) || !newPassword.Any(char.IsDigit))
+            {
+                result.Errors["NewPassword"] = "Password must contain at least one letter and one number.";
             }
             else if (model.NewPassword == model.CurrentPassword)
             {
@@ -725,7 +659,20 @@ namespace ASI.Basecode.Services.Services
             user.UpdatedBy = studentId;
             user.UpdatedTime = Clock();
             _users.UpdateUser(user);
+
+            _audit?.Record("Security", "Password changed", studentId,
+                $"Student #{studentId} changed their password.", studentId);
+
             return ServiceResult.Ok("Your password was changed.");
+        }
+
+        private static bool LooksLikeEmail(string value)
+        {
+            var at = value.IndexOf('@');
+            return at > 0
+                   && at < value.Length - 3
+                   && value.IndexOf('.', at) > at + 1
+                   && !value.Contains(' ');
         }
 
         public ServiceResult SetAvatar(int studentId, string avatarUrl)
@@ -775,12 +722,6 @@ namespace ASI.Basecode.Services.Services
                 AccountStatus = user.Status,
                 AvatarUrl = user.AvatarUrl
             };
-        }
-
-        private static string NewPassCode(int eventId, int studentId)
-        {
-            return "AXP-" + eventId.ToString(CultureInfo.InvariantCulture) + "-" + studentId.ToString(CultureInfo.InvariantCulture)
-                   + "-" + Guid.NewGuid().ToString("N").Substring(0, 12).ToUpperInvariant();
         }
 
         /// <summary>Number of confirmed registrations per event, for availability text.</summary>
@@ -846,11 +787,6 @@ namespace ASI.Basecode.Services.Services
                 CanCancel = canCancel,
                 CancelLabel = reg.Status == RegistrationStatuses.Waitlisted ? "Leave waitlist" : "Cancel registration"
             };
-        }
-
-        private static CheckInResult CheckInFail(string message, string code)
-        {
-            return new CheckInResult { Success = false, Message = message, Code = code };
         }
 
         private void Notify(int userId, int? eventId, string type, string title, string message, DateTime now)

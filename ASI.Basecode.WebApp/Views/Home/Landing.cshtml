@@ -1,0 +1,354 @@
+@{
+    Layout = "_LandingLayout";
+    ViewData["Title"] = "AttendX — Campus events, accounted for";
+    ViewData["Description"] = "AttendX gives student organizations a faster way to register attendees, scan them in, and keep attendance records that hold up.";
+
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var loginHref = Url.Content("~/Account/Login");
+    var primaryHref = signedIn ? Url.Action("Index", "Home") : Url.Action("Register", "Account");
+    var primaryLabel = signedIn ? "Open workspace" : "Create an account";
+    var secondaryHref = signedIn ? Url.Action("Index", "Events") : loginHref;
+    var secondaryLabel = signedIn ? "Browse events" : "Sign in";
+}
+
+<a class="lp-skip" href="#main">Skip to content</a>
+
+<div class="lp-nav-wrap">
+    <nav class="lp-nav" aria-label="Primary">
+        <a class="lp-logo" href="/" aria-label="AttendX home">Attend<span>X</span></a>
+
+        <div class="lp-nav-links" id="landing-menu">
+            <a href="#product">Product</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#organizations">For organizations</a>
+            <a href="#faq">FAQ</a>
+            <div class="lp-nav-mobile-actions">
+                <a class="lp-nav-signin" href="@secondaryHref">@secondaryLabel</a>
+                <a class="lp-btn lp-btn-primary lp-btn-sm" href="@primaryHref">@primaryLabel</a>
+            </div>
+        </div>
+
+        <div class="lp-nav-actions">
+            <a class="lp-nav-signin" href="@secondaryHref">@secondaryLabel</a>
+            <a class="lp-btn lp-btn-primary lp-btn-sm" href="@primaryHref">@primaryLabel</a>
+        </div>
+
+        <button class="lp-nav-toggle" type="button" aria-label="Open menu" aria-controls="landing-menu" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+    </nav>
+</div>
+
+<main id="main">
+    <section class="lp-hero">
+        <div class="lp-wrap lp-hero-grid">
+            <div class="lp-hero-copy" data-reveal>
+                <p class="lp-eyebrow">For student organizations</p>
+                <h1>Every headcount, accounted for.</h1>
+                <p class="lp-hero-sub">Register attendees, scan them in, and keep an attendance record that holds up. Built for student organizations.</p>
+                <div class="lp-actions">
+                    <a class="lp-btn lp-btn-primary" href="@primaryHref">@primaryLabel<span class="lp-btn-icon" aria-hidden="true">↗</span></a>
+                    <a class="lp-btn lp-btn-ghost" href="@secondaryHref">@secondaryLabel</a>
+                </div>
+            </div>
+
+            <div class="lp-hero-visual" data-reveal data-reveal-delay="120">
+                <div class="lp-shot-shell">
+                    <div class="lp-shot-core">
+                        <img src="~/img/landing/hero-workspace.png" width="1848" height="1353" alt="AttendX organizer workspace showing an event, registrations, and attendance." fetchpriority="high" />
+                    </div>
+                </div>
+                <div class="lp-float-card lp-float-checkin" aria-label="Example check-in confirmation">
+                    <span class="lp-float-icon">✓</span>
+                    <div>
+                        <strong>Attendance recorded</strong>
+                        <span>Ana Cruz · Present · 9:05 AM</span>
+                    </div>
+                </div>
+                <div class="lp-float-card lp-float-live" aria-label="Event is live">
+                    <span class="lp-live-dot"></span>
+                    <span>Event in progress</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="lp-wrap lp-role-strip" data-reveal data-reveal-delay="180">
+            <span>Built for the people running the room</span>
+            <div>
+                <strong>Students</strong>
+                <strong>Organization officers</strong>
+                <strong>Event staff</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-section lp-preview-section">
+        <div class="lp-wrap">
+            <div class="lp-section-head lp-section-head-row" data-reveal>
+                <div>
+                    <h2>The attendance trail, as it happens.</h2>
+                    <p>Every check-in carries a name, a method, a status, and a timestamp.</p>
+                </div>
+                <span class="lp-preview-badge">Product preview</span>
+            </div>
+
+            <div class="lp-checkin-preview" data-reveal data-reveal-delay="100">
+                <div class="lp-checkin-row">
+                    <span class="lp-avatar">AL</span>
+                    <div><strong>Antonio Lentejas</strong><span>18972141 · Computer Science</span></div>
+                    <span class="lp-method">Pass scan</span>
+                    <span class="lp-status lp-status-present">Present</span>
+                    <span class="lp-time">9:05 AM</span>
+                </div>
+                <div class="lp-checkin-row">
+                    <span class="lp-avatar">AC</span>
+                    <div><strong>Anton Cruz</strong><span>2024-00123 · Information Technology</span></div>
+                    <span class="lp-method">Pass scan</span>
+                    <span class="lp-status lp-status-late">Late</span>
+                    <span class="lp-time">9:22 AM</span>
+                </div>
+                <div class="lp-checkin-row">
+                    <span class="lp-avatar">SG</span>
+                    <div><strong>Shawn Levi Godinez</strong><span>18991216 · Information Systems</span></div>
+                    <span class="lp-method">Manual correction</span>
+                    <span class="lp-status lp-status-excused">Excused</span>
+                    <span class="lp-time">9:31 AM</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-section" id="product">
+        <div class="lp-wrap">
+            <div class="lp-section-head" data-reveal>
+                <h2>One product, from the door to the record.</h2>
+                <p>Registration, check-in, and attendance live in the same place, so nobody has to reconcile a clipboard after the event.</p>
+            </div>
+
+            <div class="lp-bento">
+                <article class="lp-bento-card lp-bento-qr" data-reveal>
+                    <div class="lp-bento-copy">
+                        <h3>One pass. One record.</h3>
+                        <p>Each confirmed student gets a personal QR pass. Event staff scan it at the door, and the record is created on the server.</p>
+                    </div>
+                    <div class="lp-qr-stage">
+                        <img src="~/img/sample-qr.svg" width="180" height="180" alt="Example student pass QR code" loading="lazy" />
+                        <span class="lp-qr-caption">Student pass · AXP-…</span>
+                    </div>
+                </article>
+
+                <article class="lp-bento-card lp-bento-pass" data-reveal data-reveal-delay="80">
+                    <div class="lp-bento-copy">
+                        <h3>No shared event code.</h3>
+                        <p>Students cannot check themselves in. Only staff scan passes, so a code sent to a group chat cannot mark someone present at home.</p>
+                    </div>
+                    <div class="lp-pass-shot">
+                        <img src="~/img/landing/student-pass-card.png" width="675" height="1130" alt="Student individual pass with a QR code." loading="lazy" />
+                    </div>
+                </article>
+
+                <article class="lp-bento-card lp-bento-dashboard" data-reveal>
+                    <div class="lp-bento-copy">
+                        <h3>The room, in one view.</h3>
+                        <p>See who is registered, who is checked in, and who still needs a follow-up.</p>
+                    </div>
+                    <div class="lp-bento-figures" aria-hidden="true">
+                        <span><strong>Registered</strong><small>Who is expected</small></span>
+                        <span><strong>Checked in</strong><small>Who is in the room</small></span>
+                        <span><strong>Follow-ups</strong><small>Who still needs a nudge</small></span>
+                    </div>
+                </article>
+
+                <article class="lp-bento-card lp-bento-manual" data-reveal data-reveal-delay="80">
+                    <div class="lp-bento-copy">
+                        <h3>Corrections without the clipboard.</h3>
+                        <p>When the room changes, an organizer can correct a status directly from the participant list.</p>
+                    </div>
+                    <div class="lp-status-stack" aria-hidden="true">
+                        <span class="lp-status lp-status-present">Present</span>
+                        <span class="lp-status lp-status-late">Late</span>
+                        <span class="lp-status lp-status-excused">Excused</span>
+                        <span class="lp-status lp-status-absent">Absent</span>
+                    </div>
+                </article>
+
+                <article class="lp-bento-card lp-bento-audit" data-reveal data-reveal-delay="160">
+                    <div class="lp-bento-copy">
+                        <h3>A record that holds up.</h3>
+                        <p>Each attendance row keeps its status, check-in method, and timestamp.</p>
+                    </div>
+                    <div class="lp-audit-lines" aria-hidden="true">
+                        <span><i></i>Present · Pass scan · 9:05 AM</span>
+                        <span><i></i>Late · Pass scan · 9:22 AM</span>
+                        <span><i></i>Excused · Manual · 9:31 AM</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-section lp-how" id="how-it-works">
+        <div class="lp-wrap">
+            <div class="lp-section-head" data-reveal>
+                <h2>Three steps from sign-up to sign-in.</h2>
+                <p>Set up the event once. The attendance record takes care of itself.</p>
+            </div>
+
+            <div class="lp-steps">
+                <div class="lp-step" data-reveal>
+                    <span class="lp-step-number">01</span>
+                    <div><h3>Create the event</h3><p>Open registration, set capacity, and choose whether the waitlist is available.</p></div>
+                </div>
+                <div class="lp-step" data-reveal data-reveal-delay="80">
+                    <span class="lp-step-number">02</span>
+                    <div><h3>Scan the passes</h3><p>Each confirmed student gets a personal pass before the event. Staff scan those passes at the entrance.</p></div>
+                </div>
+                <div class="lp-step" data-reveal data-reveal-delay="160">
+                    <span class="lp-step-number">03</span>
+                    <div><h3>Keep the record</h3><p>Scan, correct, and export. Every attendance change keeps its timestamp and reason.</p></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-section lp-product-shot">
+        <div class="lp-wrap">
+            <div class="lp-section-head lp-section-head-row" data-reveal>
+                <div>
+                    <p class="lp-eyebrow">Inside AttendX</p>
+                    <h2>Participant management without the spreadsheet.</h2>
+                </div>
+                <a class="lp-link" href="@secondaryHref">Explore the product <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="lp-wide-shot" data-reveal data-reveal-delay="80">
+                <img src="~/img/landing/participants.png" width="1440" height="1000" alt="AttendX participant management screen showing registrations, passes, attendance statuses, and check-in times." loading="lazy" />
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-section lp-product-grid-section">
+        <div class="lp-wrap lp-product-grid">
+            <article class="lp-product-tile" data-reveal>
+                <div class="lp-product-image">
+                    <img src="~/img/landing/student-pass-card.png" width="675" height="1130" alt="Student pass screen showing a personal QR code and attendance status." loading="lazy" />
+                </div>
+                <h3>The student pass is the door.</h3>
+                <p>Staff scan each student&rsquo;s personal QR pass. One pass, one student, one event, and no shared code to forward.</p>
+            </article>
+            <article class="lp-product-tile" data-reveal data-reveal-delay="100">
+                <div class="lp-product-image">
+                    <img src="~/img/landing/participants.png" width="1440" height="1000" alt="AttendX participant list showing individual pass codes and attendance records." loading="lazy" />
+                </div>
+                <h3>Every scan lands in the record.</h3>
+                <p>Attendance shows the status, method, and check-in time for each participant in the organizer workspace.</p>
+            </article>
+        </div>
+        <p class="lp-preview-note">Screens show the AttendX organizer and student workspaces.</p>
+    </section>
+
+    <section class="lp-section lp-organizations" id="organizations">
+        <div class="lp-wrap">
+            <div class="lp-section-head" data-reveal>
+                <h2>Built for the whole room.</h2>
+                <p>Students get a fast way in. Officers get the controls. Staff get the record.</p>
+            </div>
+
+            <div class="lp-role-grid">
+                <article class="lp-role" data-reveal>
+                    <span class="lp-role-index">01</span>
+                    <h3>Students</h3>
+                    <p>Find events, register, keep a personal QR pass, and show it to event staff at the door.</p>
+                    <ul>
+                        <li>Upcoming events and passes</li>
+                        <li>A personal QR pass for each registration</li>
+                        <li>Attendance status and notifications</li>
+                    </ul>
+                </article>
+                <article class="lp-role" data-reveal data-reveal-delay="80">
+                    <span class="lp-role-index">02</span>
+                    <h3>Organization officers</h3>
+                    <p>Create events, manage registrations, and see attendance without leaving the workspace.</p>
+                    <ul>
+                        <li>Event creation and capacity</li>
+                        <li>Walk-ins, waitlist, and cancellations</li>
+                        <li>Participant reports</li>
+                    </ul>
+                </article>
+                <article class="lp-role" data-reveal data-reveal-delay="160">
+                    <span class="lp-role-index">03</span>
+                    <h3>Event staff</h3>
+                    <p>Run the door with a scanner, a pass code, or a manual correction when the room changes.</p>
+                    <ul>
+                        <li>Scan individual passes</li>
+                        <li>Record or correct attendance</li>
+                        <li>Keep the original check-in time</li>
+                    </ul>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-section lp-faq" id="faq">
+        <div class="lp-wrap lp-faq-grid">
+            <div class="lp-faq-intro" data-reveal>
+                <h2>Questions, answered.</h2>
+                <p>Still deciding? These are the details organizers ask about first.</p>
+            </div>
+            <div class="lp-faq-list" data-reveal data-reveal-delay="100">
+                <details>
+                    <summary>Do students need an account?</summary>
+                    <p>Yes. Students sign in with their student ID, register for an event, and show the personal QR pass tied to that registration.</p>
+                </details>
+                <details>
+                    <summary>Does QR check-in need internet?</summary>
+                    <p>The organizer&rsquo;s camera reads the pass locally, but the check-in is recorded by the AttendX server. The scanning device needs a route to the server, and camera access needs HTTPS or localhost.</p>
+                </details>
+                <details>
+                    <summary>Can attendance be corrected?</summary>
+                    <p>Yes. Organizers and staff can update a recorded status from Participants, and the original check-in time is preserved.</p>
+                </details>
+                <details>
+                    <summary>Can we export the record?</summary>
+                    <p>Yes. The Reports screen includes a CSV export for registration and attendance records.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-final" aria-labelledby="final-title">
+        <div class="lp-wrap lp-final-inner" data-reveal>
+            <div>
+                <p class="lp-eyebrow">Ready when the room is</p>
+                <h2 id="final-title">Give every event a record you can trust.</h2>
+            </div>
+            <div class="lp-actions">
+                <a class="lp-btn lp-btn-light" href="@primaryHref">@primaryLabel<span class="lp-btn-icon" aria-hidden="true">↗</span></a>
+                <a class="lp-btn lp-btn-outline-light" href="@secondaryHref">@secondaryLabel</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="lp-footer">
+    <div class="lp-wrap lp-footer-grid">
+        <div>
+            <a class="lp-logo lp-logo-footer" href="/">Attend<span>X</span></a>
+            <p>Campus events, accounted for.</p>
+        </div>
+        <div class="lp-footer-links">
+            <a href="#product">Product</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#organizations">For organizations</a>
+            <a href="#faq">FAQ</a>
+        </div>
+        <div class="lp-footer-links">
+            <a href="@loginHref">Sign in</a>
+            <a href="@Url.Action("Register", "Account")">Student registration</a>
+            <a href="@Url.Action("RegisterOrganization", "Account")">Organization registration</a>
+        </div>
+    </div>
+    <div class="lp-wrap lp-footer-bottom">
+        <span>© @DateTime.Now.Year AttendX</span>
+        <span>All event times are shown in Philippine time.</span>
+    </div>
+</footer>

@@ -15,13 +15,11 @@ namespace ASI.Basecode.Data.Interfaces
         IQueryable<Event> GetEvents();
         IQueryable<EventRegistration> GetEventRegistrations();
         IQueryable<Attendance> GetAttendances();
-        IQueryable<ActivityLog> GetActivityLogs();
 
         void AddUser(User user);
         void UpdateUser(User user);
         void UpdateOrganization(Organization organization);
         void AddOrganizationMember(OrganizationMember member);
         void UpdateOrganizationMember(OrganizationMember member);
-        void AddActivityLog(ActivityLog log);
     }
 }

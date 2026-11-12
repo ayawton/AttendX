@@ -12,6 +12,7 @@
         <p class="sx-subtitle">Event details, capacity tracking, and status operations for your organization.</p>
     </div>
     <div class="ox-head-actions">
+        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="EventDashboard" asp-route-id="@Model.Event.Id"><partial name="_Icon" model='"dashboard"' />Event dashboard</a>
         @if (Model.Event.CanEdit)
         {
             <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="EditEvent" asp-route-id="@Model.Event.Id"><partial name="_Icon" model='"edit"' />Edit event</a>
@@ -164,9 +165,6 @@
             </a>
             <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.Event.Id">
                 <partial name="_Icon" model='"user-plus"' />Register walk-in
-            </a>
-            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@Model.Event.Id">
-                <partial name="_Icon" model='"qr-frame"' />Display event QR
             </a>
             <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Reports" asp-route-id="@Model.Event.Id">
                 <partial name="_Icon" model='"document"' />Event reports

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace ASI.Basecode.Services.Interfaces
 {
     /// <summary>
-    /// Everything the student workspace needs: browsing, registration, passes, check-in, notifications and profile.
+    /// Everything the student workspace needs: browsing, registration, individual passes, notifications and profile.
     /// All methods work on the student's database id (dbo.users.id).
     /// </summary>
     public interface IStudentService
@@ -29,10 +29,6 @@ namespace ASI.Basecode.Services.Interfaces
 
         /// <summary>Returns null when the student has no confirmed registration for the event.</summary>
         PassViewModel GetPass(int studentId, int eventId);
-
-        ScanViewModel GetScan(int studentId, int eventId);
-
-        CheckInResult CheckIn(int studentId, int eventId, string scannedCode);
 
         IList<NotificationItemViewModel> GetNotifications(int studentId);
 

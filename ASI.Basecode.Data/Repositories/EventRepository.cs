@@ -27,7 +27,8 @@ namespace ASI.Basecode.Data.Repositories
                 .ThenInclude(e => e.Organization)
                 .Include(r => r.Student)
                 .Include(r => r.Attendance)
-                .ThenInclude(a => a.AttendanceModificationLogs);
+                .ThenInclude(a => a.AttendanceModificationLogs)
+                .ThenInclude(l => l.CreatedByNavigation);
         }
 
         public IQueryable<Attendance> GetAttendances()
@@ -35,7 +36,15 @@ namespace ASI.Basecode.Data.Repositories
             return this.GetDbSet<Attendance>()
                 .Include(a => a.Student)
                 .Include(a => a.Event)
-                .Include(a => a.AttendanceModificationLogs);
+                .Include(a => a.AttendanceModificationLogs)
+                .ThenInclude(l => l.CreatedByNavigation);
+        }
+
+        public IQueryable<AttendanceModificationLog> GetAttendanceModificationLogs()
+        {
+            return this.GetDbSet<AttendanceModificationLog>()
+                .Include(l => l.CreatedByNavigation)
+                .Include(l => l.Attendance);
         }
 
         public IQueryable<Organization> GetOrganizations()
@@ -94,9 +103,35 @@ namespace ASI.Basecode.Data.Repositories
             UnitOfWork.SaveChanges();
         }
 
+        public void AddAttendanceWithModificationLog(Attendance attendance, AttendanceModificationLog log)
+        {
+            this.GetDbSet<Attendance>().Add(attendance);
+            log.Attendance = attendance;
+            this.GetDbSet<AttendanceModificationLog>().Add(log);
+            UnitOfWork.SaveChanges();
+        }
+
         public void UpdateAttendance(Attendance attendance)
         {
             this.SetEntityState(attendance, EntityState.Modified);
+            UnitOfWork.SaveChanges();
+        }
+
+        public void AddAttendanceModificationLog(AttendanceModificationLog log)
+        {
+            this.GetDbSet<AttendanceModificationLog>().Add(log);
+            UnitOfWork.SaveChanges();
+        }
+
+        /// <summary>
+        /// Applies an attendance correction and writes its audit row in one transaction,
+        /// so history can never be lost if the second save fails.
+        /// </summary>
+        public void SaveAttendanceChange(Attendance attendance, AttendanceModificationLog log)
+        {
+            this.SetEntityState(attendance, EntityState.Modified);
+            log.AttendanceId = attendance.Id;
+            this.GetDbSet<AttendanceModificationLog>().Add(log);
             UnitOfWork.SaveChanges();
         }
 

@@ -173,17 +173,6 @@ namespace ASI.Basecode.Services.Services
             return cut >= 0 && cut < value.Length - 1 ? value.Substring(cut + 1) : value;
         }
 
-        public static bool CodesMatch(string scanned, string expected)
-        {
-            if (string.IsNullOrWhiteSpace(scanned) || string.IsNullOrWhiteSpace(expected))
-            {
-                return false;
-            }
-            var exp = expected.Trim();
-            return string.Equals(scanned.Trim(), exp, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(NormalizeScannedCode(scanned), exp, StringComparison.OrdinalIgnoreCase);
-        }
-
         /// <summary>"Just now", "5 minutes ago", "3 hours ago", "2 days ago", otherwise the date.</summary>
         public static string RelativeTime(DateTime time, DateTime now)
         {

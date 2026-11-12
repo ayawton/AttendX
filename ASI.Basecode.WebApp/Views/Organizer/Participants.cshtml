@@ -18,6 +18,9 @@
     <div class="ox-head-actions">
         @if (hasEvents)
         {
+            <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="ScanPass" asp-route-id="@ev.Id">
+                <partial name="_Icon" model='"qr"' />Scan student pass
+            </a>
             <button type="button" class="sx-btn sx-btn-primary" id="openManualRegModalBtn">
                 <partial name="_Icon" model='"user-plus"' />Manual registration
             </button>
@@ -189,14 +192,15 @@
                         </td>
                         <td>
                             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                                @if (p.RegistrationStatus != "Cancelled")
+                                @if (p.RegistrationStatus != "Cancelled" && p.RegistrationStatus != "Waitlisted")
                                 {
                                     <button type="button"
                                             class="sx-btn sx-btn-outline sx-btn-sm js-open-attendance"
                                             data-reg-id="@p.RegistrationId"
                                             data-student-id="@p.StudentNumber"
                                             data-student-name="@p.FullName"
-                                            data-current-status="@(p.AttendanceStatus == "Not checked in" ? "Present" : p.AttendanceStatus)"
+                                            data-current-status="@p.AttendanceStatus"
+                                            data-has-attendance="@(p.HasAttendance ? "true" : "false")"
                                             data-current-notes="@p.AttendanceNotes">
                                         Attendance
                                     </button>
@@ -302,6 +306,7 @@
         </p>
 
         <form method="post" asp-controller="Organizer" asp-action="ManualRegisterParticipant" style="margin-bottom: 20px;">
+            @Html.AntiForgeryToken()
             <input type="hidden" name="eventId" value="@ev.Id" />
             <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Enter Student ID Number</label>
             <div style="display: flex; gap: 8px;">
@@ -336,6 +341,7 @@
                                     <td style="font-size: 12px;">@s.Program</td>
                                     <td style="text-align: right;">
                                         <form method="post" asp-controller="Organizer" asp-action="ManualRegisterParticipant" style="display: inline;">
+                                            @Html.AntiForgeryToken()
                                             <input type="hidden" name="eventId" value="@ev.Id" />
                                             <input type="hidden" name="studentNumber" value="@s.StudentNumber" />
                                             <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Select &amp; Register</button>
@@ -370,6 +376,7 @@
         </p>
 
         <form method="post" asp-controller="Organizer" asp-action="CancelParticipantRegistration">
+            @Html.AntiForgeryToken()
             <input type="hidden" name="eventId" value="@ev.Id" />
             <input type="hidden" name="registrationId" id="cancelModalRegId" value="" />
 
@@ -396,6 +403,7 @@
         </p>
 
         <form method="post" asp-controller="Organizer" asp-action="RecordParticipantAttendance">
+            @Html.AntiForgeryToken()
             <input type="hidden" name="eventId" value="@ev.Id" />
             <input type="hidden" name="registrationId" id="attModalRegId" value="" />
 
@@ -406,6 +414,10 @@
                 <option value="Excused">Excused</option>
                 <option value="Absent">Absent</option>
             </select>
+
+            <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Reason for change</label>
+            <textarea name="reason" id="attModalReasonInput" class="ox-textarea" rows="2" placeholder="Required when changing an already recorded status. Kept in the attendance modification log." style="width: 100%; margin-bottom: 6px;"></textarea>
+            <p class="sx-muted-sm" id="attReasonHint" style="margin: 0 0 12px 0;">A reason is required when correcting a status that was already recorded.</p>
 
             <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Notes / Remarks</label>
             <textarea name="notes" id="attModalNotesInput" class="ox-textarea" rows="2" placeholder="Optional check-in notes or excuse reason..." style="width: 100%; margin-bottom: 14px;"></textarea>
@@ -455,6 +467,15 @@
 @section Scripts {
     <script>
         (function () {
+            function escapeHtml(value) {
+                return String(value === null || value === undefined ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
             // Tabs switching
             var tabParticipants = document.getElementById('tabBtnParticipants');
             var tabHistory = document.getElementById('tabBtnHistory');
@@ -531,16 +552,53 @@
             var attModal = document.getElementById('attendanceModal');
             var closeAttBtn = document.getElementById('closeAttendanceModalBtn');
             var cancelAttBtn = document.getElementById('attModalCloseBtn');
+            var attStatusSelect = document.getElementById('attModalStatusSelect');
+            var attReasonInput = document.getElementById('attModalReasonInput');
+            var attReasonHint = document.getElementById('attReasonHint');
+            var attendanceStatuses = ['Present', 'Late', 'Absent', 'Excused'];
+            var attendanceOriginalStatus = '';
+
+            function syncAttendanceReason() {
+                if (!attReasonInput || !attStatusSelect) {
+                    return;
+                }
+
+                var selected = attStatusSelect.value;
+                var changesRecordedStatus = attendanceOriginalStatus
+                    && attendanceStatuses.indexOf(attendanceOriginalStatus) >= 0
+                    && selected !== attendanceOriginalStatus;
+
+                attReasonInput.required = !!changesRecordedStatus;
+                if (attReasonHint) {
+                    attReasonHint.textContent = changesRecordedStatus
+                        ? 'A reason is required because this changes a recorded status.'
+                        : (attendanceOriginalStatus
+                            ? 'Optional when the status does not change.'
+                            : 'Optional for the first manual attendance record.');
+                }
+            }
+
             document.querySelectorAll('.js-open-attendance').forEach(function (btn) {
                 btn.addEventListener('click', function () {
+                    var original = btn.getAttribute('data-current-status') || '';
+                    var hasAttendance = btn.getAttribute('data-has-attendance') === 'true';
+                    attendanceOriginalStatus = hasAttendance && attendanceStatuses.indexOf(original) >= 0 ? original : '';
+
                     document.getElementById('attModalRegId').value = btn.getAttribute('data-reg-id');
                     document.getElementById('attModalStudentId').textContent = btn.getAttribute('data-student-id');
                     document.getElementById('attModalStudentName').textContent = btn.getAttribute('data-student-name');
-                    document.getElementById('attModalStatusSelect').value = btn.getAttribute('data-current-status') || 'Present';
+                    attStatusSelect.value = attendanceOriginalStatus || 'Present';
                     document.getElementById('attModalNotesInput').value = btn.getAttribute('data-current-notes') || '';
+                    if (attReasonInput) {
+                        attReasonInput.value = '';
+                    }
+                    syncAttendanceReason();
                     attModal.style.display = 'flex';
                 });
             });
+            if (attStatusSelect) {
+                attStatusSelect.addEventListener('change', syncAttendanceReason);
+            }
             [closeAttBtn, cancelAttBtn].forEach(function (b) {
                 if (b && attModal) {
                     b.addEventListener('click', function () {
@@ -571,13 +629,30 @@
                         records.forEach(function (r) {
                             var tr = document.createElement('tr');
                             tr.innerHTML =
-                                '<td><strong>' + (r.EventTitle || '') + '</strong><div style="font-size:11px;color:#64748b;">' + (r.Venue || '') + '</div></td>' +
-                                '<td>' + (r.EventDateText || '—') + '</td>' +
-                                '<td>' + (r.RegistrationStatus || '—') + '</td>' +
-                                '<td><span class="sx-pill">' + (r.AttendanceStatus || '—') + '</span></td>' +
-                                '<td>' + (r.CheckInMethod || '—') + '</td>' +
-                                '<td>' + (r.CheckInTimeText || '—') + '</td>';
+                                '<td><strong>' + escapeHtml(r.EventTitle || '') + '</strong><div style="font-size:11px;color:#64748b;">' + escapeHtml(r.Venue || '') + '</div></td>' +
+                                '<td>' + escapeHtml(r.EventDateText || '—') + '</td>' +
+                                '<td>' + escapeHtml(r.RegistrationStatus || '—') + '</td>' +
+                                '<td><span class="sx-pill">' + escapeHtml(r.AttendanceStatus || '—') + '</span></td>' +
+                                '<td>' + escapeHtml(r.CheckInMethod || '—') + '</td>' +
+                                '<td>' + escapeHtml(r.CheckInTimeText || '—') + '</td>';
                             histBody.appendChild(tr);
+
+                            var logs = r.ModificationLogs || [];
+                            if (logs.length > 0) {
+                                var logRow = document.createElement('tr');
+                                var items = logs.map(function (log) {
+                                    return '<li style="margin-bottom:6px;">'
+                                        + '<strong>' + escapeHtml(log.PreviousStatus || 'None') + '</strong> &rarr; <strong>' + escapeHtml(log.NewStatus || '') + '</strong>'
+                                        + ' <span style="color:#64748b;">by ' + escapeHtml(log.ActorName || 'System') + ' on ' + escapeHtml(log.WhenText || '') + '</span>'
+                                        + '<div style="color:#334155;">Reason: ' + escapeHtml(log.Reason || '—') + '</div>'
+                                        + '</li>';
+                                }).join('');
+                                logRow.innerHTML = '<td colspan="6" style="background:#f8fafc; padding:10px 14px;">'
+                                    + '<div style="font-size:12px; font-weight:700; color:#334155; margin-bottom:6px;">Attendance modification log</div>'
+                                    + '<ul style="margin:0; padding-left:18px; font-size:12px;">' + items + '</ul>'
+                                    + '</td>';
+                                histBody.appendChild(logRow);
+                            }
                         });
                     }
 

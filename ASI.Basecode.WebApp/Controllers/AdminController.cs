@@ -175,27 +175,36 @@ namespace ASI.Basecode.WebApp.Controllers
 
         [HttpGet("Logs")]
         [HttpGet("ActivityLogs")]
-        public IActionResult Logs(string q, string module, DateTime? from, DateTime? to)
+        public IActionResult Logs(string q, string module, DateTime? from, DateTime? to, int page = 1)
         {
-            return View("~/Views/Admin/Logs.cshtml", _adminService.GetLogsPage(q, module, from, to));
+            return View("~/Views/Admin/Logs.cshtml", _adminService.GetLogsPage(q, module, from, to, page));
         }
 
         [HttpGet("Logs/Export")]
         public IActionResult ExportLogs(string q, string module, DateTime? from, DateTime? to)
         {
-            var page = _adminService.GetLogsPage(q, module, from, to);
-
             var csv = new StringBuilder();
             csv.AppendLine("When,Module,Action,Performed by,Details");
-            foreach (var item in page.Items)
+
+            // Export every page that matches the current filters, not just the visible 50 rows.
+            const int exportPageSize = 5000;
+            var pageNumber = 1;
+            AdminLogsPageViewModel page;
+            do
             {
-                csv.AppendLine(string.Join(",",
-                    Csv(item.When.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
-                    Csv(item.Module),
-                    Csv(item.Action),
-                    Csv(item.ActorName),
-                    Csv(item.Details)));
+                page = _adminService.GetLogsPage(q, module, from, to, pageNumber, exportPageSize);
+                foreach (var item in page.Items)
+                {
+                    csv.AppendLine(string.Join(",",
+                        Csv(item.When.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
+                        Csv(item.Module),
+                        Csv(item.Action),
+                        Csv(item.ActorName),
+                        Csv(item.Details)));
+                }
+                pageNumber++;
             }
+            while (pageNumber <= page.TotalPages);
 
             var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
             return File(bytes, "text/csv", $"attendx-activity-log-{DateTime.Now:yyyyMMdd-HHmm}.csv");

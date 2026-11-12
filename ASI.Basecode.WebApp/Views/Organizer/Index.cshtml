@@ -11,7 +11,13 @@
         <h1 class="sx-h1">Organizer dashboard</h1>
         <p class="sx-subtitle">A clear view of your event, from registrations to arrivals.</p>
     </div>
-    <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="CreateEvent"><partial name="_Icon" model='"plus"' />Create event</a>
+    <div class="ox-head-actions">
+        @if (hasEvents)
+        {
+            <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="EventDashboard" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"dashboard"' />Open event dashboard</a>
+        }
+        <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="CreateEvent"><partial name="_Icon" model='"plus"' />Create event</a>
+    </div>
 </div>
 
 <div class="sx-card ox-event-bar">
@@ -118,9 +124,6 @@
                 </a>
                 <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.CurrentEvent.Id">
                     <partial name="_Icon" model='"attendance"' />Participant management
-                </a>
-                <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@Model.CurrentEvent.Id">
-                    <partial name="_Icon" model='"qr-frame"' />Display event QR
                 </a>
                 <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.CurrentEvent.Id">
                     <partial name="_Icon" model='"user-plus"' />Register a walk-in

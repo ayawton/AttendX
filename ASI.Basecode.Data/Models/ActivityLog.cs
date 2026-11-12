@@ -15,7 +15,7 @@ public partial class ActivityLog
 
     public string Details { get; set; }
 
-    public int CreatedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public DateTime CreatedTime { get; set; }
 

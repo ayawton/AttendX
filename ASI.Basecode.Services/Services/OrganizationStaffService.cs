@@ -19,10 +19,12 @@ namespace ASI.Basecode.Services.Services
         private const int PageSize = 10;
 
         private readonly IUserRepository _repository;
+        private readonly IAuditService _audit;
 
-        public OrganizationStaffService(IUserRepository repository)
+        public OrganizationStaffService(IUserRepository repository, IAuditService audit = null)
         {
             _repository = repository;
+            _audit = audit;
         }
 
         /// <summary>
@@ -164,6 +166,7 @@ namespace ASI.Basecode.Services.Services
 
             var now = DateTime.Now;
             var reactivated = false;
+            var membershipRecord = existing;
 
             if (existing != null)
             {
@@ -176,7 +179,7 @@ namespace ASI.Basecode.Services.Services
             }
             else
             {
-                _repository.AddOrganizationMember(new OrganizationMember
+                membershipRecord = new OrganizationMember
                 {
                     OrganizationId = ctx.Organization.Id,
                     UserId = user.Id,
@@ -186,12 +189,16 @@ namespace ASI.Basecode.Services.Services
                     CreatedTime = now,
                     UpdatedBy = ctx.ActingUserId,
                     UpdatedTime = now
-                });
+                };
+                _repository.AddOrganizationMember(membershipRecord);
             }
 
             SyncUserAccountRole(user);
 
             var name = DisplayName(user);
+            Audit(ctx, "Staff", reactivated ? "Reactivated" : "Added", membershipRecord.Id,
+                $"{name} ({user.StudentNumber}) was {(reactivated ? "reactivated" : "added")} as {StaffRoleCatalog.Label(role)}.");
+
             return reactivated
                 ? $"{name} ({user.StudentNumber}) was reactivated as {StaffRoleCatalog.Label(role)}."
                 : $"{name} ({user.StudentNumber}) was added as {StaffRoleCatalog.Label(role)}.";
@@ -249,6 +256,9 @@ namespace ASI.Basecode.Services.Services
                 GuardAgainstOtherOrganizationStaff(ctx, user);
             }
 
+            var previousRole = membership.MemberRole;
+            var previousStatus = membership.Status;
+
             membership.MemberRole = role;
             membership.Status = status;
             membership.UpdatedBy = ctx.ActingUserId;
@@ -256,6 +266,9 @@ namespace ASI.Basecode.Services.Services
             _repository.UpdateOrganizationMember(membership);
 
             SyncUserAccountRole(user);
+
+            Audit(ctx, "Staff", "Updated", membership.Id,
+                $"{DisplayName(user)} ({user.StudentNumber}) changed from {StaffRoleCatalog.Label(previousRole)}/{previousStatus} to {StaffRoleCatalog.Label(role)}/{status}.");
         }
 
         public string SetStaffStatus(int membershipId, bool activate, string loginId)
@@ -285,6 +298,9 @@ namespace ASI.Basecode.Services.Services
 
             SyncUserAccountRole(user);
 
+            Audit(ctx, "Staff", activate ? "Activated" : "Deactivated", membership.Id,
+                $"{name} ({user.StudentNumber}) was {(activate ? "reactivated" : "deactivated")} as {StaffRoleCatalog.Label(membership.MemberRole)}. The staff record was kept.");
+
             return activate
                 ? $"{name} was reactivated as {StaffRoleCatalog.Label(membership.MemberRole)}."
                 : $"{name} was deactivated. Their staff record is kept and can be reactivated at any time.";
@@ -307,7 +323,11 @@ namespace ASI.Basecode.Services.Services
 
             SyncUserAccountRole(user);
 
-            return $"{DisplayName(user)} was removed from staff and remains a regular member of the organization.";
+            var removedName = DisplayName(user);
+            Audit(ctx, "Staff", "Removed", membership.Id,
+                $"{removedName} ({user.StudentNumber}) was removed from staff and kept as a regular member.");
+
+            return $"{removedName} was removed from staff and remains a regular member of the organization.";
         }
 
         // ------------------------------------------------------------------
@@ -447,6 +467,7 @@ namespace ASI.Basecode.Services.Services
 
             var now = DateTime.Now;
             var reactivated = existing != null;
+            var membershipRecord = existing;
 
             if (existing != null)
             {
@@ -461,7 +482,7 @@ namespace ASI.Basecode.Services.Services
             }
             else
             {
-                _repository.AddOrganizationMember(new OrganizationMember
+                membershipRecord = new OrganizationMember
                 {
                     OrganizationId = ctx.Organization.Id,
                     UserId = user.Id,
@@ -471,7 +492,8 @@ namespace ASI.Basecode.Services.Services
                     CreatedTime = now,
                     UpdatedBy = ctx.ActingUserId,
                     UpdatedTime = now
-                });
+                };
+                _repository.AddOrganizationMember(membershipRecord);
             }
 
             if (string.Equals(user.Status, StatusPending, StringComparison.OrdinalIgnoreCase) ||
@@ -486,6 +508,9 @@ namespace ASI.Basecode.Services.Services
             SyncUserAccountRole(user);
 
             var name = DisplayName(user);
+            Audit(ctx, "Members", reactivated ? "Reactivated" : "Added", membershipRecord.Id,
+                $"{name} ({user.StudentNumber}) was {(reactivated ? "reactivated" : "added")} as a member of {ctx.Organization.Name}.");
+
             return reactivated
                 ? $"{name} ({user.StudentNumber}) was activated as a member of {ctx.Organization.Name}."
                 : $"{name} ({user.StudentNumber}) was added as a member of {ctx.Organization.Name}.";
@@ -520,6 +545,9 @@ namespace ASI.Basecode.Services.Services
             _repository.UpdateOrganizationMember(membership);
 
             SyncUserAccountRole(user);
+
+            Audit(ctx, "Members", "Removed", membership.Id,
+                $"{name} ({user.StudentNumber}) was removed from active members. Historical records were preserved.");
 
             return $"{name} ({user.StudentNumber}) was removed from active members. Their historical records are preserved.";
         }
@@ -557,6 +585,9 @@ namespace ASI.Basecode.Services.Services
 
             SyncUserAccountRole(user);
 
+            Audit(ctx, "Members", "Reactivated", membership.Id,
+                $"{name} ({user.StudentNumber}) was restored as an active member of {ctx.Organization.Name}.");
+
             return $"{name} ({user.StudentNumber}) was restored as an active member of {ctx.Organization.Name}.";
         }
 
@@ -587,6 +618,9 @@ namespace ASI.Basecode.Services.Services
             }
 
             SyncUserAccountRole(user);
+
+            Audit(ctx, "Members", "Approved", membership.Id,
+                $"Registration of {name} ({user.StudentNumber}) was approved for {ctx.Organization.Name}.");
 
             return $"Approved student registration for {name} ({user.StudentNumber}). They are now an active member of {ctx.Organization.Name} and can sign in.";
         }
@@ -622,6 +656,9 @@ namespace ASI.Basecode.Services.Services
             }
 
             SyncUserAccountRole(user);
+
+            Audit(ctx, "Members", "Rejected", membership.Id,
+                $"Registration of {name} ({user.StudentNumber}) was rejected for {ctx.Organization.Name}. The account record was kept.");
 
             return $"Rejected student registration for {name} ({user.StudentNumber}).";
         }
@@ -677,14 +714,8 @@ namespace ASI.Basecode.Services.Services
                 }
             }
 
-            var fallbackOrg = _repository.GetOrganizations()
-                .FirstOrDefault(o => o.Status == StatusActive && o.OrganizationId != null)
-                ?? _repository.GetOrganizations().FirstOrDefault(o => o.Status == StatusActive)
-                ?? _repository.GetOrganizations().FirstOrDefault();
-
-            return fallbackOrg != null
-                ? new StaffContext { Organization = fallbackOrg, CanManage = true }
-                : null;
+            // No fallback organization: an unmatched account must never inherit another organization's data.
+            return null;
         }
 
         private StaffContext ResolveMemberContext(string loginId, string orgNameFromSession)
@@ -698,19 +729,8 @@ namespace ASI.Basecode.Services.Services
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(orgNameFromSession))
-            {
-                var cleanName = orgNameFromSession.Trim();
-                var orgByName = _repository.GetOrganizations()
-                    .FirstOrDefault(o => o.Status == StatusActive && o.Name != null && o.Name.ToLower() == cleanName.ToLower());
-
-                if (orgByName != null)
-                {
-                    return new StaffContext { Organization = orgByName, CanManage = true };
-                }
-            }
-
-            return ResolveContext(loginId);
+            // The session organization name is not trusted as an authorization source.
+            return null;
         }
 
         private StaffContext RequireMemberContext(string loginId, string orgNameFromSession)
@@ -832,6 +852,10 @@ namespace ASI.Basecode.Services.Services
             {
                 return "Enter a Student ID Number.";
             }
+            if (clean.Length > 50)
+            {
+                return "Student ID Number must be 50 characters or fewer.";
+            }
 
             if (clean.StartsWith("ORG-", StringComparison.OrdinalIgnoreCase))
             {
@@ -931,6 +955,10 @@ namespace ASI.Basecode.Services.Services
             if (string.IsNullOrWhiteSpace(clean))
             {
                 return "Enter a Student ID Number.";
+            }
+            if (clean.Length > 50)
+            {
+                return "Student ID Number must be 50 characters or fewer.";
             }
 
             if (clean.StartsWith("ORG-", StringComparison.OrdinalIgnoreCase))
@@ -1060,6 +1088,12 @@ namespace ASI.Basecode.Services.Services
             user.UserId = targetRole;
             user.UpdatedTime = DateTime.Now;
             _repository.UpdateUser(user);
+        }
+
+        private void Audit(StaffContext ctx, string module, string action, int recordId, string details)
+        {
+            _audit?.Record(module, action, recordId, details, ctx?.ActingUserId,
+                ctx?.Organization?.OrganizationId ?? ctx?.Organization?.Name);
         }
 
         private static string NormalizeMemberRoleFilter(string role)
