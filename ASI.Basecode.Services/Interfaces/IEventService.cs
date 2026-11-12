@@ -8,7 +8,9 @@ namespace ASI.Basecode.Services.Interfaces
     {
         IList<OrganizerEventViewModel> GetOrganizerEvents(string loginId, string orgNameFromSession, string search = null, string statusFilter = null);
         OrganizerEventViewModel GetOrganizerEvent(int? eventId, string loginId, string orgNameFromSession);
+        OrganizerEventDashboardViewModel GetEventDashboard(int? eventId, string loginId, string orgNameFromSession);
         IList<CheckInItemViewModel> GetLatestCheckIns(int eventId);
+        IList<CheckInItemViewModel> GetRecentCheckIns(int eventId, int take = 6);
         int CreateEvent(OrganizerCreateEventViewModel model, string posterUrl, string loginId, string orgNameFromSession);
         OrganizerCreateEventViewModel GetEventForEdit(int eventId);
         void UpdateEvent(OrganizerCreateEventViewModel model, string newPosterUrl, string loginId);

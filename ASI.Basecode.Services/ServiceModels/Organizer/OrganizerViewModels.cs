@@ -123,9 +123,12 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public string Initials { get; set; }
         public string FullName { get; set; }
         public string StudentNumber { get; set; }
+        public string Program { get; set; }
         public string Method { get; set; }
         public string Status { get; set; }
         public string CheckInTime { get; set; }
+        public string CheckInDateText { get; set; }
+        public string RelativeTime { get; set; }
     }
 
     public class WalkInStudentViewModel
@@ -195,6 +198,60 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public OrganizerEventViewModel CurrentEvent { get; set; }
         public IList<OrganizerEventViewModel> Events { get; set; } = new List<OrganizerEventViewModel>();
         public IList<CheckInItemViewModel> LatestCheckIns { get; set; } = new List<CheckInItemViewModel>();
+    }
+
+    /// <summary>Registration counts and capacity state for one event.</summary>
+    public class EventRegistrationSummaryViewModel
+    {
+        public int ConfirmedCount { get; set; }
+        public int WaitlistedCount { get; set; }
+        public int CancelledCount { get; set; }
+        public int Capacity { get; set; }
+        public int RemainingSeats { get; set; }
+        public int CapacityUtilizationPercent { get; set; }
+        public string RegistrationDeadlineText { get; set; }
+        public bool IsRegistrationOpen { get; set; }
+        public bool WaitlistEnabled { get; set; }
+        public string RegistrationStateText => IsRegistrationOpen ? "Registration open" : "Registration closed";
+    }
+
+    /// <summary>Attendance counts for the confirmed registrations of one event.</summary>
+    public class EventAttendanceSummaryViewModel
+    {
+        public int ExpectedCount { get; set; }
+        public int PresentCount { get; set; }
+        public int LateCount { get; set; }
+        public int ExcusedCount { get; set; }
+        public int AbsentCount { get; set; }
+        public int NotCheckedInCount { get; set; }
+        public int CheckedInCount => PresentCount + LateCount;
+        public int CheckInRatePercent { get; set; }
+        public bool IsFinalized { get; set; }
+    }
+
+    /// <summary>One quick action shown on the event dashboard.</summary>
+    public class EventManagementShortcutViewModel
+    {
+        public string Label { get; set; }
+        public string Description { get; set; }
+        public string Icon { get; set; }
+        public string Action { get; set; }
+        public int EventId { get; set; }
+        public bool IsEnabled { get; set; } = true;
+        public string DisabledReason { get; set; }
+        public bool IsPrimary { get; set; }
+    }
+
+    /// <summary>Everything rendered on the per-event organizer dashboard.</summary>
+    public class OrganizerEventDashboardViewModel
+    {
+        public OrganizerEventViewModel CurrentEvent { get; set; }
+        public IList<OrganizerEventViewModel> Events { get; set; } = new List<OrganizerEventViewModel>();
+        public EventRegistrationSummaryViewModel Registration { get; set; } = new EventRegistrationSummaryViewModel();
+        public EventAttendanceSummaryViewModel Attendance { get; set; } = new EventAttendanceSummaryViewModel();
+        public IList<CheckInItemViewModel> RecentCheckIns { get; set; } = new List<CheckInItemViewModel>();
+        public IList<EventManagementShortcutViewModel> Shortcuts { get; set; } = new List<EventManagementShortcutViewModel>();
+        public bool HasEvents => Events != null && Events.Count > 0 && CurrentEvent != null && CurrentEvent.Id > 0;
     }
 
     public class OrganizerScanPassViewModel

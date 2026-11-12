@@ -109,6 +109,54 @@ namespace ASI.Basecode.Services.Services
             };
         }
 
+        public OrganizerEventDashboardViewModel GetEventDashboard(int? eventId, string loginId, string orgNameFromSession)
+        {
+            var events = GetOrganizerEvents(loginId, orgNameFromSession);
+
+            OrganizerEventViewModel current;
+            if (eventId.HasValue && eventId.Value > 0)
+            {
+                current = events.FirstOrDefault(e => e.Id == eventId.Value);
+                if (current == null)
+                {
+                    return null;
+                }
+            }
+            else
+            {
+                current = events.FirstOrDefault();
+            }
+
+            if (current == null)
+            {
+                return new OrganizerEventDashboardViewModel
+                {
+                    CurrentEvent = GetOrganizerEvent(null, loginId, orgNameFromSession),
+                    Events = events
+                };
+            }
+
+            var ev = _eventRepository.GetEventById(current.Id);
+            if (ev == null)
+            {
+                return null;
+            }
+
+            // The dashboard must reflect the status the event is in right now, not just the stored
+            // value. A stored Ongoing/Registration Open event whose window has passed is Completed.
+            current.Status = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, Clock());
+
+            return new OrganizerEventDashboardViewModel
+            {
+                CurrentEvent = current,
+                Events = events,
+                Registration = BuildRegistrationSummary(ev),
+                Attendance = BuildAttendanceSummary(ev),
+                RecentCheckIns = GetRecentCheckIns(ev.Id),
+                Shortcuts = BuildEventShortcuts(ev)
+            };
+        }
+
         public IList<CheckInItemViewModel> GetLatestCheckIns(int eventId)
         {
             if (eventId <= 0)
@@ -122,6 +170,34 @@ namespace ASI.Basecode.Services.Services
                 .Take(8)
                 .ToList();
 
+            return MapCheckIns(attendances);
+        }
+
+        public IList<CheckInItemViewModel> GetRecentCheckIns(int eventId, int take = 6)
+        {
+            if (eventId <= 0)
+            {
+                return new List<CheckInItemViewModel>();
+            }
+
+            if (take <= 0)
+            {
+                take = 6;
+            }
+
+            var attendances = _eventRepository.GetAttendances()
+                .Where(a => a.EventId == eventId &&
+                            (a.Status == "Present" || a.Status == "Late"))
+                .OrderByDescending(a => a.CheckInTime)
+                .Take(take)
+                .ToList();
+
+            return MapCheckIns(attendances);
+        }
+
+        private IList<CheckInItemViewModel> MapCheckIns(IEnumerable<Attendance> attendances)
+        {
+            var now = Clock();
             return attendances.Select(a =>
             {
                 var fullName = a.Student != null
@@ -137,9 +213,12 @@ namespace ASI.Basecode.Services.Services
                     Initials = initials,
                     FullName = fullName,
                     StudentNumber = a.Student?.StudentNumber ?? "N/A",
+                    Program = StudentProgram(a.Student) ?? "—",
                     Method = a.AttendanceMethod == "Individual_QR" || a.AttendanceMethod == "Event_QR" ? "QR" : "Manual",
                     Status = a.Status ?? "Present",
-                    CheckInTime = a.CheckInTime.ToString("h:mm tt", CultureInfo.InvariantCulture)
+                    CheckInTime = a.CheckInTime.ToString("h:mm tt", CultureInfo.InvariantCulture),
+                    CheckInDateText = a.CheckInTime.ToString("MMM d, yyyy", CultureInfo.InvariantCulture),
+                    RelativeTime = EventRules.RelativeTime(a.CheckInTime, now)
                 };
             }).ToList();
         }
@@ -1592,6 +1671,168 @@ namespace ASI.Basecode.Services.Services
             }
             var user = _eventRepository.GetUsers().FirstOrDefault(u => u.StudentNumber == loginId.Trim());
             return user?.Id;
+        }
+
+        private EventRegistrationSummaryViewModel BuildRegistrationSummary(Event ev)
+        {
+            var registrations = ev.EventRegistrations ?? new List<EventRegistration>();
+            var confirmed = registrations.Count(r => RegistrationStatuses.IsConfirmed(r.Status));
+            var waitlisted = registrations.Count(r => string.Equals(r.Status, RegistrationStatuses.Waitlisted, StringComparison.OrdinalIgnoreCase));
+            var cancelled = registrations.Count(r => string.Equals(r.Status, RegistrationStatuses.Cancelled, StringComparison.OrdinalIgnoreCase));
+            var availability = EventRules.GetAvailability(ev.Status, ev.StartTime, ev.EndTime, ev.RegistrationDeadline, Clock());
+
+            return new EventRegistrationSummaryViewModel
+            {
+                ConfirmedCount = confirmed,
+                WaitlistedCount = waitlisted,
+                CancelledCount = cancelled,
+                Capacity = ev.Capacity,
+                RemainingSeats = Math.Max(0, ev.Capacity - confirmed),
+                CapacityUtilizationPercent = ev.Capacity > 0
+                    ? Math.Min(100, (int)Math.Round((double)confirmed / ev.Capacity * 100))
+                    : 0,
+                RegistrationDeadlineText = ev.RegistrationDeadline.ToString("MMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture) + " PHT",
+                IsRegistrationOpen = availability.CanRegister,
+                WaitlistEnabled = ev.AllowWaitlist
+            };
+        }
+
+        private EventAttendanceSummaryViewModel BuildAttendanceSummary(Event ev)
+        {
+            var confirmedRegistrations = (ev.EventRegistrations ?? new List<EventRegistration>())
+                .Where(r => RegistrationStatuses.IsConfirmed(r.Status))
+                .ToList();
+            var confirmedIds = new HashSet<int>(confirmedRegistrations.Select(r => r.Id));
+            var attendances = (ev.Attendances ?? new List<Attendance>())
+                .Where(a => confirmedIds.Contains(a.RegistrationId))
+                .ToList();
+
+            var present = attendances.Count(a => string.Equals(a.Status, "Present", StringComparison.OrdinalIgnoreCase));
+            var late = attendances.Count(a => string.Equals(a.Status, "Late", StringComparison.OrdinalIgnoreCase));
+            var excused = attendances.Count(a => string.Equals(a.Status, "Excused", StringComparison.OrdinalIgnoreCase));
+            var absentRecorded = attendances.Count(a => string.Equals(a.Status, "Absent", StringComparison.OrdinalIgnoreCase));
+
+            var effective = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, Clock());
+            var finalized = effective == EventStatuses.Completed;
+            var accountedFor = present + late + excused + absentRecorded;
+            var unaccounted = Math.Max(0, confirmedRegistrations.Count - accountedFor);
+
+            return new EventAttendanceSummaryViewModel
+            {
+                ExpectedCount = confirmedRegistrations.Count,
+                PresentCount = present,
+                LateCount = late,
+                ExcusedCount = excused,
+                AbsentCount = absentRecorded + (finalized ? unaccounted : 0),
+                NotCheckedInCount = finalized ? 0 : unaccounted,
+                CheckInRatePercent = confirmedRegistrations.Count > 0
+                    ? (int)Math.Round((double)(present + late) / confirmedRegistrations.Count * 100)
+                    : 0,
+                IsFinalized = finalized
+            };
+        }
+
+        private IList<EventManagementShortcutViewModel> BuildEventShortcuts(Event ev)
+        {
+            var effective = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, Clock());
+            var canScan = effective == EventStatuses.Ongoing;
+
+            string scanReason = null;
+            if (!canScan)
+            {
+                if (effective == EventStatuses.Cancelled)
+                {
+                    scanReason = "This event has been cancelled.";
+                }
+                else if (effective == EventStatuses.Completed)
+                {
+                    scanReason = "This event has ended, so check-in is closed.";
+                }
+                else if (effective == EventStatuses.Draft)
+                {
+                    scanReason = "This event is still a draft. Publish it before opening check-in.";
+                }
+                else
+                {
+                    scanReason = "Check-in opens when the event starts at "
+                                 + ev.StartTime.ToString("h:mm tt", CultureInfo.InvariantCulture) + ".";
+                }
+            }
+
+            var canWalkIn = effective != EventStatuses.Draft
+                            && effective != EventStatuses.Completed
+                            && effective != EventStatuses.Cancelled;
+            var canDisplayQr = effective != EventStatuses.Completed && effective != EventStatuses.Cancelled;
+            var canEdit = effective != EventStatuses.Completed && effective != EventStatuses.Cancelled;
+
+            return new List<EventManagementShortcutViewModel>
+            {
+                new EventManagementShortcutViewModel
+                {
+                    Label = "Scan student pass",
+                    Description = "Check in attendees by scanning their individual pass.",
+                    Icon = "qr",
+                    Action = "ScanPass",
+                    EventId = ev.Id,
+                    IsEnabled = canScan,
+                    IsPrimary = true,
+                    DisabledReason = scanReason
+                },
+                new EventManagementShortcutViewModel
+                {
+                    Label = "Participant management",
+                    Description = "Search, filter, and update attendee records.",
+                    Icon = "attendance",
+                    Action = "Participants",
+                    EventId = ev.Id
+                },
+                new EventManagementShortcutViewModel
+                {
+                    Label = "Register walk-in",
+                    Description = "Add a student to the event on the spot.",
+                    Icon = "user-plus",
+                    Action = "RegisterWalkIn",
+                    EventId = ev.Id,
+                    IsEnabled = canWalkIn,
+                    DisabledReason = canWalkIn ? null : "Walk-in registration is unavailable for this event status."
+                },
+                new EventManagementShortcutViewModel
+                {
+                    Label = "Display event QR",
+                    Description = "Project the QR students scan to check themselves in.",
+                    Icon = "qr-frame",
+                    Action = "EventQr",
+                    EventId = ev.Id,
+                    IsEnabled = canDisplayQr,
+                    DisabledReason = canDisplayQr ? null : "This event has ended or was cancelled."
+                },
+                new EventManagementShortcutViewModel
+                {
+                    Label = "Event reports",
+                    Description = "Review and export registration and attendance records.",
+                    Icon = "document",
+                    Action = "Reports",
+                    EventId = ev.Id
+                },
+                new EventManagementShortcutViewModel
+                {
+                    Label = "Manage event",
+                    Description = "Update event details, status, and cancellation.",
+                    Icon = "gear",
+                    Action = "ManageEvent",
+                    EventId = ev.Id
+                },
+                new EventManagementShortcutViewModel
+                {
+                    Label = "Edit event details",
+                    Description = "Change the schedule, venue, capacity, or poster.",
+                    Icon = "edit",
+                    Action = "EditEvent",
+                    EventId = ev.Id,
+                    IsEnabled = canEdit,
+                    DisabledReason = canEdit ? null : "Completed or cancelled events cannot be edited."
+                }
+            };
         }
 
         private static OrganizerEventViewModel MapToOrganizerEventViewModel(Event ev)

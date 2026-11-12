@@ -297,6 +297,18 @@ namespace ASI.Basecode.WebApp.Controllers
             return RedirectToAction(nameof(RegisterWalkIn), new { id = eventId });
         }
 
+        public IActionResult EventDashboard(int? id = null)
+        {
+            var model = _eventService.GetEventDashboard(id, CurrentLoginId, CurrentOrgName);
+            if (model == null)
+            {
+                TempData["ErrorMessage"] = "We could not find that event for your organization.";
+                return RedirectToAction(nameof(History));
+            }
+
+            return View(model);
+        }
+
         public IActionResult ManageEvent(int? id = null)
         {
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
