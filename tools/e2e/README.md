@@ -1,8 +1,11 @@
-# Live QR attendance E2E
+# Live end-to-end checks
 
-`attendx_qr_live_e2e.py` drives a **visible Chrome window** through the real AttendX UI and verifies
-the results in both the pages and the local database. Use it for the acceptance pass before a demo
-or merge.
+This folder contains the repeatable acceptance checks for the QR attendance and audit/security
+features.
+
+- `attendx_qr_live_e2e.py` — headed Playwright QR attendance suite.
+- `attendx_audit_security_smoke.ps1` — HTTP smoke pass for activity logs, attendance modification,
+  permissions, validation, and historical preservation.
 
 ## What it covers
 
@@ -72,3 +75,27 @@ Screenshots and the app log are written to:
 
 Each screenshot is numbered in test order (`01_event_qr.png` … `10_registration_validation.png`).
 On failure, `failure.png` is captured before cleanup.
+
+## Audit & Security HTTP smoke
+
+`attendx_audit_security_smoke.ps1` starts the app if needed, creates a temporary admin/event fixture,
+and checks:
+
+- anonymous redirects and role-restricted page access
+- organizer, admin, and student page loads
+- attendance correction, required reason, and modification history
+- activity-log filtering and CSV export
+- cross-organization event isolation
+- registration validation and duplicate prevention
+
+Run it from the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/e2e/attendx_audit_security_smoke.ps1
+```
+
+Optional environment variables: `BASE_URL`, `SQL_SERVER`, `SQL_DB`.
+
+It uses `sqlcmd`, LocalDB `attendx_db`, and the seeded test accounts. Temporary users, events, and
+audit rows are removed in a `finally` block. The full app log is written to
+`%TEMP%\attendx-smoke.out`.
