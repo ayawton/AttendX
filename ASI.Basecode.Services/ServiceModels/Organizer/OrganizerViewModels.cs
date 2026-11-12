@@ -84,7 +84,6 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public string Venue { get; set; }
         public string Description { get; set; }
         public string PosterUrl { get; set; }
-        public string EventQrCode { get; set; }
         public string CancellationReason { get; set; }
         public string RegistrationDeadline { get; set; }
         public DateTime RegistrationDeadlineDate { get; set; }
@@ -286,11 +285,6 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public string RegistrationStatus { get; set; }
         public string AttendanceStatus { get; set; }
         public string CheckInTime { get; set; }
-    }
-
-    public class OrganizerEventQrViewModel
-    {
-        public OrganizerEventViewModel Event { get; set; }
     }
 
     public class OrganizerWalkInViewModel

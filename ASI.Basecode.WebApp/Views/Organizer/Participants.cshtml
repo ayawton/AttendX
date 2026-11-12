@@ -18,8 +18,8 @@
     <div class="ox-head-actions">
         @if (hasEvents)
         {
-            <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@ev.Id">
-                <partial name="_Icon" model='"qr-frame"' />Display event QR
+            <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="ScanPass" asp-route-id="@ev.Id">
+                <partial name="_Icon" model='"qr"' />Scan student pass
             </a>
             <button type="button" class="sx-btn sx-btn-primary" id="openManualRegModalBtn">
                 <partial name="_Icon" model='"user-plus"' />Manual registration

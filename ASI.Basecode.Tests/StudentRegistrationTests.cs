@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using ASI.Basecode.Data.Models;
 using ASI.Basecode.Services.Services;
@@ -8,161 +7,12 @@ using Xunit;
 namespace ASI.Basecode.Tests
 {
     /// <summary>
-    /// Covers the QR attendance, duplicate prevention, timestamp, status, and registration validation
-    /// requirements at the service level. The Playwright smoke pass covers the same flows through the UI.
+    /// Covers registration validation, individual pass generation, waitlisting, and duplicate
+    /// prevention at the service level. Attendance itself is recorded only when an organizer scans
+    /// the student's pass.
     /// </summary>
-    public class StudentAttendanceTests
+    public class StudentRegistrationTests
     {
-        [Fact]
-        public void CheckIn_ValidEventQr_RecordsPresentWithTimestampAndNotification()
-        {
-            var scenario = CreateScenario();
-
-            var result = scenario.Service.CheckIn(
-                scenario.Student.Id, scenario.Event.Id, "  evt-4-abcdef012345  ");
-
-            Assert.True(result.Success);
-            Assert.Equal("Present", result.Code);
-            Assert.Equal("Present", result.AttendanceStatus);
-
-            var attendance = Assert.Single(scenario.Attendances.Attendances);
-            Assert.Equal(100, attendance.RegistrationId);
-            Assert.Equal(10, attendance.EventId);
-            Assert.Equal(2, attendance.StudentId);
-            Assert.Equal("Event_QR", attendance.AttendanceMethod);
-            Assert.Equal("Present", attendance.Status);
-            Assert.Equal(scenario.Now, attendance.CheckInTime);
-            Assert.Equal(2, attendance.CreatedBy);
-            Assert.Same(attendance, scenario.Registration.Attendance);
-
-            var notification = Assert.Single(scenario.Notifications.Notifications);
-            Assert.Equal(2, notification.UserId);
-            Assert.Equal("Attendance", notification.Type);
-            Assert.Contains("Event QR Test", notification.Message);
-        }
-
-        [Fact]
-        public void CheckIn_AfterGracePeriod_RecordsLate()
-        {
-            var scenario = CreateScenario(now: new DateTime(2026, 11, 6, 9, 16, 0));
-
-            var result = scenario.Service.CheckIn(
-                scenario.Student.Id, scenario.Event.Id, scenario.Event.EventQrCode);
-
-            Assert.True(result.Success);
-            Assert.Equal("Late", result.Code);
-            Assert.Equal("Late", Assert.Single(scenario.Attendances.Attendances).Status);
-        }
-
-        [Fact]
-        public void CheckIn_Duplicate_IsRejectedWithoutASecondRow()
-        {
-            var scenario = CreateScenario();
-
-            var first = scenario.Service.CheckIn(scenario.Student.Id, scenario.Event.Id, scenario.Event.EventQrCode);
-            var second = scenario.Service.CheckIn(scenario.Student.Id, scenario.Event.Id, scenario.Event.EventQrCode);
-
-            Assert.True(first.Success);
-            Assert.False(second.Success);
-            Assert.Equal("AlreadyCheckedIn", second.Code);
-            Assert.Single(scenario.Attendances.Attendances);
-            Assert.Single(scenario.Notifications.Notifications);
-        }
-
-        [Fact]
-        public void CheckIn_UniqueIndexRace_IsReportedAsAlreadyCheckedIn()
-        {
-            var scenario = CreateScenario();
-            scenario.Attendances.SeedUnlinkedDuplicate(
-                scenario.Registration.Id, scenario.Event.Id, scenario.Student.Id);
-
-            var result = scenario.Service.CheckIn(
-                scenario.Student.Id, scenario.Event.Id, scenario.Event.EventQrCode);
-
-            Assert.False(result.Success);
-            Assert.Equal("AlreadyCheckedIn", result.Code);
-            Assert.Single(scenario.Attendances.Attendances);
-        }
-
-        [Fact]
-        public void CheckIn_WrongEventCode_IsRejected()
-        {
-            var scenario = CreateScenario();
-
-            var result = scenario.Service.CheckIn(
-                scenario.Student.Id, scenario.Event.Id, "EVT-4-000000000000");
-
-            Assert.False(result.Success);
-            Assert.Equal("InvalidCode", result.Code);
-            Assert.Empty(scenario.Attendances.Attendances);
-        }
-
-        [Fact]
-        public void CheckIn_EventWithoutQrCode_IsRejected()
-        {
-            var scenario = CreateScenario();
-            scenario.Event.EventQrCode = null;
-
-            var result = scenario.Service.CheckIn(
-                scenario.Student.Id, scenario.Event.Id, "EVT-4-ABCDEF012345");
-
-            Assert.False(result.Success);
-            Assert.Equal("NoCode", result.Code);
-        }
-
-        [Theory]
-        [InlineData("Waitlisted")]
-        [InlineData("Cancelled")]
-        public void CheckIn_UnconfirmedRegistration_IsRejected(string registrationStatus)
-        {
-            var scenario = CreateScenario(registrationStatus: registrationStatus);
-
-            var result = scenario.Service.CheckIn(
-                scenario.Student.Id, scenario.Event.Id, scenario.Event.EventQrCode);
-
-            Assert.False(result.Success);
-            Assert.Equal("NotRegistered", result.Code);
-            Assert.Empty(scenario.Attendances.Attendances);
-        }
-
-        [Fact]
-        public void CheckIn_BeforeEventStarts_IsRejected()
-        {
-            var scenario = CreateScenario(
-                now: new DateTime(2026, 11, 6, 8, 30, 0),
-                eventStatus: "Registration Open");
-
-            var result = scenario.Service.CheckIn(
-                scenario.Student.Id, scenario.Event.Id, scenario.Event.EventQrCode);
-
-            Assert.False(result.Success);
-            Assert.Equal("NotStarted", result.Code);
-        }
-
-        [Fact]
-        public void CheckIn_AfterEventEnds_IsRejected()
-        {
-            var scenario = CreateScenario(now: new DateTime(2026, 11, 6, 18, 0, 0));
-
-            var result = scenario.Service.CheckIn(
-                scenario.Student.Id, scenario.Event.Id, scenario.Event.EventQrCode);
-
-            Assert.False(result.Success);
-            Assert.Equal("Ended", result.Code);
-        }
-
-        [Fact]
-        public void CheckIn_CancelledEvent_IsRejected()
-        {
-            var scenario = CreateScenario(eventStatus: "Cancelled");
-
-            var result = scenario.Service.CheckIn(
-                scenario.Student.Id, scenario.Event.Id, scenario.Event.EventQrCode);
-
-            Assert.False(result.Success);
-            Assert.Equal("Ended", result.Code);
-        }
-
         [Fact]
         public void Register_RejectsRegistrationAfterDeadline()
         {
@@ -346,16 +196,15 @@ namespace ASI.Basecode.Tests
                 Id = 10,
                 OrganizationId = 1,
                 Organization = org,
-                Title = "Event QR Test",
-                Description = "Event used by the QR attendance tests.",
+                Title = "Registration Test Event",
+                Description = "Event used by the registration tests.",
                 Category = "Academic",
                 Venue = "Main Hall",
                 Status = eventStatus,
                 StartTime = new DateTime(2026, 11, 6, 9, 0, 0),
                 EndTime = new DateTime(2026, 11, 6, 17, 0, 0),
                 RegistrationDeadline = new DateTime(2026, 11, 5, 18, 0, 0),
-                Capacity = 10,
-                EventQrCode = "EVT-4-ABCDEF012345"
+                Capacity = 10
             };
             events.Events.Add(ev);
 
@@ -378,13 +227,11 @@ namespace ASI.Basecode.Tests
                 registrations.Registrations.Add(registration);
             }
 
-            var attendanceRepo = new FakeAttendanceRepository(registrations.Registrations);
             var service = new StudentService(
                 new FakeUnitOfWork(),
                 users,
                 events,
                 registrations,
-                attendanceRepo,
                 notifications)
             {
                 Clock = () => clock
@@ -398,7 +245,6 @@ namespace ASI.Basecode.Tests
                 OtherStudent = otherStudent,
                 Registration = registration,
                 Registrations = registrations,
-                Attendances = attendanceRepo,
                 Notifications = notifications,
                 Service = service
             };
@@ -412,7 +258,6 @@ namespace ASI.Basecode.Tests
             public User OtherStudent { get; set; }
             public EventRegistration Registration { get; set; }
             public FakeEventRegistrationRepository Registrations { get; set; }
-            public FakeAttendanceRepository Attendances { get; set; }
             public FakeNotificationRepository Notifications { get; set; }
             public StudentService Service { get; set; }
         }

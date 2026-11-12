@@ -120,9 +120,6 @@ namespace ASI.Basecode.Services.ServiceModels.Student
         /// <summary>The student's soonest confirmed event, or null when they have none.</summary>
         public EventCardViewModel NextEvent { get; set; }
 
-        /// <summary>A confirmed event that is ongoing and not yet checked in, or null.</summary>
-        public EventCardViewModel CheckInEvent { get; set; }
-
         public int ConfirmedUpcoming { get; set; }
         public int Waitlisted { get; set; }
         public IList<EventCardViewModel> Upcoming { get; set; } = new List<EventCardViewModel>();
@@ -168,18 +165,6 @@ namespace ASI.Basecode.Services.ServiceModels.Student
 
         /// <summary>The unique value encoded in the pass QR code.</summary>
         public string QrValue { get; set; }
-    }
-
-    public class ScanViewModel
-    {
-        public EventCardViewModel Event { get; set; }
-        public StudentSummaryViewModel Student { get; set; }
-
-        /// <summary>Ready, NotRegistered, NotStarted, Ended or CheckedIn.</summary>
-        public string State { get; set; }
-
-        /// <summary>Message shown in the status box under the camera.</summary>
-        public string StateMessage { get; set; }
     }
 
     public class NotificationItemViewModel
@@ -249,14 +234,6 @@ namespace ASI.Basecode.Services.ServiceModels.Student
 
         public static ServiceResult Fail(string message, string code = null) =>
             new ServiceResult { Success = false, Message = message, Code = code };
-    }
-
-    public class CheckInResult : ServiceResult
-    {
-        /// <summary>Present or Late.</summary>
-        public string AttendanceStatus { get; set; }
-
-        public string CheckedInAt { get; set; }
     }
 
     internal static class EventCardExtensions

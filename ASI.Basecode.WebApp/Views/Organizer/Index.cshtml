@@ -125,9 +125,6 @@
                 <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.CurrentEvent.Id">
                     <partial name="_Icon" model='"attendance"' />Participant management
                 </a>
-                <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@Model.CurrentEvent.Id">
-                    <partial name="_Icon" model='"qr-frame"' />Display event QR
-                </a>
                 <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.CurrentEvent.Id">
                     <partial name="_Icon" model='"user-plus"' />Register a walk-in
                 </a>

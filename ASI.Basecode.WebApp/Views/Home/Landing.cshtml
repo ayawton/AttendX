@@ -96,14 +96,14 @@
                 <div class="lp-checkin-row">
                     <span class="lp-avatar">AL</span>
                     <div><strong>Antonio Lentejas</strong><span>18972141 · Computer Science</span></div>
-                    <span class="lp-method">Event QR</span>
+                    <span class="lp-method">Pass scan</span>
                     <span class="lp-status lp-status-present">Present</span>
                     <span class="lp-time">9:05 AM</span>
                 </div>
                 <div class="lp-checkin-row">
                     <span class="lp-avatar">AC</span>
                     <div><strong>Anton Cruz</strong><span>2024-00123 · Information Technology</span></div>
-                    <span class="lp-method">Individual pass</span>
+                    <span class="lp-method">Pass scan</span>
                     <span class="lp-status lp-status-late">Late</span>
                     <span class="lp-time">9:22 AM</span>
                 </div>
@@ -128,19 +128,19 @@
             <div class="lp-bento">
                 <article class="lp-bento-card lp-bento-qr" data-reveal>
                     <div class="lp-bento-copy">
-                        <h3>One scan. One record.</h3>
-                        <p>Display an event QR, let students scan themselves in, or scan their individual pass at the door.</p>
+                        <h3>One pass. One record.</h3>
+                        <p>Each confirmed student gets a personal QR pass. Event staff scan it at the door, and the record is created on the server.</p>
                     </div>
                     <div class="lp-qr-stage">
-                        <img src="~/img/sample-qr.svg" width="180" height="180" alt="Example event QR code" loading="lazy" />
-                        <span class="lp-qr-caption">Event QR · EVT-4-…</span>
+                        <img src="~/img/sample-qr.svg" width="180" height="180" alt="Example student pass QR code" loading="lazy" />
+                        <span class="lp-qr-caption">Student pass · AXP-…</span>
                     </div>
                 </article>
 
                 <article class="lp-bento-card lp-bento-pass" data-reveal data-reveal-delay="80">
                     <div class="lp-bento-copy">
-                        <h3>A pass for every student.</h3>
-                        <p>Each confirmed registration gets its own QR pass, tied to one event and one person.</p>
+                        <h3>No shared event code.</h3>
+                        <p>Students cannot check themselves in. Only staff scan passes, so a code sent to a group chat cannot mark someone present at home.</p>
                     </div>
                     <div class="lp-pass-shot">
                         <img src="~/img/landing/student-pass-card.png" width="675" height="1130" alt="Student individual pass with a QR code." loading="lazy" />
@@ -178,8 +178,8 @@
                         <p>Each attendance row keeps its status, check-in method, and timestamp.</p>
                     </div>
                     <div class="lp-audit-lines" aria-hidden="true">
-                        <span><i></i>Present · Event QR · 9:05 AM</span>
-                        <span><i></i>Late · Individual pass · 9:22 AM</span>
+                        <span><i></i>Present · Pass scan · 9:05 AM</span>
+                        <span><i></i>Late · Pass scan · 9:22 AM</span>
                         <span><i></i>Excused · Manual · 9:31 AM</span>
                     </div>
                 </article>
@@ -201,7 +201,7 @@
                 </div>
                 <div class="lp-step" data-reveal data-reveal-delay="80">
                     <span class="lp-step-number">02</span>
-                    <div><h3>Share the QR</h3><p>Project the event code at the venue or send each confirmed student their individual pass.</p></div>
+                    <div><h3>Scan the passes</h3><p>Each confirmed student gets a personal pass before the event. Staff scan those passes at the entrance.</p></div>
                 </div>
                 <div class="lp-step" data-reveal data-reveal-delay="160">
                     <span class="lp-step-number">03</span>
@@ -230,17 +230,17 @@
         <div class="lp-wrap lp-product-grid">
             <article class="lp-product-tile" data-reveal>
                 <div class="lp-product-image">
-                    <img src="~/img/landing/event-qr-card.png" width="675" height="767" alt="Event QR screen with a scannable code for students." loading="lazy" />
+                    <img src="~/img/landing/student-pass-card.png" width="675" height="1130" alt="Student pass screen showing a personal QR code and attendance status." loading="lazy" />
                 </div>
-                <h3>The event QR is the door.</h3>
-                <p>One code at the venue. Students scan it with their phone and the record is created on the server.</p>
+                <h3>The student pass is the door.</h3>
+                <p>Staff scan each student&rsquo;s personal QR pass. One pass, one student, one event, and no shared code to forward.</p>
             </article>
             <article class="lp-product-tile" data-reveal data-reveal-delay="100">
                 <div class="lp-product-image">
-                    <img src="~/img/landing/student-pass-card.png" width="675" height="1130" alt="Student pass screen showing a personal QR code and attendance status." loading="lazy" />
+                    <img src="~/img/landing/participants.png" width="1440" height="1000" alt="AttendX participant list showing individual pass codes and attendance records." loading="lazy" />
                 </div>
-                <h3>A pass that belongs to one person.</h3>
-                <p>Individual passes are scannable by staff and cannot be reused for another event.</p>
+                <h3>Every scan lands in the record.</h3>
+                <p>Attendance shows the status, method, and check-in time for each participant in the organizer workspace.</p>
             </article>
         </div>
         <p class="lp-preview-note">Screens show the AttendX organizer and student workspaces.</p>
@@ -257,10 +257,10 @@
                 <article class="lp-role" data-reveal>
                     <span class="lp-role-index">01</span>
                     <h3>Students</h3>
-                    <p>Find events, register, keep an individual pass, and check in with the event QR.</p>
+                    <p>Find events, register, keep a personal QR pass, and show it to event staff at the door.</p>
                     <ul>
                         <li>Upcoming events and passes</li>
-                        <li>Self check-in from a phone</li>
+                        <li>A personal QR pass for each registration</li>
                         <li>Attendance status and notifications</li>
                     </ul>
                 </article>
@@ -297,11 +297,11 @@
             <div class="lp-faq-list" data-reveal data-reveal-delay="100">
                 <details>
                     <summary>Do students need an account?</summary>
-                    <p>Yes. Students sign in with their student ID, register for an event, and use the pass or event QR tied to their registration.</p>
+                    <p>Yes. Students sign in with their student ID, register for an event, and show the personal QR pass tied to that registration.</p>
                 </details>
                 <details>
                     <summary>Does QR check-in need internet?</summary>
-                    <p>The camera reads the QR locally, but the check-in is recorded by the AttendX server. The phone needs a route to the server, and camera access needs HTTPS or localhost.</p>
+                    <p>The organizer&rsquo;s camera reads the pass locally, but the check-in is recorded by the AttendX server. The scanning device needs a route to the server, and camera access needs HTTPS or localhost.</p>
                 </details>
                 <details>
                     <summary>Can attendance be corrected?</summary>

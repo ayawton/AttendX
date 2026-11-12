@@ -11,14 +11,16 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 REPO = Path(__file__).resolve().parents[2]
+PROJECT = REPO / "ASI.Basecode.WebApp" / "ASI.Basecode.WebApp.csproj"
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:5199").rstrip("/")
 SQL_SERVER = os.environ.get("SQL_SERVER", r"(localdb)\AttendXLocalDB")
 SQL_DB = os.environ.get("SQL_DB", "attendx_db")
 SLOW_MO = int(os.environ.get("SLOW_MO", "500"))
 HEADLESS = os.environ.get("HEADLESS", "0") == "1"
+START_APP = os.environ.get("START_APP", "1") == "1"
+KEEP_FIXTURES = os.environ.get("KEEP_FIXTURES", "0") == "1"
 ART = Path(tempfile.gettempdir()) / "attendx-dashboard-e2e"
 ART.mkdir(parents=True, exist_ok=True)
-EVENT_CODE = "E2E0DAB00001"
 TITLE_PREFIX = "E2E Dashboard Event"
 TEMP_USER = "E2E-DASH-CANCEL"
 HASH = "cfbzqSaSYr14cybYqE08uw=="
@@ -51,7 +53,12 @@ def cleanup():
 DECLARE @eid int = (SELECT TOP 1 id FROM events WHERE title LIKE '{TITLE_PREFIX}%' ORDER BY id DESC);
 IF @eid IS NOT NULL
 BEGIN
+    DELETE l FROM attendance_modification_logs l
+        JOIN attendances a ON a.id = l.attendance_id
+        JOIN event_registrations r ON r.id = a.registration_id
+        WHERE r.event_id = @eid;
     DELETE FROM activity_logs WHERE details LIKE '%{TITLE_PREFIX}%';
+    DELETE FROM notifications WHERE event_id = @eid;
     DELETE a FROM attendances a JOIN event_registrations r ON r.id = a.registration_id WHERE r.event_id = @eid;
     DELETE FROM event_registrations WHERE event_id = @eid;
     DELETE FROM events WHERE id = @eid;
@@ -73,8 +80,8 @@ def setup():
     title = f"{TITLE_PREFIX} {now.strftime('%Y%m%d-%H%M%S')}"
     cleanup()
     eid = int(scalar(f"""
-INSERT INTO events (organization_id,title,description,venue,start_time,end_time,registration_deadline,capacity,allow_waitlist,event_qr_code,status,created_time,updated_time)
-VALUES (4,N'{title}',N'Dashboard live verification',N'Dashboard Hall',CONVERT(datetime2,'{start}'),CONVERT(datetime2,'{end}'),CONVERT(datetime2,'{deadline}'),10,1,N'{EVENT_CODE}',N'Ongoing',SYSDATETIME(),SYSDATETIME());
+INSERT INTO events (organization_id,title,description,venue,start_time,end_time,registration_deadline,capacity,allow_waitlist,status,created_time,updated_time)
+VALUES (4,N'{title}',N'Dashboard live verification',N'Dashboard Hall',CONVERT(datetime2,'{start}'),CONVERT(datetime2,'{end}'),CONVERT(datetime2,'{deadline}'),10,1,N'Ongoing',SYSDATETIME(),SYSDATETIME());
 SELECT CAST(SCOPE_IDENTITY() AS int);
 """))
     uid = int(scalar(f"""
@@ -113,10 +120,12 @@ def main():
     log = None
     try:
         if not health():
+            if not START_APP:
+                raise RuntimeError(f"No app is listening at {BASE} and START_APP=0.")
             env = os.environ.copy()
             env["ASPNETCORE_URLS"] = BASE
             log = open(ART / "app.log", "w", encoding="utf-8")
-            app = subprocess.Popen(["dotnet", "run", "--project", str(REPO / "ASI.Basecode.WebApp" / "ASI.Basecode.WebApp.csproj"),
+            app = subprocess.Popen(["dotnet", "run", "--project", str(PROJECT),
                                     "--no-build", "--no-launch-profile"],
                                    cwd=str(REPO), env=env, stdout=log, stderr=subprocess.STDOUT,
                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
@@ -184,7 +193,6 @@ def main():
             check(short_text.count("Scan student pass") == 1, "Shortcut: Scan student pass")
             check(short_text.count("Participant management") == 1, "Shortcut: Participant management")
             check(short_text.count("Register walk-in") == 1, "Shortcut: Register walk-in")
-            check(short_text.count("Display event QR") == 1, "Shortcut: Display event QR")
             check(short_text.count("Event reports") == 1, "Shortcut: Event reports")
             check(short_text.count("Manage event") == 1, "Shortcut: Manage event")
             check(short_text.count("Edit event details") == 1, "Shortcut: Edit event details")
@@ -200,8 +208,8 @@ def main():
             check("Completed" in page.locator("body").inner_text(), "Header shows effective Completed status")
             check(re.search(r"Absent\s+2", att_text2) is not None, "Finalized event counts unrecorded as Absent (2 total)")
             check("Not checked in" not in att_text2, "Finalized event hides Not checked in")
-            check(page.locator("section.sx-card").filter(has_text="Event management shortcuts").first.locator(".ox-shortcut.is-disabled").count() == 4,
-                  "Completed event disables scan, walk-in, QR, and edit shortcuts")
+            check(page.locator("section.sx-card").filter(has_text="Event management shortcuts").first.locator(".ox-shortcut.is-disabled").count() == 3,
+                  "Completed event disables scan, walk-in, and edit shortcuts")
             check("This event has ended" in short_text2, "Disabled shortcuts explain that the event ended")
             page.screenshot(path=str(ART / "02_dashboard_completed.png"), full_page=True)
 
@@ -215,11 +223,14 @@ def main():
             print("\n".join((ART / "app.log").read_text(encoding="utf-8", errors="replace").splitlines()[-30:]))
         return 1
     finally:
-        try:
-            cleanup()
-            print("Temporary dashboard fixtures cleaned up.")
-        except Exception as exc:
-            print(f"CLEANUP WARNING: {exc}")
+        if KEEP_FIXTURES:
+            print("KEEP_FIXTURES=1: leaving the temporary event and rows in the database.")
+        else:
+            try:
+                cleanup()
+                print("Temporary dashboard fixtures cleaned up.")
+            except Exception as exc:
+                print(f"CLEANUP WARNING: {exc}")
         if app and app.poll() is None:
             subprocess.run(["taskkill", "/PID", str(app.pid), "/T", "/F"], capture_output=True)
         if log:

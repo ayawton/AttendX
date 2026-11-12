@@ -153,7 +153,7 @@ namespace ASI.Basecode.Services.ServiceModels.Student
             {
                 Id = 1, EventId = 1, IsRead = false,
                 Title = "Your event is happening today",
-                Message = "Campus innovation summit is ready for check-in. Bring your individual pass or scan the event QR at the venue.",
+                Message = "Campus innovation summit is ready for check-in. Bring your individual pass and show it to event staff at the venue.",
                 Timestamp = "Oct 10, 2026, 8:00 AM PHT"
             },
             new NotificationItemViewModel

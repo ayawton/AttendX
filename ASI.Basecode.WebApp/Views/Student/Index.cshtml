@@ -3,7 +3,6 @@
     Layout = "_StudentLayout";
     ViewData["Title"] = "Home - AttendX";
     ViewData["ActiveNav"] = "home";
-    var scanTarget = Model.CheckInEvent ?? Model.NextEvent;
 }
 
 <div class="sx-page-head">
@@ -47,17 +46,17 @@
     </section>
 
     <aside class="sx-card sx-checkin-card">
-        <h2 class="sx-card-title">Ready to check in?</h2>
-        <p class="sx-muted">At the venue, show your individual pass to staff or scan the displayed event QR.</p>
-        @if (scanTarget != null)
+        <h2 class="sx-card-title">Your pass is your ticket</h2>
+        <p class="sx-muted">After you register, AttendX generates a personal QR pass. Show it to event staff at the entrance.</p>
+        @if (Model.NextEvent != null)
         {
-            <a class="sx-btn sx-btn-outline" asp-controller="Attendance" asp-action="Scan" asp-route-id="@scanTarget.Id"><partial name="_Icon" model='"camera"' />Scan event QR</a>
+            <a class="sx-btn sx-btn-outline" asp-controller="Registrations" asp-action="Pass" asp-route-id="@Model.NextEvent.Id"><partial name="_Icon" model='"qr"' />View my pass</a>
         }
         else
         {
-            <button type="button" class="sx-btn sx-btn-outline" disabled><partial name="_Icon" model='"camera"' />Scan event QR</button>
+            <a class="sx-btn sx-btn-outline" asp-controller="Registrations" asp-action="Index"><partial name="_Icon" model='"ticket"' />My registrations</a>
         }
-        <p class="sx-muted-sm">Check-in is available for confirmed registrations while an event is ongoing.</p>
+        <p class="sx-muted-sm">Only event staff scan passes. Students cannot check themselves in.</p>
     </aside>
 </div>
 

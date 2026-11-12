@@ -59,62 +59,6 @@ namespace ASI.Basecode.Tests
         }
     }
 
-    /// <summary>
-    /// In-memory attendance store. Add throws when a second row uses the same registration id,
-    /// mirroring UQ_attendances_registration.
-    /// </summary>
-    public class FakeAttendanceRepository : IAttendanceRepository
-    {
-        private readonly IList<EventRegistration> _registrations;
-
-        public FakeAttendanceRepository(IList<EventRegistration> registrations)
-        {
-            _registrations = registrations;
-        }
-
-        public List<Attendance> Attendances { get; } = new List<Attendance>();
-
-        public IQueryable<Attendance> GetAttendances() => Attendances.AsQueryable();
-
-        public void Add(Attendance attendance)
-        {
-            if (Attendances.Any(a => a.RegistrationId == attendance.RegistrationId))
-            {
-                throw new InvalidOperationException("UQ_attendances_registration");
-            }
-
-            if (attendance.Id == 0)
-            {
-                attendance.Id = Attendances.Count == 0 ? 500 : Attendances.Max(a => a.Id) + 1;
-            }
-
-            Attendances.Add(attendance);
-
-            var registration = _registrations.FirstOrDefault(r => r.Id == attendance.RegistrationId);
-            if (registration != null)
-            {
-                registration.Attendance = attendance;
-            }
-        }
-
-        /// <summary>Creates a duplicate row without linking it to the registration, to simulate a race.</summary>
-        public Attendance SeedUnlinkedDuplicate(int registrationId, int eventId, int studentId)
-        {
-            var attendance = new Attendance
-            {
-                Id = 900,
-                RegistrationId = registrationId,
-                EventId = eventId,
-                StudentId = studentId,
-                Status = "Present",
-                AttendanceMethod = "Event_QR",
-                CheckInTime = DateTime.Now
-            };
-            Attendances.Add(attendance);
-            return attendance;
-        }
-    }
-
     public class FakeNotificationRepository : INotificationRepository
     {
         public List<Notification> Notifications { get; } = new List<Notification>();

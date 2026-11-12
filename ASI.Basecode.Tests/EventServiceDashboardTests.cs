@@ -151,7 +151,6 @@ namespace ASI.Basecode.Tests
             Assert.True(FindShortcut(dashboard, "Scan student pass").IsEnabled);
             Assert.True(FindShortcut(dashboard, "Scan student pass").IsPrimary);
             Assert.True(FindShortcut(dashboard, "Register walk-in").IsEnabled);
-            Assert.True(FindShortcut(dashboard, "Display event QR").IsEnabled);
             Assert.True(FindShortcut(dashboard, "Participant management").IsEnabled);
             Assert.True(FindShortcut(dashboard, "Event reports").IsEnabled);
             Assert.True(FindShortcut(dashboard, "Manage event").IsEnabled);
@@ -173,7 +172,6 @@ namespace ASI.Basecode.Tests
             Assert.False(scan.IsEnabled);
             Assert.Contains("ended", scan.DisabledReason);
             Assert.False(FindShortcut(dashboard, "Register walk-in").IsEnabled);
-            Assert.False(FindShortcut(dashboard, "Display event QR").IsEnabled);
             Assert.False(FindShortcut(dashboard, "Edit event details").IsEnabled);
             Assert.True(FindShortcut(dashboard, "Participant management").IsEnabled);
             Assert.True(FindShortcut(dashboard, "Event reports").IsEnabled);
@@ -193,7 +191,6 @@ namespace ASI.Basecode.Tests
             Assert.Equal("Completed", dashboard.CurrentEvent.Status);
             Assert.False(FindShortcut(dashboard, "Scan student pass").IsEnabled);
             Assert.False(FindShortcut(dashboard, "Register walk-in").IsEnabled);
-            Assert.False(FindShortcut(dashboard, "Display event QR").IsEnabled);
             Assert.False(FindShortcut(dashboard, "Edit event details").IsEnabled);
             Assert.True(FindShortcut(dashboard, "Participant management").IsEnabled);
             Assert.True(FindShortcut(dashboard, "Event reports").IsEnabled);

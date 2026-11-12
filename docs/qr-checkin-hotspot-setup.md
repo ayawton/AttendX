@@ -159,9 +159,8 @@ usually cause a browser warning, and an untrusted certificate can still block ca
 
 ### Option C — Manual code entry (no HTTPS needed)
 
-The scan pages include a text input:
+The organizer scanner includes a text input:
 
-- Student self check-in: enter the event code (`EVT-…`).
 - Organizer pass check-in: enter the student's pass code (`AXP-…`).
 
 This works over plain HTTP on the hotspot, but you lose the camera convenience.
@@ -174,18 +173,17 @@ This works over plain HTTP on the hotspot, but you lose the camera convenience.
 2. Sign in to the organizer workspace on the laptop:
    - `ORG-BSCS-1004` / `Al-4223680!`
 3. Open or create an event whose time window includes **now**, and set its status to `Ongoing`.
-4. Open **Display event QR** on the laptop/projector. The students scan this shared event code.
+4. On the organizer's laptop, open **Scanner** for the event.
 5. On the student's phone:
    - Sign in as a student with a confirmed registration.
    - Open **My registrations → View pass** to see the individual `AXP-…` QR.
-   - Open the event's **Scan event QR** page to self check in, or let the organizer scan the individual
-     pass.
-6. Verify the result:
-   - The scan page shows the attendance status and check-in time.
-   - Organizer → **Participants** shows the student, `Present` or `Late`, method (`Event_QR` or
-     `Individual_QR`), and the timestamp.
+6. Scan the student's pass with the organizer's camera.
+7. Verify the result:
+   - The scanner shows the student name, attendance status, and check-in time.
+   - Organizer → **Participants** shows the student, `Present` or `Late`, method `Individual_QR`,
+     and the timestamp.
    - A repeated scan is rejected as already checked in.
-7. If the camera is blocked, use the manual code field with the same code.
+8. If the camera is blocked, use the scanner's manual code field with the same pass code.
 
 ---
 
@@ -213,8 +211,8 @@ This works over plain HTTP on the hotspot, but you lose the camera convenience.
 - A tunnel URL is publicly reachable even though the app still requires authentication. Stop the
   tunnel after the demo.
 - Stop the app and remove the firewall rule when finished.
-- Event QR codes can be rotated from the Event QR page; the previous code stops working immediately.
 - Individual passes are bearer tokens. Do not share a pass; a copied pass can be scanned.
+- There is no shared event code to photograph or forward. Only event staff can submit a pass code.
 
 ---
 
