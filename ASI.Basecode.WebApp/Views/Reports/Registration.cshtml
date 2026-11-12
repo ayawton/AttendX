@@ -1,0 +1,161 @@
+@model ASI.Basecode.Services.ServiceModels.Reports.RegistrationReportViewModel
+@{
+    Layout = ViewData["ReportsLayout"] as string ?? "_OrganizerLayout";
+    ViewData["Title"] = "Registration report - AttendX";
+    ViewData["ActiveNav"] = "reports";
+    var ev = Model.Event;
+    var hasFilters = Model.StatusFilter != "All" || !string.IsNullOrWhiteSpace(Model.Search);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<!-- Page header -->
+<div class="sx-page-head rx-no-print">
+    <div>
+        <h1 class="sx-h1">Registration report</h1>
+        <p class="sx-subtitle">Everyone who registered for an event, with their registration status. Viewing: @ViewData["ReportsScopeName"]</p>
+    </div>
+    @if (ev != null)
+    {
+        <div class="rx-head-actions">
+            <partial name="_CsvButton" model='Url.Action("ExportRegistrations", "Reports", new { eventId = Model.SelectedEventId, status = Model.StatusFilter, q = Model.Search })' />
+            <partial name="_PrintButton" />
+        </div>
+    }
+</div>
+
+<partial name="_ReportsNav" model='"registration"' />
+
+<!-- Filters -->
+<form method="get" asp-controller="Reports" asp-action="Registration" class="sx-card sx-card-pad rx-filters rx-no-print">
+    <label class="rx-field rx-field-wide">
+        <span>Event</span>
+        <select name="eventId" class="sx-select" onchange="this.form.submit()">
+            @if (Model.Events.Count == 0)
+            {
+                <option value="">No events yet</option>
+            }
+            @foreach (var option in Model.Events)
+            {
+                <option value="@option.Id" selected="@(option.Id == Model.SelectedEventId)">@option.Label</option>
+            }
+        </select>
+    </label>
+
+    <label class="rx-field">
+        <span>Registration status</span>
+        <select name="status" class="sx-select" onchange="this.form.submit()">
+            @foreach (var s in new[] { "All", "Confirmed", "Waitlisted", "Cancelled" })
+            {
+                <option value="@s" selected="@(Model.StatusFilter == s)">@(s == "All" ? "All statuses" : s)</option>
+            }
+        </select>
+    </label>
+
+    <label class="rx-field rx-field-wide">
+        <span>Search</span>
+        <input type="search" name="q" value="@Model.Search" class="rx-input" placeholder="Name, Student ID, email or program" />
+    </label>
+
+    <div class="rx-filter-buttons">
+        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Apply</button>
+        @if (hasFilters)
+        {
+            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Reports" asp-action="Registration" asp-route-eventId="@Model.SelectedEventId">Reset</a>
+        }
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="rx-empty">@Model.Message</div>
+}
+
+@if (ev != null)
+{
+    <!-- Event header (also printed at the top of the paper copy) -->
+    <partial name="_ReportEventHeader" model="ev" />
+
+    <!-- Totals for the whole event (filters do not change these) -->
+    <div class="rx-stats">
+        <div class="rx-stat">
+            <span class="rx-stat-label">Confirmed</span>
+            <strong class="rx-stat-value">@Model.ConfirmedCount</strong>
+            <span class="rx-stat-sub">of @ev.Capacity places (@Model.CapacityUsedPercent.ToString("0.#")% filled)</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">Waitlisted</span>
+            <strong class="rx-stat-value">@Model.WaitlistedCount</strong>
+            <span class="rx-stat-sub">waiting for a place</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">Cancelled</span>
+            <strong class="rx-stat-value">@Model.CancelledCount</strong>
+            <span class="rx-stat-sub">by the student or organizer</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">Total registrations</span>
+            <strong class="rx-stat-value">@Model.TotalCount</strong>
+            <span class="rx-stat-sub">all statuses</span>
+        </div>
+    </div>
+
+    <!-- Registrant table -->
+    <div class="sx-card rx-table-card">
+        <table class="rx-table">
+            <thead>
+                <tr>
+                    <th class="rx-num">#</th>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Program</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Registered on</th>
+                    <th>Cancellation</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="rx-table-empty">
+                            @(hasFilters ? "No registrations match these filters." : "No one has registered for this event yet.")
+                        </td>
+                    </tr>
+                }
+                @foreach (var row in Model.Rows)
+                {
+                    var pill = row.Status == "Confirmed" ? "sx-pill sx-pill-success"
+                             : row.Status == "Waitlisted" ? "sx-pill sx-pill-warning"
+                             : "sx-pill";
+                    <tr>
+                        <td class="rx-num">@row.RowNumber</td>
+                        <td class="sx-mono">@row.StudentNumber</td>
+                        <td class="rx-strong">@row.FullName</td>
+                        <td>@row.Program</td>
+                        <td>@row.Email</td>
+                        <td><span class="@pill">@row.Status</span></td>
+                        <td>@row.RegisteredOnText</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(row.CancelledOnText))
+                            {
+                                <div>@row.CancelledOnText</div>
+                                <div class="rx-muted">@row.CancellationReason</div>
+                            }
+                            else
+                            {
+                                <span class="rx-muted">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="rx-table-footer">
+            Showing @Model.Rows.Count of @Model.TotalCount registrations
+        </div>
+    </div>
+}

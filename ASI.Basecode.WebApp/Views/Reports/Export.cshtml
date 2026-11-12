@@ -1,0 +1,93 @@
+@model ASI.Basecode.Services.ServiceModels.Reports.ReportExportViewModel
+@{
+    Layout = ViewData["ReportsLayout"] as string ?? "_OrganizerLayout";
+    ViewData["Title"] = "Export records - AttendX";
+    ViewData["ActiveNav"] = "reports";
+    var ev = Model.Event;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Export records</h1>
+        <p class="sx-subtitle">Download records as CSV files that open in Excel or Google Sheets. Viewing: @Model.ScopeName</p>
+    </div>
+</div>
+
+<partial name="_ReportsNav" model='"export"' />
+
+<!-- Per-event exports -->
+<section class="sx-card sx-card-pad rx-export-section">
+    <h2 class="rx-section-title">Records for one event</h2>
+
+    <form method="get" asp-controller="Reports" asp-action="Export" class="rx-filters">
+        <label class="rx-field rx-field-wide">
+            <span>Event</span>
+            <select name="eventId" class="sx-select" onchange="this.form.submit()">
+                @if (Model.Events.Count == 0)
+                {
+                    <option value="">No events yet</option>
+                }
+                @foreach (var option in Model.Events)
+                {
+                    <option value="@option.Id" selected="@(option.Id == Model.SelectedEventId)">@option.Label</option>
+                }
+            </select>
+        </label>
+    </form>
+
+    @if (ev == null)
+    {
+        <div class="rx-empty">@Model.Message</div>
+    }
+    else
+    {
+        <ul class="rx-export-list">
+            <li>
+                <div>
+                    <strong>Registrations</strong>
+                    <span class="rx-muted">Everyone who registered for @ev.Title, with status and dates.</span>
+                </div>
+                <partial name="_CsvButton" model='Url.Action("ExportRegistrations", "Reports", new { eventId = ev.Id })' />
+            </li>
+            <li>
+                <div>
+                    <strong>Attendance</strong>
+                    <span class="rx-muted">Every confirmed participant with Present, Late, Excused or Absent, plus check-in time and method.</span>
+                </div>
+                <partial name="_CsvButton" model='Url.Action("ExportAttendance", "Reports", new { eventId = ev.Id })' />
+            </li>
+            <li>
+                <div>
+                    <strong>Absent participants</strong>
+                    <span class="rx-muted">Who did not attend, with email and phone for follow-up.</span>
+                </div>
+                <partial name="_CsvButton" model='Url.Action("ExportAbsent", "Reports", new { eventId = ev.Id })' />
+            </li>
+        </ul>
+    }
+</section>
+
+<!-- Across all events -->
+<section class="sx-card sx-card-pad rx-export-section">
+    <h2 class="rx-section-title">Records across all events</h2>
+    <ul class="rx-export-list">
+        <li>
+            <div>
+                <strong>Attendance % by event</strong>
+                <span class="rx-muted">One row per event with confirmed, present, late, excused, absent and the attendance rate.</span>
+            </div>
+            <partial name="_CsvButton" model='Url.Action("ExportEventRates", "Reports")' />
+        </li>
+        <li>
+            <div>
+                <strong>Attendance % by student</strong>
+                <span class="rx-muted">One row per student across all finished events.</span>
+            </div>
+            <partial name="_CsvButton" model='Url.Action("ExportStudentRates", "Reports")' />
+        </li>
+    </ul>
+</section>

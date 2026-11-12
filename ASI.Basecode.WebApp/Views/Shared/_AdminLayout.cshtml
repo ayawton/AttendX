@@ -46,6 +46,9 @@
                 </a>
                 <a class="sx-nav-item @(active == "events" ? "is-active" : "")" asp-controller="Admin" asp-action="Events" aria-current="@(active == "events" ? "page" : null)">
                     <partial name="_Icon" model='"calendar"' /><span>Events oversight</span>
+                <a class="sx-nav-item @(active == "reports" ? "is-active" : "")" asp-controller="Reports" asp-action="Index" aria-current="@(active == "reports" ? "page" : null)">
+                    <partial name="_Icon" model='"dashboard"' /><span>Reports</span>
+                </a>
                 </a>
                 <a class="sx-nav-item @(active == "logs" || active == "history" ? "is-active" : "")" asp-controller="Admin" asp-action="Logs" aria-current="@(active == "logs" || active == "history" ? "page" : null)">
                     <partial name="_Icon" model='"history"' /><span>Activity logs</span>

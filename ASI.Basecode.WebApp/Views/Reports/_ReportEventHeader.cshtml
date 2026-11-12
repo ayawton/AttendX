@@ -1,0 +1,15 @@
+@* Event details card shown at the top of every report (and on the printed copy). *@
+@model ASI.Basecode.Services.ServiceModels.Reports.ReportEventHeader
+
+<section class="sx-card sx-card-pad rx-event">
+    <div>
+        <p class="rx-print-only rx-print-title">AttendX · @Model.ReportName</p>
+        <h2 class="rx-event-title">@Model.Title</h2>
+        <p class="rx-event-meta">@Model.Organization · @Model.Category</p>
+        <p class="rx-event-meta">@Model.ScheduleText · @Model.Venue</p>
+    </div>
+    <div class="rx-event-side">
+        <span class="sx-badge">@Model.Status</span>
+        <span class="rx-generated">Generated @Model.GeneratedAt.ToString("MMM d, yyyy · h:mm tt")</span>
+    </div>
+</section>

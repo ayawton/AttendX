@@ -1,0 +1,138 @@
+@model ASI.Basecode.Services.ServiceModels.Reports.EventSummaryViewModel
+@using System.Globalization
+@{
+    Layout = ViewData["ReportsLayout"] as string ?? "_OrganizerLayout";
+    ViewData["Title"] = "Event summary report - AttendX";
+    ViewData["ActiveNav"] = "reports";
+    var ev = Model.Event;
+    Func<double, string> pct = v => v.ToString("0.#", CultureInfo.InvariantCulture);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+
+<div class="sx-page-head rx-no-print">
+    <div>
+        <h1 class="sx-h1">Event summary report</h1>
+        <p class="sx-subtitle">One-page overview of an event: registrations, attendance and check-ins. Viewing: @ViewData["ReportsScopeName"]</p>
+    </div>
+    @if (ev != null)
+    {
+        <div class="rx-head-actions"><partial name="_PrintButton" /></div>
+    }
+</div>
+
+<partial name="_ReportsNav" model='"summary"' />
+
+<form method="get" asp-controller="Reports" asp-action="Summary" class="sx-card sx-card-pad rx-filters rx-no-print">
+    <label class="rx-field rx-field-wide">
+        <span>Event</span>
+        <select name="eventId" class="sx-select" onchange="this.form.submit()">
+            @if (Model.Events.Count == 0)
+            {
+                <option value="">No events yet</option>
+            }
+            @foreach (var option in Model.Events)
+            {
+                <option value="@option.Id" selected="@(option.Id == Model.SelectedEventId)">@option.Label</option>
+            }
+        </select>
+    </label>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="rx-empty">@Model.Message</div>
+}
+
+@if (ev != null)
+{
+    <partial name="_ReportEventHeader" model="ev" />
+
+    @if (!string.IsNullOrWhiteSpace(Model.CancellationReason))
+    {
+        <div class="rx-notice">Cancelled. Reason: @Model.CancellationReason</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="rx-notice">@Model.Notice</div>
+    }
+
+    <!-- Headline numbers -->
+    <div class="rx-stats">
+        <div class="rx-stat rx-stat-highlight">
+            <span class="rx-stat-label">Attendance rate</span>
+            <strong class="rx-stat-value">@pct(Model.AttendanceRate)%</strong>
+            <span class="rx-stat-sub">@(Model.Present + Model.Late) of @Model.Expected expected @(Model.IsFinal ? "" : "(so far)")</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">Capacity filled</span>
+            <strong class="rx-stat-value">@pct(Model.CapacityUsedPercent)%</strong>
+            <span class="rx-stat-sub">@Model.Confirmed of @Model.Capacity places</span>
+        </div>
+        <div class="rx-stat">
+            <span class="rx-stat-label">On time</span>
+            <strong class="rx-stat-value">@pct(Model.OnTimePercent)%</strong>
+            <span class="rx-stat-sub">of those who arrived</span>
+        </div>
+    </div>
+
+    <div class="rx-summary-grid">
+        <!-- Registration -->
+        <section class="sx-card sx-card-pad">
+            <h3 class="rx-section-title">Registration</h3>
+            <dl class="rx-facts">
+                <dt>Capacity</dt><dd>@Model.Capacity</dd>
+                <dt>Confirmed</dt><dd>@Model.Confirmed</dd>
+                <dt>Waitlisted</dt><dd>@Model.Waitlisted @(Model.AllowWaitlist ? "" : "(waitlist off)")</dd>
+                <dt>Cancelled</dt><dd>@Model.Cancelled</dd>
+                <dt>Total registrations</dt><dd>@Model.TotalRegistrations</dd>
+                <dt>Registration deadline</dt><dd>@Model.RegistrationDeadlineText</dd>
+            </dl>
+        </section>
+
+        <!-- Attendance -->
+        <section class="sx-card sx-card-pad">
+            <h3 class="rx-section-title">Attendance</h3>
+            <dl class="rx-facts">
+                <dt>Present</dt><dd>@Model.Present</dd>
+                <dt>Late</dt><dd>@Model.Late</dd>
+                <dt>Excused</dt><dd>@Model.Excused</dd>
+                @if (Model.IsFinal)
+                {
+                    <dt>Absent</dt><dd>@Model.Absent</dd>
+                }
+                else
+                {
+                    <dt>Not checked in yet</dt><dd>@(Model.NotCheckedIn + Model.Absent)</dd>
+                }
+                <dt>Expected (confirmed − excused)</dt><dd>@Model.Expected</dd>
+            </dl>
+        </section>
+
+        <!-- Check-ins -->
+        <section class="sx-card sx-card-pad">
+            <h3 class="rx-section-title">Check-ins</h3>
+            <dl class="rx-facts">
+                <dt>Event QR</dt><dd>@Model.EventQrCheckIns</dd>
+                <dt>Individual pass QR</dt><dd>@Model.PassQrCheckIns</dd>
+                <dt>Manual (by staff)</dt><dd>@Model.ManualCheckIns</dd>
+                <dt>First check-in</dt><dd>@Model.FirstCheckInText</dd>
+                <dt>Last check-in</dt><dd>@Model.LastCheckInText</dd>
+            </dl>
+        </section>
+    </div>
+
+    <section class="sx-card sx-card-pad rx-description">
+        <h3 class="rx-section-title">About the event</h3>
+        <p>@Model.Description</p>
+    </section>
+
+    <p class="rx-no-print rx-links">
+        See the full lists:
+        <a class="rx-link" asp-controller="Reports" asp-action="Registration" asp-route-eventId="@ev.Id">registrations</a> ·
+        <a class="rx-link" asp-controller="Reports" asp-action="Attendance" asp-route-eventId="@ev.Id">attendance</a> ·
+        <a class="rx-link" asp-controller="Reports" asp-action="Absent" asp-route-eventId="@ev.Id">absent participants</a>
+    </p>
+}
