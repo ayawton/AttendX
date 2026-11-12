@@ -36,7 +36,7 @@ namespace ASI.Basecode.Services.Services
         }
 
         /// <summary>Clock used by every rule. Server local time (PHT on the project machines); tests replace it.</summary>
-        public Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+        public Func<DateTime> Clock { get; set; } = () => AppClock.Now;
 
         // ------------------------------------------------------------------ identity
 
@@ -257,6 +257,13 @@ namespace ASI.Basecode.Services.Services
                 var taken = _registrations.GetRegistrationsLight().Count(r =>
                     r.EventId == eventId && (r.Status == RegistrationStatuses.Registered || r.Status == RegistrationStatuses.Confirmed));
                 var hasPlace = taken < ev.Capacity;
+                if (!hasPlace && !ev.AllowWaitlist)
+                {
+                    return ServiceResult.Fail(
+                        $"This event has reached its maximum capacity ({ev.Capacity}) and waitlist is disabled.",
+                        "CapacityFull");
+                }
+
                 var status = hasPlace ? RegistrationStatuses.Registered : RegistrationStatuses.Waitlisted;
 
                 if (existing != null)
@@ -415,6 +422,15 @@ namespace ASI.Basecode.Services.Services
             if (reg == null || !RegistrationStatuses.IsConfirmed(reg.Status))
             {
                 return null;
+            }
+
+            // Registrations created before the pass column existed have no code yet: issue one now.
+            if (string.IsNullOrWhiteSpace(reg.IndividualQrCode))
+            {
+                reg.IndividualQrCode = QrCodes.NewPassCode(eventId, studentId);
+                reg.UpdatedBy = studentId;
+                reg.UpdatedTime = now;
+                _registrations.Save();
             }
 
             var counts = TakenCounts(new List<int> { eventId });
@@ -779,8 +795,7 @@ namespace ASI.Basecode.Services.Services
 
         private static string NewPassCode(int eventId, int studentId)
         {
-            return "AXP-" + eventId.ToString(CultureInfo.InvariantCulture) + "-" + studentId.ToString(CultureInfo.InvariantCulture)
-                   + "-" + Guid.NewGuid().ToString("N").Substring(0, 12).ToUpperInvariant();
+            return QrCodes.NewPassCode(eventId, studentId);
         }
 
         /// <summary>Number of confirmed registrations per event, for availability text.</summary>

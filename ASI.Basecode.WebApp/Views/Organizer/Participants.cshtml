@@ -18,6 +18,9 @@
     <div class="ox-head-actions">
         @if (hasEvents)
         {
+            <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@ev.Id">
+                <partial name="_Icon" model='"qr-frame"' />Display event QR
+            </a>
             <button type="button" class="sx-btn sx-btn-primary" id="openManualRegModalBtn">
                 <partial name="_Icon" model='"user-plus"' />Manual registration
             </button>
@@ -189,7 +192,7 @@
                         </td>
                         <td>
                             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                                @if (p.RegistrationStatus != "Cancelled")
+                                @if (p.RegistrationStatus != "Cancelled" && p.RegistrationStatus != "Waitlisted")
                                 {
                                     <button type="button"
                                             class="sx-btn sx-btn-outline sx-btn-sm js-open-attendance"

@@ -1,15 +1,20 @@
 @model string
 @{
     var active = Model ?? "";
+    var queryId = Context.Request.Query["id"].FirstOrDefault();
+    object currentEventId = string.IsNullOrWhiteSpace(queryId) ? null : queryId;
 }
 <nav class="ox-subnav" aria-label="Event operations quick navigation">
-    <a class="ox-subnav-item @(active == "scanner" ? "is-active" : "")" asp-controller="Organizer" asp-action="ScanPass">
+    <a class="ox-subnav-item @(active == "scanner" ? "is-active" : "")" asp-controller="Organizer" asp-action="ScanPass" asp-route-id="@currentEventId">
         <partial name="_Icon" model='"qr"' /><span>Scanner</span>
     </a>
-    <a class="ox-subnav-item @(active == "attendance" ? "is-active" : "")" asp-controller="Organizer" asp-action="Participants">
+    <a class="ox-subnav-item @(active == "attendance" ? "is-active" : "")" asp-controller="Organizer" asp-action="Participants" asp-route-id="@currentEventId">
         <partial name="_Icon" model='"attendance"' /><span>Participants</span>
     </a>
-    <a class="ox-subnav-item @(active == "walkin" ? "is-active" : "")" asp-controller="Organizer" asp-action="RegisterWalkIn">
+    <a class="ox-subnav-item @(active == "walkin" ? "is-active" : "")" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@currentEventId">
         <partial name="_Icon" model='"user-plus"' /><span>Register walk-in</span>
+    </a>
+    <a class="ox-subnav-item @(active == "qr" ? "is-active" : "")" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@currentEventId">
+        <partial name="_Icon" model='"qr-frame"' /><span>Event QR</span>
     </a>
 </nav>
