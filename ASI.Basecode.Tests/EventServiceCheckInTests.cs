@@ -12,7 +12,7 @@ namespace ASI.Basecode.Tests
         {
             var scenario = CreateScenario();
 
-            var result = scenario.Service.CheckInPass(10, "  axp-10-2-abcdef012345  ", null, null);
+            var result = scenario.Service.CheckInPass(10, "  axp-10-2-abcdef012345  ", "ORG-1", null);
 
             Assert.True(result.Success);
             Assert.Equal("Present", result.Code);
@@ -41,7 +41,7 @@ namespace ASI.Basecode.Tests
             var scenario = CreateScenario();
             scenario.Service.Clock = () => new DateTime(2026, 11, 6, 9, 30, 0);
 
-            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, null, null);
+            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, "ORG-1", null);
 
             Assert.True(result.Success);
             Assert.Equal("Late", result.Code);
@@ -53,8 +53,8 @@ namespace ASI.Basecode.Tests
         {
             var scenario = CreateScenario();
 
-            var first = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, null, null);
-            var second = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, null, null);
+            var first = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, "ORG-1", null);
+            var second = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, "ORG-1", null);
 
             Assert.True(first.Success);
             Assert.False(second.Success);
@@ -68,7 +68,7 @@ namespace ASI.Basecode.Tests
         {
             var scenario = CreateScenario();
 
-            var result = scenario.Service.CheckInPass(10, "AXP-10-2-000000000000", null, null);
+            var result = scenario.Service.CheckInPass(10, "AXP-10-2-000000000000", "ORG-1", null);
 
             Assert.False(result.Success);
             Assert.Equal("InvalidPass", result.Code);
@@ -91,7 +91,7 @@ namespace ASI.Basecode.Tests
                 Capacity = 100
             });
 
-            var result = scenario.Service.CheckInPass(20, scenario.Registration.IndividualQrCode, null, null);
+            var result = scenario.Service.CheckInPass(20, scenario.Registration.IndividualQrCode, "ORG-1", null);
 
             Assert.False(result.Success);
             Assert.Equal("WrongEvent", result.Code);
@@ -106,7 +106,7 @@ namespace ASI.Basecode.Tests
             var scenario = CreateScenario();
             scenario.Registration.Status = registrationStatus;
 
-            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, null, null);
+            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, "ORG-1", null);
 
             Assert.False(result.Success);
             Assert.Equal("NotConfirmed", result.Code);
@@ -120,7 +120,7 @@ namespace ASI.Basecode.Tests
             scenario.Event.Status = "Registration Open";
             scenario.Service.Clock = () => new DateTime(2026, 11, 6, 8, 30, 0);
 
-            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, null, null);
+            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, "ORG-1", null);
 
             Assert.False(result.Success);
             Assert.Equal("NotStarted", result.Code);
@@ -132,7 +132,7 @@ namespace ASI.Basecode.Tests
             var scenario = CreateScenario();
             scenario.Service.Clock = () => new DateTime(2026, 11, 6, 18, 0, 0);
 
-            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, null, null);
+            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, "ORG-1", null);
 
             Assert.False(result.Success);
             Assert.Equal("Ended", result.Code);
@@ -144,7 +144,7 @@ namespace ASI.Basecode.Tests
             var scenario = CreateScenario();
             scenario.Event.Status = "Cancelled";
 
-            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, null, null);
+            var result = scenario.Service.CheckInPass(10, scenario.Registration.IndividualQrCode, "ORG-1", null);
 
             Assert.False(result.Success);
             Assert.Equal("Ended", result.Code);
@@ -166,7 +166,7 @@ namespace ASI.Basecode.Tests
                 Capacity = 100
             });
 
-            var result = scenario.Service.CheckInPass(20, scenario.Registration.IndividualQrCode, null, null);
+            var result = scenario.Service.CheckInPass(20, scenario.Registration.IndividualQrCode, "ORG-1", null);
 
             Assert.False(result.Success);
             Assert.Equal("EventNotFound", result.Code);
@@ -177,7 +177,7 @@ namespace ASI.Basecode.Tests
         {
             var scenario = CreateScenario();
 
-            var page = scenario.Service.GetScanPassPage(10, null, null);
+            var page = scenario.Service.GetScanPassPage(10, "ORG-1", null);
 
             Assert.NotNull(page);
             Assert.Equal(10, page.CurrentEvent.Id);
@@ -191,7 +191,7 @@ namespace ASI.Basecode.Tests
             var scenario = CreateScenario();
             scenario.Service.Clock = () => new DateTime(2026, 11, 6, 18, 0, 0);
 
-            var page = scenario.Service.GetScanPassPage(10, null, null);
+            var page = scenario.Service.GetScanPassPage(10, "ORG-1", null);
 
             Assert.NotNull(page);
             Assert.False(page.CanScan);
@@ -204,7 +204,7 @@ namespace ASI.Basecode.Tests
             var scenario = CreateScenario();
             scenario.Event.EventQrCode = "EVT-1-AAAAAAAAAAAA";
 
-            var newCode = scenario.Service.RegenerateEventQr(10, null, null);
+            var newCode = scenario.Service.RegenerateEventQr(10, "ORG-1", null);
 
             Assert.NotEqual("EVT-1-AAAAAAAAAAAA", newCode);
             Assert.StartsWith("EVT-1-", newCode);
@@ -217,7 +217,7 @@ namespace ASI.Basecode.Tests
             var scenario = CreateScenario();
             scenario.Event.Status = "Completed";
 
-            Assert.Throws<System.IO.InvalidDataException>(() => scenario.Service.RegenerateEventQr(10, null, null));
+            Assert.Throws<System.IO.InvalidDataException>(() => scenario.Service.RegenerateEventQr(10, "ORG-1", null));
         }
 
         [Fact]
@@ -236,7 +236,7 @@ namespace ASI.Basecode.Tests
                 Capacity = 100
             });
 
-            Assert.Throws<System.IO.InvalidDataException>(() => scenario.Service.RegenerateEventQr(20, null, null));
+            Assert.Throws<UnauthorizedAccessException>(() => scenario.Service.RegenerateEventQr(20, "ORG-1", null));
         }
 
         private static Scenario CreateScenario()

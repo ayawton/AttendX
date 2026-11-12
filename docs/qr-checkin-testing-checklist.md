@@ -527,7 +527,7 @@ Preparation: use **Participants → QR Manual Test** and reset attendance first.
 
 These are current limitations, not regressions. Do not deploy publicly without addressing the first item.
 
-- [ ] **Authorization gap:** `OrganizerController` is still `[AllowAnonymous]`; there is no login guard on the organizer QR pages. Organization ownership is checked inside the QR actions, but unauthenticated access is not blocked.
+- [x] **Authorization gap fixed:** `OrganizerController` now requires the `OrganizerWorkspace` policy (`Organizer`/`Staff`). Cross-organization event access is also rejected by the service layer. See [audit-security.md](audit-security.md).
 - [ ] **Camera secure context:** `getUserMedia` requires HTTPS or `localhost`; a plain `http://192.168.x.x` URL will not scan with the camera.
 - [ ] **Offline queue:** there is no offline check-in queue; the browser needs connectivity to the server.
 - [ ] **QR is a bearer token:** anyone who copies a pass code can submit it. Rotate the event QR if it leaks.

@@ -1,12 +1,13 @@
 # Live E2E suites
 
-Two Playwright suites live in this folder. Both drive a **visible Chrome window** through the real
-AttendX UI and verify the result in both the pages and the local database.
+This folder contains the repeatable acceptance checks for the individual-pass attendance, event
+dashboard, and audit/security features.
 
 | Script | Covers |
 |---|---|
 | `attendx_qr_live_e2e.py` | Student individual pass, organizer pass scanning, duplicate/unknown passes, manual attendance |
 | `attendx_dashboard_live_e2e.py` | Organizer event dashboard summaries, recent check-ins, and event-management shortcuts |
+| `attendx_audit_security_smoke.ps1` | Activity logs, attendance modification, permissions, validation, and historical preservation |
 
 ## Individual-pass attendance E2E
 
@@ -38,10 +39,22 @@ The script also verifies that an event stored as `Ongoing` but past its end time
 `Completed` and that its check-in/edit shortcuts are disabled. Explicit `Absent` attendees remain
 visible while the event is ongoing.
 
+## Audit & Security HTTP smoke
+
+`attendx_audit_security_smoke.ps1` starts the app if needed, creates a temporary admin/event fixture,
+and checks:
+
+- anonymous redirects and role-restricted page access
+- organizer, admin, and student page loads
+- attendance correction, required reason, and modification history
+- activity-log filtering and CSV export
+- cross-organization event isolation
+- registration validation and duplicate prevention
+
 ## Prerequisites
 
 - Python 3 with Playwright installed: `pip install playwright`
-- Google Chrome installed. The scripts use `channel="chrome"`, so **no browser download is required**.
+- Google Chrome installed. The Playwright scripts use `channel="chrome"`, so **no browser download is required**.
 - `sqlcmd` on `PATH`.
 - LocalDB database `attendx_db` with the seeded organization `ORG-BSCS-1004` and the student
   accounts used by each fixture.
@@ -58,35 +71,41 @@ From the repository root:
 ```powershell
 python tools/e2e/attendx_qr_live_e2e.py
 python tools/e2e/attendx_dashboard_live_e2e.py
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/e2e/attendx_audit_security_smoke.ps1
 ```
 
-Each script starts the app on `http://127.0.0.1:5199` if it is not already running, opens a visible
-Chrome window, and closes it when done.
+The Playwright scripts start the app on `http://127.0.0.1:5199` if it is not already running, open a
+visible Chrome window, and close it when done.
 
 Useful options:
 
 ```powershell
 $env:SLOW_MO = "900"        # slower, easier to watch
 $env:HEADLESS = "1"         # run without a visible window
+$env:START_APP = "0"        # use an app that is already running
 $env:BASE_URL = "http://127.0.0.1:52220"
 $env:SQL_SERVER = "(localdb)\AttendXLocalDB"
 $env:SQL_DB = "attendx_db"
+$env:KEEP_FIXTURES = "1"    # leave temporary fixtures for inspection
 ```
 
 ## Database fixtures
 
 The pass suite creates a temporary event titled `E2E QR Live Event …` and a registration with an
-`AXP-…` pass for student `18972141`. It deletes those rows and their attendance rows in a `finally`
-block.
+`AXP-…` pass for student `18972141`. It deletes those rows, their attendance rows, and the related
+audit rows in a `finally` block. `KEEP_FIXTURES=1` skips the cleanup.
 
 The dashboard suite creates a temporary event titled `E2E Dashboard Event …`, registrations covering
 confirmed, waitlisted, and cancelled states, plus attendance rows for Present, Late, Excused, and
 Absent. It deletes the temporary event, registrations, attendance rows, and its temporary user in a
 `finally` block.
 
+The audit smoke script creates a temporary admin/event fixture and removes its users, events, and
+audit rows in a `finally` block.
+
 ## Artifacts
 
-Screenshots and the app log are written to:
+Playwright screenshots and app logs are written to:
 
 ```
 %TEMP%\attendx-qr-e2e\
@@ -110,3 +129,5 @@ Dashboard screenshots:
 01_dashboard_ongoing.png
 02_dashboard_completed.png
 ```
+
+The audit smoke script writes its full app log to `%TEMP%\attendx-smoke.out`.

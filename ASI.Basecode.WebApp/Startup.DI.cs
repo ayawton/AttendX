@@ -37,6 +37,7 @@ namespace ASI.Basecode.WebApp
             this._services.AddScoped<IUserService, UserService>();
             this._services.AddScoped<IStudentService, StudentService>();
             this._services.AddScoped<IAdminService, AdminService>();
+            this._services.AddScoped<IAuditService, AuditService>();
             this._services.AddScoped<IEventService, EventService>();
             this._services.AddScoped<IOrganizationStaffService, OrganizationStaffService>();
 
@@ -47,6 +48,7 @@ namespace ASI.Basecode.WebApp
             this._services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             this._services.AddScoped<INotificationRepository, NotificationRepository>();
             this._services.AddScoped<IAdminRepository, AdminRepository>();
+            this._services.AddScoped<IActivityLogRepository, ActivityLogRepository>();
 
             // Manager Class
             this._services.AddScoped<SignInManager>();

@@ -85,6 +85,7 @@
                         <td>@student.Program</td>
                         <td>
                             <form method="post" asp-controller="Organizer" asp-action="RegisterWalkInStudent" style="display:inline;">
+                                @Html.AntiForgeryToken()
                                 <input type="hidden" name="eventId" value="@Model.CurrentEvent.Id" />
                                 <input type="hidden" name="studentNumber" value="@student.StudentNumber" />
                                 <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm" @(Model.CurrentEvent.Id == 0 || Model.CurrentEvent.AvailableCapacity <= 0 ? "disabled" : null)>Register student</button>

@@ -125,6 +125,7 @@ public partial class AttendxDbContext : DbContext
 
             entity.HasOne(d => d.Registration).WithOne(p => p.Attendance)
                 .HasForeignKey<Attendance>(d => d.RegistrationId)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_attendances_registrations");
 
             entity.HasOne(d => d.Student).WithMany(p => p.AttendanceStudents)
@@ -163,6 +164,7 @@ public partial class AttendxDbContext : DbContext
 
             entity.HasOne(d => d.Attendance).WithMany(p => p.AttendanceModificationLogs)
                 .HasForeignKey(d => d.AttendanceId)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_mod_logs_attendances");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AttendanceModificationLogCreatedByNavigations)
@@ -273,6 +275,7 @@ public partial class AttendxDbContext : DbContext
 
             entity.HasOne(d => d.Event).WithMany(p => p.EventRegistrations)
                 .HasForeignKey(d => d.EventId)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_registrations_events");
 
             entity.HasOne(d => d.Student).WithMany(p => p.EventRegistrationStudents)

@@ -13,6 +13,8 @@ namespace ASI.Basecode.Data
     ///   - dbo.organization_members: status check includes Pending & Rejected
     ///   - dbo.events: category, agenda
     ///   - dbo.event_registrations: the status check accepts Registered, Confirmed, Waitlisted and Cancelled
+    ///   - dbo.activity_logs / dbo.attendance_modification_logs: nullable actors, audit indexes and integrity guards
+    ///   - protected event/registration/attendance foreign keys no longer cascade deletes
     /// </summary>
     public static class SchemaUpdater
     {
@@ -95,6 +97,50 @@ namespace ASI.Basecode.Data
                       CHECK (status IN (N'Pending', N'Active', N'Inactive', N'Rejected'));
               END",
 
+            // ---------------------------------------------------------------- audit & security
+            // Organization accounts have no dbo.users row, so audit actors must be nullable.
+            @"IF OBJECT_ID(N'dbo.attendance_modification_logs', N'U') IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM sys.columns
+                              WHERE object_id = OBJECT_ID(N'dbo.attendance_modification_logs')
+                                AND name = N'created_by' AND is_nullable = 0)
+                  ALTER TABLE dbo.attendance_modification_logs ALTER COLUMN created_by INT NULL",
+
+            @"IF OBJECT_ID(N'dbo.activity_logs', N'U') IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM sys.columns
+                              WHERE object_id = OBJECT_ID(N'dbo.activity_logs')
+                                AND name = N'created_by' AND is_nullable = 0)
+                  ALTER TABLE dbo.activity_logs ALTER COLUMN created_by INT NULL",
+
+            // Keep the audit trail reachable when a user account is deactivated (the row is never deleted).
+            @"IF OBJECT_ID(N'dbo.attendance_modification_logs', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.foreign_keys
+                                  WHERE name = N'FK_attendance_modification_logs_created_by')
+                  ALTER TABLE dbo.attendance_modification_logs WITH NOCHECK
+                      ADD CONSTRAINT FK_attendance_modification_logs_created_by
+                      FOREIGN KEY (created_by) REFERENCES dbo.users (id)",
+
+            @"IF OBJECT_ID(N'dbo.activity_logs', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                                  WHERE object_id = OBJECT_ID(N'dbo.activity_logs')
+                                    AND name = N'IX_activity_logs_created_time')
+                  CREATE NONCLUSTERED INDEX IX_activity_logs_created_time
+                      ON dbo.activity_logs (created_time DESC, id DESC)",
+
+            @"IF OBJECT_ID(N'dbo.activity_logs', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                                  WHERE object_id = OBJECT_ID(N'dbo.activity_logs')
+                                    AND name = N'IX_activity_logs_module')
+                  CREATE NONCLUSTERED INDEX IX_activity_logs_module
+                      ON dbo.activity_logs (module, created_time DESC)",
+
+            @"IF OBJECT_ID(N'dbo.attendance_modification_logs', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                                  WHERE object_id = OBJECT_ID(N'dbo.attendance_modification_logs')
+                                    AND name = N'IX_mod_logs_attendance_id')
+                  CREATE NONCLUSTERED INDEX IX_mod_logs_attendance_id
+                      ON dbo.attendance_modification_logs (attendance_id, created_time DESC)",
+
+            // ---------------------------------------------------- attendance & registration integrity
             // Duplicate check-in and registration guards. These indexes are the last line of defence
             // behind the service checks; TRY/CATCH keeps startup alive if a legacy database already
             // contains duplicate rows.
@@ -154,7 +200,73 @@ namespace ASI.Basecode.Data
                   BEGIN CATCH
                       PRINT N'UQ_events_event_qr_code was not created: ' + ERROR_MESSAGE();
                   END CATCH
-              END"
+              END",
+
+            // Historical record preservation: an event, registration, attendance row or audit row is never deleted.
+            // Replace the scaffolded cascade deletes with NO ACTION so a future delete cannot wipe history.
+            @"IF OBJECT_ID(N'dbo.event_registrations', N'U') IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM sys.foreign_keys
+                              WHERE name = N'FK_registrations_events' AND delete_referential_action_desc = N'CASCADE')
+              BEGIN
+                  ALTER TABLE dbo.event_registrations DROP CONSTRAINT FK_registrations_events;
+                  ALTER TABLE dbo.event_registrations WITH CHECK ADD CONSTRAINT FK_registrations_events
+                      FOREIGN KEY (event_id) REFERENCES dbo.events (id);
+              END",
+
+            @"IF OBJECT_ID(N'dbo.attendances', N'U') IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM sys.foreign_keys
+                              WHERE name = N'FK_attendances_registrations' AND delete_referential_action_desc = N'CASCADE')
+              BEGIN
+                  ALTER TABLE dbo.attendances DROP CONSTRAINT FK_attendances_registrations;
+                  ALTER TABLE dbo.attendances WITH CHECK ADD CONSTRAINT FK_attendances_registrations
+                      FOREIGN KEY (registration_id) REFERENCES dbo.event_registrations (id);
+              END",
+
+            @"IF OBJECT_ID(N'dbo.attendance_modification_logs', N'U') IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM sys.foreign_keys
+                              WHERE name = N'FK_mod_logs_attendances' AND delete_referential_action_desc = N'CASCADE')
+              BEGIN
+                  ALTER TABLE dbo.attendance_modification_logs DROP CONSTRAINT FK_mod_logs_attendances;
+                  ALTER TABLE dbo.attendance_modification_logs WITH CHECK ADD CONSTRAINT FK_mod_logs_attendances
+                      FOREIGN KEY (attendance_id) REFERENCES dbo.attendances (id);
+              END",
+
+            // Validation guards at the database level for the values the app writes.
+            @"IF OBJECT_ID(N'dbo.attendances', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                                  WHERE parent_object_id = OBJECT_ID(N'dbo.attendances')
+                                    AND name = N'CK_attendances_status')
+              ALTER TABLE dbo.attendances WITH CHECK ADD CONSTRAINT CK_attendances_status
+                  CHECK (status IN (N'Present', N'Late', N'Absent', N'Excused'))",
+
+            @"IF OBJECT_ID(N'dbo.attendances', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                                  WHERE parent_object_id = OBJECT_ID(N'dbo.attendances')
+                                    AND name = N'CK_attendances_method')
+              ALTER TABLE dbo.attendances WITH CHECK ADD CONSTRAINT CK_attendances_method
+                  CHECK (attendance_method IN (N'Manual', N'Event_QR', N'Individual_QR'))",
+
+            @"IF OBJECT_ID(N'dbo.attendance_modification_logs', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                                  WHERE parent_object_id = OBJECT_ID(N'dbo.attendance_modification_logs')
+                                    AND name = N'CK_mod_logs_status')
+              ALTER TABLE dbo.attendance_modification_logs WITH CHECK ADD CONSTRAINT CK_mod_logs_status
+                  CHECK (previous_status IN (N'None', N'Present', N'Late', N'Absent', N'Excused')
+                         AND new_status IN (N'Present', N'Late', N'Absent', N'Excused'))",
+
+            @"IF OBJECT_ID(N'dbo.events', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                                  WHERE parent_object_id = OBJECT_ID(N'dbo.events')
+                                    AND name = N'CK_events_time_range')
+              ALTER TABLE dbo.events WITH NOCHECK ADD CONSTRAINT CK_events_time_range
+                  CHECK (end_time > start_time AND registration_deadline <= start_time)",
+
+            @"IF OBJECT_ID(N'dbo.events', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                                  WHERE parent_object_id = OBJECT_ID(N'dbo.events')
+                                    AND name = N'CK_events_capacity_max')
+              ALTER TABLE dbo.events WITH NOCHECK ADD CONSTRAINT CK_events_capacity_max
+                  CHECK (capacity BETWEEN 1 AND 100000)"
         };
 
         /// <summary>

@@ -19,6 +19,7 @@
 </div>
 
 <form id="checkin-form" method="post" asp-controller="Attendance" asp-action="CheckIn" data-event-id="@Model.Event.Id" data-ready="@(ready ? "true" : "false")">
+    @Html.AntiForgeryToken()
     <input type="hidden" name="eventId" value="@Model.Event.Id" />
 
     <div class="sx-scan-grid">

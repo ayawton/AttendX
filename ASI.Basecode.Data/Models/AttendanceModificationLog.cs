@@ -15,7 +15,7 @@ public partial class AttendanceModificationLog
 
     public string Reason { get; set; }
 
-    public int CreatedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     public DateTime CreatedTime { get; set; }
 

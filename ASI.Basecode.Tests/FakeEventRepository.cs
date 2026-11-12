@@ -19,6 +19,7 @@ namespace ASI.Basecode.Tests
         public List<Event> Events { get; } = new List<Event>();
         public List<EventRegistration> Registrations { get; } = new List<EventRegistration>();
         public List<Attendance> Attendances { get; } = new List<Attendance>();
+        public List<AttendanceModificationLog> AttendanceModificationLogs { get; } = new List<AttendanceModificationLog>();
         public List<Notification> Notifications { get; } = new List<Notification>();
 
         public IQueryable<Event> GetEvents() => Events.AsQueryable();
@@ -26,6 +27,8 @@ namespace ASI.Basecode.Tests
         public IQueryable<EventRegistration> GetEventRegistrations() => Registrations.AsQueryable();
 
         public IQueryable<Attendance> GetAttendances() => Attendances.AsQueryable();
+
+        public IQueryable<AttendanceModificationLog> GetAttendanceModificationLogs() => AttendanceModificationLogs.AsQueryable();
 
         public IQueryable<Organization> GetOrganizations() => Organizations.AsQueryable();
 
@@ -57,6 +60,36 @@ namespace ASI.Basecode.Tests
 
         public void AddAttendance(Attendance attendance)
         {
+            AddAttendanceCore(attendance);
+        }
+
+        public void AddAttendanceWithModificationLog(Attendance attendance, AttendanceModificationLog log)
+        {
+            AddAttendanceCore(attendance);
+            AddLogCore(log);
+        }
+
+        public void UpdateAttendance(Attendance attendance)
+        {
+            if (!Attendances.Contains(attendance))
+            {
+                Attendances.Add(attendance);
+            }
+        }
+
+        public void AddAttendanceModificationLog(AttendanceModificationLog log)
+        {
+            AddLogCore(log);
+        }
+
+        public void SaveAttendanceChange(Attendance attendance, AttendanceModificationLog log)
+        {
+            UpdateAttendance(attendance);
+            AddLogCore(log);
+        }
+
+        private void AddAttendanceCore(Attendance attendance)
+        {
             Attendances.Add(attendance);
 
             var registration = Registrations.FirstOrDefault(r => r.Id == attendance.RegistrationId);
@@ -72,12 +105,25 @@ namespace ASI.Basecode.Tests
             }
         }
 
-        public void UpdateAttendance(Attendance attendance)
+        private void AddLogCore(AttendanceModificationLog log)
         {
-            if (!Attendances.Contains(attendance))
+            if (log.Attendance == null)
             {
-                Attendances.Add(attendance);
+                log.Attendance = Attendances.FirstOrDefault(a => a.Id == log.AttendanceId);
             }
+
+            if (log.AttendanceId == 0 && log.Attendance != null)
+            {
+                log.AttendanceId = log.Attendance.Id;
+            }
+
+            if (log.CreatedBy.HasValue)
+            {
+                log.CreatedByNavigation = Users.FirstOrDefault(u => u.Id == log.CreatedBy.Value);
+            }
+
+            AttendanceModificationLogs.Add(log);
+            log.Attendance?.AttendanceModificationLogs.Add(log);
         }
 
         public void AddNotification(Notification notification) => Notifications.Add(notification);

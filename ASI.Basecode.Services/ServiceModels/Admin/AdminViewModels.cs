@@ -151,6 +151,10 @@ namespace ASI.Basecode.Services.ServiceModels.Admin
         public DateTime? From { get; set; }
         public DateTime? To { get; set; }
         public int Total { get; set; }
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 50;
+        public int TotalPages { get; set; } = 1;
+        public IList<string> Modules { get; set; } = new List<string>();
     }
 
     // -------------------------------------------------------------- Dashboard
