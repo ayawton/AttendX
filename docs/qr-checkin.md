@@ -72,11 +72,23 @@ A plain `http://192.168.x.x` URL will load the page but the browser will block t
 
 `ASI.Basecode.Tests` covers code formats, URL/code normalization, the Present/Late grace period, and
 the organizer check-in rules (valid, late, duplicate, unknown pass, wrong event, unconfirmed
-registration, event window, organization isolation, QR rotation).
+registration, event window, organization isolation, QR rotation). It also covers student self
+check-in, registration validation, and attendance modification history.
 
 ```bash
 dotnet test ASI.Basecode.Tests/ASI.Basecode.Tests.csproj
 ```
+
+For a live acceptance pass in a visible browser, run the headed Playwright suite. It walks through
+event QR display, individual pass scanning, duplicate prevention, manual attendance, timestamps,
+attendance status, and registration validation, then verifies the database and cleans up its
+temporary fixtures.
+
+```powershell
+python tools/e2e/attendx_qr_live_e2e.py
+```
+
+See [tools/e2e/README.md](../tools/e2e/README.md) for prerequisites and options.
 
 For the full manual QA pass, including test data setup, expected results, and known gaps, see
 [qr-checkin-testing-checklist.md](qr-checkin-testing-checklist.md).
