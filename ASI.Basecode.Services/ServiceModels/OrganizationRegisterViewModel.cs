@@ -15,23 +15,29 @@ namespace ASI.Basecode.Services.ServiceModels
         public string OrganizationName { get; set; }
 
         [Required(ErrorMessage = "Course / Program is required.")]
+        [StringLength(150, ErrorMessage = "Course / Program cannot exceed 150 characters.")]
         public string Course { get; set; }
 
         [Required(ErrorMessage = "Mission and description is required.")]
+        [StringLength(2000, ErrorMessage = "Description cannot exceed 2,000 characters.")]
         public string Description { get; set; }
 
         [Required(ErrorMessage = "Representative first name is required.")]
+        [StringLength(100, ErrorMessage = "First name cannot exceed 100 characters.")]
         public string FirstName { get; set; }
 
         [Required(ErrorMessage = "Representative last name is required.")]
+        [StringLength(100, ErrorMessage = "Last name cannot exceed 100 characters.")]
         public string LastName { get; set; }
 
         [Required(ErrorMessage = "Contact email is required.")]
         [EmailAddress(ErrorMessage = "Invalid email address.")]
+        [StringLength(150, ErrorMessage = "Contact email cannot exceed 150 characters.")]
         public string ContactEmail { get; set; }
 
         [Required(ErrorMessage = "Password is required.")]
-        [MinLength(6, ErrorMessage = "Password must be at least 6 characters.")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be 8 to 100 characters.")]
+        [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$", ErrorMessage = "Password must contain at least one letter and one number.")]
         public string Password { get; set; }
 
         [Required(ErrorMessage = "Confirmation password is required.")]

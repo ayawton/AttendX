@@ -11,6 +11,11 @@ This is the base code that will be used during the bridge and jumpstart program.
 3.  Set `ASI.Basecode.WebApp` as the Startup project.
 4.  Clean and ReBuild the solution.
 
+## Landing Page
+
+The public landing page is served at `/` and documented in [docs/landing-page.md](docs/landing-page.md).
+It uses self-hosted Geist fonts and local CSS/JS only; no external font or animation CDNs.
+
 ## Code Structure
 
 - `ASI.Basecode.Data`
@@ -31,3 +36,16 @@ This is the base code that will be used during the bridge and jumpstart program.
     - If it involves additional logic, move the logic into the service file.
 ```
 ```
+
+## Audit & Security
+
+The audit trail, attendance modification log, permission rules, validation, and retention policy are
+documented in [docs/audit-security.md](docs/audit-security.md).
+
+## Individual Pass Check-In
+
+The attendance system is documented in [docs/qr-checkin.md](docs/qr-checkin.md): student individual passes, organizer pass scanning, manual attendance, validation rules, and the phone demo setup. Students do not scan a shared event QR; only event staff scan passes.
+
+For manual QA, use the [QR Check-In testing checklist](docs/qr-checkin-testing-checklist.md). It includes test data setup, expected results for every flow, and the current known gaps.
+
+For a live headed browser pass, run `python tools/e2e/attendx_qr_live_e2e.py`. It drives Chrome through the QR and attendance flows, verifies the database, and cleans up its temporary fixtures. See [tools/e2e/README.md](tools/e2e/README.md).

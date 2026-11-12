@@ -1,6 +1,7 @@
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -12,6 +13,7 @@ namespace ASI.Basecode.WebApp.Controllers
     /// <summary>
     /// My registrations, cancelling a registration, and the individual pass (QR).
     /// </summary>
+    [Authorize(Policy = "StudentWorkspace")]
     public class RegistrationsController : StudentControllerBase<RegistrationsController>
     {
         public RegistrationsController(IHttpContextAccessor httpContextAccessor,

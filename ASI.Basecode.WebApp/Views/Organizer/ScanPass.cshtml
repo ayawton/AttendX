@@ -3,10 +3,12 @@
     Layout = "_OrganizerLayout";
     ViewData["Title"] = "Scan student pass - AttendX";
     ViewData["ActiveNav"] = "events";
+    var noticeClass = Model.CanScan ? "sx-notice-mint" : "sx-notice-warning";
+    var statusText = Model.CanScan ? "Ready to scan. Point the camera at the student's pass QR." : Model.ScanDisabledReason;
 }
 
 <h1 class="sx-h1">Scan student pass</h1>
-<p class="sx-subtitle">Scan a student&rsquo;s individual pass to verify their confirmed registration.</p>
+<p class="sx-subtitle">Scan a student&rsquo;s individual pass to verify their confirmed registration and record attendance.</p>
 
 <div class="sx-card ox-event-bar">
     <div>
@@ -31,48 +33,80 @@
     </div>
 </div>
 
-<div class="sx-scan-grid">
-    <section>
-        <div class="sx-camera">
-            <partial name="_Icon" model='"camera"' />
-            <strong>Camera is off</strong>
-            <span>Enable your camera to scan a QR code.</span>
-        </div>
-        <div class="sx-camera-controls">
-            <button type="button" class="sx-btn sx-btn-primary sx-btn-sm"><partial name="_Icon" model='"camera"' />Start camera</button>
-            <button type="button" class="sx-btn sx-btn-outline sx-btn-sm"><partial name="_Icon" model='"stop"' />Stop camera</button>
-            <select class="sx-select sx-select-camera" aria-label="Camera">
-                <option>Default camera</option>
-            </select>
-        </div>
-        <label class="ox-checkbox-row">
-            <input type="checkbox" class="ox-checkbox" checked />
-            <span>Play a sound after a successful check-in</span>
-        </label>
-        <div class="sx-notice sx-notice-mint"><partial name="_Icon" model='"info"' /><span>Ready for a confirmed registration. Scan outcomes will remain here.</span></div>
-    </section>
+<form id="pass-scan-form" method="post" asp-controller="Organizer" asp-action="CheckInPass" data-event-id="@Model.CurrentEvent.Id" data-ready="@(Model.CanScan ? "true" : "false")">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="eventId" value="@Model.CurrentEvent.Id" />
 
-    <aside class="sx-card sx-card-pad sx-scan-side">
-        <h2 class="sx-card-title">Try a sample QR</h2>
-        <p class="sx-muted">Preview without a camera. This records attendance only in this browser; live check-in requires server verification.</p>
-        <label class="ox-field-sm">
-            <span>Sample student pass</span>
-            <select class="sx-select ox-select-full" aria-label="Sample student pass">
-                @foreach (var pass in Model.SamplePasses)
-                {
-                    <option>@pass</option>
-                }
-            </select>
-        </label>
-        <button type="button" class="sx-btn sx-btn-primary sx-btn-sm">Scan sample QR</button>
+    <div class="sx-scan-grid">
+        <section>
+            <div class="sx-camera" id="camera-box">
+                <div class="sx-camera-idle">
+                    <partial name="_Icon" model='"camera"' />
+                    <strong>Camera is off</strong>
+                    <span>Enable your camera to scan a student pass.</span>
+                </div>
+                <video id="camera-video" playsinline muted hidden></video>
+            </div>
+            <canvas id="camera-canvas" hidden></canvas>
+            <div class="sx-camera-controls">
+                <button type="button" id="camera-start" class="sx-btn sx-btn-primary sx-btn-sm" disabled="@(!Model.CanScan)"><partial name="_Icon" model='"camera"' />Start camera</button>
+                <button type="button" id="camera-stop" class="sx-btn sx-btn-outline sx-btn-sm" disabled><partial name="_Icon" model='"stop"' />Stop camera</button>
+                <select class="sx-select sx-select-camera" id="camera-select" aria-label="Camera">
+                    <option value="">Default camera</option>
+                </select>
+            </div>
+            <label class="ox-checkbox-row">
+                <input type="checkbox" id="scan-sound" class="ox-checkbox" checked />
+                <span>Play a sound after a successful check-in</span>
+            </label>
+            <div id="scan-status" class="sx-notice @noticeClass" role="status" aria-live="polite">
+                <partial name="_Icon" model='"info"' />
+                <span id="scan-status-text">@statusText</span>
+            </div>
+        </section>
 
-        <hr class="sx-divider" />
+        <aside class="sx-card sx-card-pad sx-scan-side">
+            <h2 class="sx-card-title">Scan result</h2>
 
-        <h2 class="sx-card-title">Having trouble?</h2>
-        <p class="sx-muted">Allow camera access in your browser settings and use HTTPS or localhost. Keep the full QR code inside the frame.</p>
-        <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"attendance"' />Manage participants</a>
-        <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"user-plus"' />Register walk-in</a>
-    </aside>
-</div>
+            <div id="scan-result" class="ox-scan-result" hidden>
+                <span id="result-badge" class="sx-pill"></span>
+                <strong id="result-name" class="ox-scan-result-name"></strong>
+                <span id="result-number" class="sx-mono"></span>
+                <span id="result-program" class="sx-muted-sm"></span>
+                <div class="ox-scan-result-meta">
+                    <span>Registration <strong id="result-registration">&mdash;</strong></span>
+                    <span>Attendance <strong id="result-attendance">&mdash;</strong></span>
+                    <span>Checked in <strong id="result-time">&mdash;</strong></span>
+                </div>
+                <p id="result-message" class="sx-muted-sm"></p>
+            </div>
+
+            <p id="result-empty" class="sx-muted">No pass scanned yet. Outcomes stay here so you can verify the student.</p>
+            <button type="button" id="scan-next" class="sx-btn sx-btn-outline sx-btn-sm" hidden>Scan next</button>
+
+            <hr class="sx-divider" />
+
+            <h2 class="sx-card-title">Enter the pass code instead</h2>
+            <p class="sx-muted">No camera? Type the code shown under the student&rsquo;s pass QR.</p>
+            <label class="sx-field sx-scan-code">
+                <span>Student pass code</span>
+                <input type="text" id="manual-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. AXP-12-45-XXXXXXXXXXXX" disabled="@(!Model.CanScan)" />
+            </label>
+            <button type="submit" id="manual-submit" class="sx-btn sx-btn-primary sx-btn-sm" disabled="@(!Model.CanScan)">Check in</button>
+
+            <hr class="sx-divider" />
+
+            <h2 class="sx-card-title">Having trouble?</h2>
+            <p class="sx-muted">Allow camera access in your browser settings and use HTTPS or localhost. Keep the full pass QR inside the frame, or use manual attendance below.</p>
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"attendance"' />Manage participants</a>
+            <a class="sx-btn sx-btn-outline sx-btn-block" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"user-plus"' />Register walk-in</a>
+        </aside>
+    </div>
+</form>
 
 <partial name="_OrganizerSubnav" model='"scanner"' />
+
+@section Scripts {
+    <script src="~/lib/jsqr/jsQR.js"></script>
+    <script src="~/js/organizer-scan.js" asp-append-version="true"></script>
+}

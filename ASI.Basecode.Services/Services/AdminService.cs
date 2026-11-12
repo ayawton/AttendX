@@ -24,11 +24,20 @@ namespace ASI.Basecode.Services.Services
         private static readonly string[] AssignableRoles = { RoleStudent, RoleStaff, RoleAdmin };
         private static readonly Regex LoginIdPattern = new Regex(@"^[A-Za-z0-9][A-Za-z0-9._-]{2,49}$", RegexOptions.Compiled);
 
-        private readonly IAdminRepository _repo;
+        private static readonly string[] KnownLogModules =
+        {
+            "Users", "Organizations", "Events", "Registrations", "Attendance", "Staff", "Members", "Security"
+        };
 
-        public AdminService(IAdminRepository repo)
+        private readonly IAdminRepository _repo;
+        private readonly IActivityLogRepository _activityLogs;
+        private readonly IAuditService _audit;
+
+        public AdminService(IAdminRepository repo, IActivityLogRepository activityLogs, IAuditService audit)
         {
             _repo = repo;
+            _activityLogs = activityLogs;
+            _audit = audit;
         }
 
         // ================================================================ Dashboard
@@ -501,6 +510,10 @@ namespace ASI.Basecode.Services.Services
             if (first.Length > 100 || last.Length > 100) return AdminResult.Fail("Admin names must be 100 characters or fewer.");
 
             var description = (model.Description ?? "").Trim();
+            if (description.Length > 2000)
+            {
+                return AdminResult.Fail("Description must be 2,000 characters or fewer.");
+            }
 
             var resetPassword = !string.IsNullOrWhiteSpace(model.NewPassword);
             if (resetPassword)
@@ -659,9 +672,9 @@ namespace ASI.Basecode.Services.Services
 
         // ============================================================ Activity log
 
-        public AdminLogsPageViewModel GetLogsPage(string query, string module, DateTime? from, DateTime? to)
+        public AdminLogsPageViewModel GetLogsPage(string query, string module, DateTime? from, DateTime? to, int page = 1, int pageSize = 50)
         {
-            var logs = _repo.GetActivityLogs();
+            var logs = _activityLogs.GetActivityLogs();
 
             if (!string.IsNullOrWhiteSpace(module))
             {
@@ -681,9 +694,27 @@ namespace ASI.Basecode.Services.Services
                 logs = logs.Where(l => l.CreatedTime < end);
             }
 
+            if (!string.IsNullOrWhiteSpace(query))
+            {
+                var q = query.Trim();
+                logs = logs.Where(l =>
+                    (l.Details != null && l.Details.Contains(q)) ||
+                    l.Action.Contains(q) ||
+                    l.Module.Contains(q) ||
+                    (l.CreatedByNavigation != null &&
+                     (l.CreatedByNavigation.FirstName.Contains(q) || l.CreatedByNavigation.LastName.Contains(q))));
+            }
+
+            var total = logs.Count();
+            pageSize = Math.Min(5000, Math.Max(1, pageSize));
+            var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+            var currentPage = Math.Min(Math.Max(1, page), totalPages);
+
             var items = logs
                 .OrderByDescending(l => l.CreatedTime)
-                .Take(500)
+                .ThenByDescending(l => l.Id)
+                .Skip((currentPage - 1) * pageSize)
+                .Take(pageSize)
                 .ToList()
                 .Select(l => new AdminLogItemViewModel
                 {
@@ -700,12 +731,11 @@ namespace ASI.Basecode.Services.Services
                 })
                 .ToList();
 
-            if (!string.IsNullOrWhiteSpace(query))
-            {
-                var q = query.Trim();
-                items = items.Where(i =>
-                    Contains(i.Details, q) || Contains(i.Action, q) || Contains(i.Module, q) || Contains(i.ActorName, q)).ToList();
-            }
+            var modules = KnownLogModules
+                .Concat(_activityLogs.GetActivityLogs().Select(l => l.Module).Distinct().ToList())
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
             return new AdminLogsPageViewModel
             {
@@ -714,7 +744,11 @@ namespace ASI.Basecode.Services.Services
                 ModuleFilter = module,
                 From = from,
                 To = to,
-                Total = items.Count
+                Total = total,
+                Page = currentPage,
+                PageSize = pageSize,
+                TotalPages = totalPages,
+                Modules = modules
             };
         }
 
@@ -878,27 +912,7 @@ namespace ASI.Basecode.Services.Services
 
         private void Log(string module, string action, int recordId, string details, int adminId)
         {
-            if (adminId <= 0) return;
-
-            try
-            {
-                var now = DateTime.Now;
-                _repo.AddActivityLog(new ActivityLog
-                {
-                    Module = module,
-                    Action = action,
-                    RecordId = recordId,
-                    Details = details,
-                    CreatedBy = adminId,
-                    CreatedTime = now,
-                    UpdatedBy = adminId,
-                    UpdatedTime = now
-                });
-            }
-            catch (Exception)
-            {
-                // The change itself is already saved; a failed audit entry must not undo it.
-            }
+            _audit.Record(module, action, recordId, details, adminId > 0 ? adminId : (int?)null);
         }
 
         private static bool IsActive(string status)

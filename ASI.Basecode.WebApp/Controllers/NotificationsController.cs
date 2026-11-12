@@ -1,6 +1,7 @@
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -11,6 +12,7 @@ namespace ASI.Basecode.WebApp.Controllers
     /// <summary>
     /// Notifications screen: list, mark as read, mark all as read.
     /// </summary>
+    [Authorize(Policy = "StudentWorkspace")]
     public class NotificationsController : StudentControllerBase<NotificationsController>
     {
         public NotificationsController(IHttpContextAccessor httpContextAccessor,

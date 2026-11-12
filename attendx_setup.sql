@@ -116,7 +116,6 @@ CREATE TABLE [dbo].[events](
 	[end_time] [datetime2](7) NOT NULL,
 	[registration_deadline] [datetime2](7) NOT NULL,
 	[capacity] [int] NOT NULL,
-	[event_qr_code] [nvarchar](100) NULL,
 	[status] [nvarchar](30) NOT NULL CONSTRAINT [DF_events_status] DEFAULT ('Draft'),
 	[cancellation_reason] [nvarchar](max) NULL,
 	[created_by] [int] NULL,
@@ -126,8 +125,7 @@ CREATE TABLE [dbo].[events](
 	[category] [nvarchar](50) NULL,
 	[allow_waitlist] [bit] NOT NULL CONSTRAINT [DF_events_allow_waitlist] DEFAULT ((0)),
 	[agenda] [nvarchar](max) NULL,
-    CONSTRAINT [PK_events] PRIMARY KEY CLUSTERED ([id] ASC),
-    CONSTRAINT [UQ_events_event_qr_code] UNIQUE NONCLUSTERED ([event_qr_code] ASC)
+    CONSTRAINT [PK_events] PRIMARY KEY CLUSTERED ([id] ASC)
 );
 GO
 
@@ -174,7 +172,7 @@ CREATE TABLE [dbo].[attendance_modification_logs](
 	[previous_status] [nvarchar](20) NOT NULL,
 	[new_status] [nvarchar](20) NOT NULL,
 	[reason] [nvarchar](max) NOT NULL,
-	[created_by] [int] NOT NULL,
+	[created_by] [int] NULL,
 	[created_time] [datetime2](7) NOT NULL CONSTRAINT [DF_attendance_modification_logs_created_time] DEFAULT (sysutcdatetime()),
 	[updated_by] [int] NULL,
 	[updated_time] [datetime2](7) NOT NULL CONSTRAINT [DF_attendance_modification_logs_updated_time] DEFAULT (sysutcdatetime()),
@@ -237,25 +235,26 @@ ALTER TABLE [dbo].[events] CHECK CONSTRAINT [CK_events_capacity];
 ALTER TABLE [dbo].[events] WITH CHECK ADD CONSTRAINT [CK_events_status] CHECK ([status] IN ('Draft', 'Published', 'Registration Open', 'Registration Closed', 'Ongoing', 'Completed', 'Cancelled'));
 ALTER TABLE [dbo].[events] CHECK CONSTRAINT [CK_events_status];
 
-ALTER TABLE [dbo].[event_registrations] WITH CHECK ADD CONSTRAINT [FK_registrations_events] FOREIGN KEY([event_id]) REFERENCES [dbo].[events] ([id]) ON DELETE CASCADE;
+ALTER TABLE [dbo].[event_registrations] WITH CHECK ADD CONSTRAINT [FK_registrations_events] FOREIGN KEY([event_id]) REFERENCES [dbo].[events] ([id]);
 ALTER TABLE [dbo].[event_registrations] CHECK CONSTRAINT [FK_registrations_events];
 ALTER TABLE [dbo].[event_registrations] WITH CHECK ADD CONSTRAINT [FK_registrations_users] FOREIGN KEY([student_id]) REFERENCES [dbo].[users] ([id]);
 ALTER TABLE [dbo].[event_registrations] CHECK CONSTRAINT [FK_registrations_users];
 ALTER TABLE [dbo].[event_registrations] WITH CHECK ADD CONSTRAINT [CK_registrations_status] CHECK ([status] IN ('Registered', 'Confirmed', 'Waitlisted', 'Cancelled'));
 ALTER TABLE [dbo].[event_registrations] CHECK CONSTRAINT [CK_registrations_status];
 
-ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [FK_attendances_registrations] FOREIGN KEY([registration_id]) REFERENCES [dbo].[event_registrations] ([id]) ON DELETE CASCADE;
+ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [FK_attendances_registrations] FOREIGN KEY([registration_id]) REFERENCES [dbo].[event_registrations] ([id]);
 ALTER TABLE [dbo].[attendances] CHECK CONSTRAINT [FK_attendances_registrations];
 ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [FK_attendances_events] FOREIGN KEY([event_id]) REFERENCES [dbo].[events] ([id]);
 ALTER TABLE [dbo].[attendances] CHECK CONSTRAINT [FK_attendances_events];
 ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [FK_attendances_student] FOREIGN KEY([student_id]) REFERENCES [dbo].[users] ([id]);
 ALTER TABLE [dbo].[attendances] CHECK CONSTRAINT [FK_attendances_student];
+-- Event_QR is kept so historical rows from the retired student self check-in flow remain valid.
 ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [CK_attendances_method] CHECK ([attendance_method] IN ('Manual', 'Event_QR', 'Individual_QR'));
 ALTER TABLE [dbo].[attendances] CHECK CONSTRAINT [CK_attendances_method];
 ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [CK_attendances_status] CHECK ([status] IN ('Present', 'Late', 'Absent', 'Excused'));
 ALTER TABLE [dbo].[attendances] CHECK CONSTRAINT [CK_attendances_status];
 
-ALTER TABLE [dbo].[attendance_modification_logs] WITH CHECK ADD CONSTRAINT [FK_mod_logs_attendances] FOREIGN KEY([attendance_id]) REFERENCES [dbo].[attendances] ([id]) ON DELETE CASCADE;
+ALTER TABLE [dbo].[attendance_modification_logs] WITH CHECK ADD CONSTRAINT [FK_mod_logs_attendances] FOREIGN KEY([attendance_id]) REFERENCES [dbo].[attendances] ([id]);
 ALTER TABLE [dbo].[attendance_modification_logs] CHECK CONSTRAINT [FK_mod_logs_attendances];
 
 ALTER TABLE [dbo].[notifications] WITH CHECK ADD CONSTRAINT [FK_notifications_users] FOREIGN KEY([user_id]) REFERENCES [dbo].[users] ([id]) ON DELETE CASCADE;
@@ -265,6 +264,15 @@ ALTER TABLE [dbo].[notifications] CHECK CONSTRAINT [FK_notifications_events];
 
 ALTER TABLE [dbo].[activity_logs] WITH CHECK ADD CONSTRAINT [FK_activity_logs_created_by] FOREIGN KEY([created_by]) REFERENCES [dbo].[users] ([id]);
 ALTER TABLE [dbo].[activity_logs] CHECK CONSTRAINT [FK_activity_logs_created_by];
+GO
+
+-- Audit indexes used by the Activity Log and Attendance Modification history screens.
+CREATE NONCLUSTERED INDEX [IX_activity_logs_created_time] ON [dbo].[activity_logs] ([created_time] DESC, [id] DESC);
+CREATE NONCLUSTERED INDEX [IX_activity_logs_module] ON [dbo].[activity_logs] ([module], [created_time] DESC);
+CREATE NONCLUSTERED INDEX [IX_mod_logs_attendance_id] ON [dbo].[attendance_modification_logs] ([attendance_id], [created_time] DESC);
+GO
+
+ALTER TABLE [dbo].[attendance_modification_logs] WITH NOCHECK ADD CONSTRAINT [FK_attendance_modification_logs_created_by] FOREIGN KEY([created_by]) REFERENCES [dbo].[users] ([id]);
 GO
 
 -- 5. SEED INITIAL DATA
@@ -303,8 +311,8 @@ SET IDENTITY_INSERT [dbo].[organization_members] OFF;
 GO
 
 SET IDENTITY_INSERT [dbo].[events] ON;
-INSERT INTO [dbo].[events] ([id], [organization_id], [title], [description], [venue], [start_time], [end_time], [registration_deadline], [capacity], [event_qr_code], [status], [category], [allow_waitlist]) VALUES
-(1, 4, N'Pacucoa Orientation', N'Orientation event', N'CBE Function Hall', '2026-11-06 09:00:00', '2026-11-06 17:00:00', '2026-11-05 18:00:00', 100, N'EVT-4-0AF43263', N'Ongoing', N'Academic', 0);
+INSERT INTO [dbo].[events] ([id], [organization_id], [title], [description], [venue], [start_time], [end_time], [registration_deadline], [capacity], [status], [category], [allow_waitlist]) VALUES
+(1, 4, N'Pacucoa Orientation', N'Orientation event', N'CBE Function Hall', '2026-11-06 09:00:00', '2026-11-06 17:00:00', '2026-11-05 18:00:00', 100, N'Ongoing', N'Academic', 0);
 SET IDENTITY_INSERT [dbo].[events] OFF;
 GO
 

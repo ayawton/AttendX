@@ -21,6 +21,6 @@ namespace ASI.Basecode.Services.Interfaces
 
         AdminEventsPageViewModel GetEventsPage(string query, string status, string category, string sort);
 
-        AdminLogsPageViewModel GetLogsPage(string query, string module, DateTime? from, DateTime? to);
+        AdminLogsPageViewModel GetLogsPage(string query, string module, DateTime? from, DateTime? to, int page = 1, int pageSize = 50);
     }
 }

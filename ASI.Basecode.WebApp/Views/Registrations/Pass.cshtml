@@ -23,7 +23,7 @@
     <div class="sx-pass-qr" data-qr="@Model.QrValue" role="img" aria-label="QR code for your pass">
         <noscript><span class="sx-mono">@Model.QrValue</span></noscript>
     </div>
-    <p class="sx-pass-hint">Keep the entire QR code visible</p>
+    <p class="sx-pass-hint">Keep the entire QR code visible for event staff to scan</p>
 
     <div class="sx-pass-student">
         <strong>@Model.Student.FullName</strong>
@@ -35,19 +35,9 @@
     <div class="sx-notice sx-notice-info"><partial name="_Icon" model='"info"' /><span>This pass belongs to you and works only for this event. Please don&rsquo;t share it.</span></div>
 
     <button type="button" class="sx-btn sx-btn-outline sx-btn-block" onclick="window.print()"><partial name="_Icon" model='"print"' />Print pass</button>
-    <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Attendance" asp-action="Scan" asp-route-id="@Model.Event.Id"><partial name="_Icon" model='"camera"' />Scan event QR</a>
 </section>
 
 @section Scripts {
     <script src="~/lib/qrcode/qrcode.js"></script>
-    <script>
-        (function () {
-            var holder = document.querySelector('[data-qr]');
-            if (!holder || typeof qrcode !== 'function') { return; }
-            var qr = qrcode(0, 'M');
-            qr.addData(holder.getAttribute('data-qr'));
-            qr.make();
-            holder.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-        })();
-    </script>
+    <script src="~/js/qr-render.js" asp-append-version="true"></script>
 }

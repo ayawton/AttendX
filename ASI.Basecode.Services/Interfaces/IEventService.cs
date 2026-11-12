@@ -8,20 +8,26 @@ namespace ASI.Basecode.Services.Interfaces
     {
         IList<OrganizerEventViewModel> GetOrganizerEvents(string loginId, string orgNameFromSession, string search = null, string statusFilter = null);
         OrganizerEventViewModel GetOrganizerEvent(int? eventId, string loginId, string orgNameFromSession);
+        OrganizerEventDashboardViewModel GetEventDashboard(int? eventId, string loginId, string orgNameFromSession);
         IList<CheckInItemViewModel> GetLatestCheckIns(int eventId);
+        IList<CheckInItemViewModel> GetRecentCheckIns(int eventId, int take = 6);
         int CreateEvent(OrganizerCreateEventViewModel model, string posterUrl, string loginId, string orgNameFromSession);
-        OrganizerCreateEventViewModel GetEventForEdit(int eventId);
-        void UpdateEvent(OrganizerCreateEventViewModel model, string newPosterUrl, string loginId);
-        void UpdateEventStatus(int eventId, string newStatus, string cancellationReason = null);
-        void CancelEvent(int eventId, string cancellationReason);
+        OrganizerCreateEventViewModel GetEventForEdit(int eventId, string loginId, string orgNameFromSession);
+        void UpdateEvent(OrganizerCreateEventViewModel model, string newPosterUrl, string loginId, string orgNameFromSession);
+        void UpdateEventStatus(int eventId, string newStatus, string loginId, string orgNameFromSession, string cancellationReason = null);
+        void CancelEvent(int eventId, string cancellationReason, string loginId, string orgNameFromSession);
         IList<WalkInStudentViewModel> GetWalkInCandidateStudents(string search = null);
-        void RegisterWalkInStudent(int eventId, string studentNumber);
+        void RegisterWalkInStudent(int eventId, string studentNumber, string loginId, string orgNameFromSession);
 
         // Participant Management (Organization Domain)
-        IList<ParticipantItemViewModel> GetEventParticipants(int eventId, string search = null, string statusFilter = null, string attendanceFilter = null);
+        IList<ParticipantItemViewModel> GetEventParticipants(int eventId, string loginId, string orgNameFromSession, string search = null, string statusFilter = null, string attendanceFilter = null);
         IList<AttendanceHistoryEntryViewModel> GetOrganizationAttendanceHistory(int? eventId, string loginId, string orgNameFromSession, string search = null);
-        void CancelParticipantRegistrationByOrganizer(int registrationId, string cancellationReason, string loginId = null);
-        void RecordManualAttendance(int registrationId, string attendanceStatus, string notes, string loginId = null);
+        void CancelParticipantRegistrationByOrganizer(int registrationId, string cancellationReason, string loginId, string orgNameFromSession);
+        void RecordManualAttendance(int registrationId, string attendanceStatus, string notes, string reason, string loginId, string orgNameFromSession);
+
+        // Individual pass check-in (organizer scans, student never self-checks in)
+        OrganizerScanPassViewModel GetScanPassPage(int? eventId, string loginId, string orgNameFromSession);
+        OrganizerCheckInResultViewModel CheckInPass(int eventId, string scannedCode, string loginId, string orgNameFromSession);
 
         // Organization Profile, Staff & Members
         OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession);

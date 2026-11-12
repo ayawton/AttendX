@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ASI.Basecode.WebApp.Controllers
 {
-    [AllowAnonymous]
+    [Authorize(Policy = "AdminOnly")]
     public class AdminDashboardController : Controller
     {
         [HttpGet]

@@ -18,7 +18,7 @@
 <div class="sx-page-head">
     <div>
         <h1 class="sx-h1">Activity log</h1>
-        <p class="sx-subtitle">Audit trail of administrative changes to users and organizations.</p>
+        <p class="sx-subtitle">Audit trail of administrative, organizer, attendance, and security actions.</p>
     </div>
     <div style="display: flex; gap: 8px;">
         <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="ExportLogs"
@@ -69,10 +69,11 @@
         <div class="log-pill-group" role="group" aria-label="Module filter">
             <a class="log-filter-btn @ModuleBtn("")" asp-controller="Admin" asp-action="Logs" asp-route-q="@Model.Query"
                asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))">All</a>
-            <a class="log-filter-btn @ModuleBtn("Users")" asp-controller="Admin" asp-action="Logs" asp-route-module="Users" asp-route-q="@Model.Query"
-               asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))">Users</a>
-            <a class="log-filter-btn @ModuleBtn("Organizations")" asp-controller="Admin" asp-action="Logs" asp-route-module="Organizations" asp-route-q="@Model.Query"
-               asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))">Organizations</a>
+            @foreach (var logModule in Model.Modules)
+            {
+                <a class="log-filter-btn @ModuleBtn(logModule)" asp-controller="Admin" asp-action="Logs" asp-route-module="@logModule" asp-route-q="@Model.Query"
+                   asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))">@logModule</a>
+            }
         </div>
     </div>
 
@@ -134,4 +135,27 @@
             </div>
         }
     </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-top: 1px solid #e2e8f0;">
+            <span class="sx-muted-sm">Page @Model.Page of @Model.TotalPages</span>
+            <div style="display: flex; gap: 8px;">
+                @if (Model.Page > 1)
+                {
+                    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Admin" asp-action="Logs"
+                       asp-route-q="@Model.Query" asp-route-module="@Model.ModuleFilter"
+                       asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))"
+                       asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Admin" asp-action="Logs"
+                       asp-route-q="@Model.Query" asp-route-module="@Model.ModuleFilter"
+                       asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))"
+                       asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </div>
+        </div>
+    }
 </div>

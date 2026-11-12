@@ -1,0 +1,254 @@
+@model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerEventDashboardViewModel
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Event dashboard - AttendX";
+    ViewData["ActiveNav"] = "dashboard";
+
+    var ev = Model.CurrentEvent;
+    var badgeClass = ev.IsNeutralStatus ? "sx-badge ox-badge-neutral" : "sx-badge";
+    var registration = Model.Registration;
+    var attendance = Model.Attendance;
+    var attendanceBase = attendance.ExpectedCount > 0 ? attendance.ExpectedCount : 1;
+    var presentPct = (int)System.Math.Round((double)attendance.PresentCount / attendanceBase * 100);
+    var latePct = (int)System.Math.Round((double)attendance.LateCount / attendanceBase * 100);
+    var excusedPct = (int)System.Math.Round((double)attendance.ExcusedCount / attendanceBase * 100);
+    var absentPct = (int)System.Math.Round((double)attendance.AbsentCount / attendanceBase * 100);
+    var notCheckedPct = (int)System.Math.Round((double)attendance.NotCheckedInCount / attendanceBase * 100);
+}
+
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Event dashboard</h1>
+        <p class="sx-subtitle">Registration, attendance, recent arrivals, and operations for the selected event.</p>
+    </div>
+    <div class="ox-head-actions">
+        @if (Model.HasEvents)
+        {
+            <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="ManageEvent" asp-route-id="@ev.Id">
+                <partial name="_Icon" model='"gear"' />Manage event
+            </a>
+        }
+        <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="CreateEvent">
+            <partial name="_Icon" model='"plus"' />Create event
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="sx-notice sx-notice-mint" style="margin-bottom: 16px;">
+        <partial name="_Icon" model='"info"' /><span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="sx-notice" style="margin-bottom: 16px; border-color: #fca5a5; background: #fef2f2; color: #b91c1c;">
+        <partial name="_Icon" model='"info"' /><span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
+@if (!Model.HasEvents)
+{
+    <section class="sx-card ox-empty-card">
+        <span class="ox-empty-icon"><partial name="_Icon" model='"calendar"' /></span>
+        <h3 class="ox-empty-title">No events yet</h3>
+        <p class="sx-muted">Create your first event to start tracking registrations, attendance, and check-ins.</p>
+        <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Organizer" asp-action="CreateEvent">
+            <partial name="_Icon" model='"plus"' />Create your first event
+        </a>
+    </section>
+}
+else
+{
+    <div class="sx-card ox-event-bar">
+        <div>
+            <h2 class="sx-card-title">@ev.Title</h2>
+            <p class="sx-muted-sm ox-event-bar-meta">@ev.Schedule &middot; @ev.Venue</p>
+        </div>
+        <div class="ox-event-bar-right">
+            <span class="@badgeClass">@ev.Status</span>
+            <select class="sx-select ox-event-select" aria-label="Select event" onchange="if(this.value) window.location.href='@Url.Action("EventDashboard", "Organizer")?id=' + this.value;">
+                @foreach (var item in Model.Events)
+                {
+                    <option value="@item.Id" selected="@(item.Id == ev.Id ? "selected" : null)">@item.Title</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="ox-report-grid">
+        <section class="sx-card sx-card-pad">
+            <div class="ox-card-head">
+                <h2 class="sx-card-title">Registration summary</h2>
+                <a class="sx-link" asp-controller="Organizer" asp-action="Participants" asp-route-id="@ev.Id">
+                    Manage participants <partial name="_Icon" model='"arrow-right"' />
+                </a>
+            </div>
+
+            <div class="ox-summary-stats">
+                <div class="ox-summary-stat">
+                    <span>Confirmed</span>
+                    <strong>@registration.ConfirmedCount</strong>
+                </div>
+                <div class="ox-summary-stat">
+                    <span>Waitlisted</span>
+                    <strong>@registration.WaitlistedCount</strong>
+                </div>
+                <div class="ox-summary-stat">
+                    <span>Cancelled</span>
+                    <strong>@registration.CancelledCount</strong>
+                </div>
+                <div class="ox-summary-stat">
+                    <span>Seats remaining</span>
+                    <strong>@registration.RemainingSeats</strong>
+                </div>
+            </div>
+
+            <div class="ox-progress-wrap">
+                <div class="ox-progress-head">
+                    <span>Capacity utilization</span>
+                    <strong>@registration.CapacityUtilizationPercent%</strong>
+                </div>
+                <div class="ox-progress">
+                    <span class="ox-progress-fill" style="width: @(registration.CapacityUtilizationPercent)%"></span>
+                </div>
+                <p class="sx-muted-sm" style="margin-top: 6px;">@registration.ConfirmedCount of @registration.Capacity seats filled.</p>
+            </div>
+
+            <dl class="ox-meta-list ox-meta-list-compact">
+                <div><dt>Registration deadline</dt><dd>@registration.RegistrationDeadlineText</dd></div>
+                <div><dt>Registration state</dt><dd>@registration.RegistrationStateText</dd></div>
+                <div><dt>Waitlist</dt><dd>@(registration.WaitlistEnabled ? "Enabled" : "Disabled")</dd></div>
+            </dl>
+        </section>
+
+        <section class="sx-card sx-card-pad">
+            <div class="ox-card-head">
+                <h2 class="sx-card-title">Attendance summary</h2>
+                <a class="sx-link" asp-controller="Organizer" asp-action="Reports" asp-route-id="@ev.Id">
+                    View reports <partial name="_Icon" model='"arrow-right"' />
+                </a>
+            </div>
+
+            <div class="ox-attendance-rate">
+                <strong>@attendance.CheckInRatePercent%</strong>
+                <span>@attendance.CheckedInCount of @attendance.ExpectedCount confirmed registrations checked in</span>
+            </div>
+
+            <div class="ox-breakdown-list">
+                <div class="ox-breakdown-row">
+                    <span class="ox-breakdown-label">Present</span>
+                    <span class="ox-breakdown-track" style="position: relative; overflow: hidden;">
+                        <span style="display: block; height: 100%; width: @(presentPct)%; background: #0d5c52; border-radius: 999px;"></span>
+                    </span>
+                    <strong class="ox-breakdown-val">@attendance.PresentCount</strong>
+                </div>
+                <div class="ox-breakdown-row">
+                    <span class="ox-breakdown-label">Late</span>
+                    <span class="ox-breakdown-track" style="position: relative; overflow: hidden;">
+                        <span style="display: block; height: 100%; width: @(latePct)%; background: #d97706; border-radius: 999px;"></span>
+                    </span>
+                    <strong class="ox-breakdown-val">@attendance.LateCount</strong>
+                </div>
+                <div class="ox-breakdown-row">
+                    <span class="ox-breakdown-label">Excused</span>
+                    <span class="ox-breakdown-track" style="position: relative; overflow: hidden;">
+                        <span style="display: block; height: 100%; width: @(excusedPct)%; background: #0284c7; border-radius: 999px;"></span>
+                    </span>
+                    <strong class="ox-breakdown-val">@attendance.ExcusedCount</strong>
+                </div>
+                @if (attendance.AbsentCount > 0)
+                {
+                    <div class="ox-breakdown-row">
+                        <span class="ox-breakdown-label">Absent</span>
+                        <span class="ox-breakdown-track" style="position: relative; overflow: hidden;">
+                            <span style="display: block; height: 100%; width: @(absentPct)%; background: #94a3b8; border-radius: 999px;"></span>
+                        </span>
+                        <strong class="ox-breakdown-val">@attendance.AbsentCount</strong>
+                    </div>
+                }
+                @if (!attendance.IsFinalized)
+                {
+                    <div class="ox-breakdown-row">
+                        <span class="ox-breakdown-label">Not checked in</span>
+                        <span class="ox-breakdown-track" style="position: relative; overflow: hidden;">
+                            <span style="display: block; height: 100%; width: @(notCheckedPct)%; background: #94a3b8; border-radius: 999px;"></span>
+                        </span>
+                        <strong class="ox-breakdown-val">@attendance.NotCheckedInCount</strong>
+                    </div>
+                }
+            </div>
+            <p class="sx-muted-sm ox-breakdown-foot">@(attendance.IsFinalized ? "Attendance is finalized; unrecorded confirmed registrations are marked absent." : "Attendance is still open; explicit absences and unrecorded registrations are shown separately.")</p>
+        </section>
+    </div>
+
+    <section class="sx-card sx-card-pad" style="margin-bottom: 16px;">
+        <div class="ox-card-head">
+            <h2 class="sx-card-title">Recent check-ins</h2>
+            <a class="sx-link" asp-controller="Organizer" asp-action="Participants" asp-route-id="@ev.Id" asp-route-tab="history">
+                Attendance history <partial name="_Icon" model='"arrow-right"' />
+            </a>
+        </div>
+        <p class="sx-muted ox-checkins-sub">The latest participant arrivals recorded for this event.</p>
+
+        <div class="ox-checkins-list">
+            @if (Model.RecentCheckIns.Count == 0)
+            {
+                <p class="sx-muted-sm" style="padding: 16px 0;">No participant check-ins recorded for this event yet.</p>
+            }
+            else
+            {
+                @foreach (var item in Model.RecentCheckIns)
+                {
+                    <div class="ox-checkin-row">
+                        <span class="sx-avatar">@item.Initials</span>
+                        <div class="ox-checkin-info">
+                            <strong>@item.FullName</strong>
+                            <span class="ox-checkin-meta"><span class="sx-mono">@item.StudentNumber</span> &middot; @item.Program &middot; @item.Method</span>
+                        </div>
+                        <div class="ox-checkin-right">
+                            <span class="sx-pill sx-pill-success">@item.Status</span>
+                            <span class="ox-checkin-time" title="@item.CheckInDateText @item.CheckInTime">@item.RelativeTime</span>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </section>
+
+    <section class="sx-card sx-card-pad">
+        <div class="ox-card-head">
+            <h2 class="sx-card-title">Event management shortcuts</h2>
+            <a class="sx-link" asp-controller="Organizer" asp-action="ManageEvent" asp-route-id="@ev.Id">
+                Event settings <partial name="_Icon" model='"arrow-right"' />
+            </a>
+        </div>
+        <p class="sx-muted ox-checkins-sub">Jump straight to the tools you need for this event.</p>
+
+        <div class="ox-shortcut-grid">
+            @foreach (var shortcut in Model.Shortcuts)
+            {
+                if (shortcut.IsEnabled)
+                {
+                    <a class="ox-shortcut @(shortcut.IsPrimary ? "is-primary" : "")" asp-controller="Organizer" asp-action="@shortcut.Action" asp-route-id="@shortcut.EventId">
+                        <span class="ox-shortcut-icon"><partial name="_Icon" model="shortcut.Icon" /></span>
+                        <span class="ox-shortcut-body">
+                            <strong>@shortcut.Label</strong>
+                            <small>@shortcut.Description</small>
+                        </span>
+                    </a>
+                }
+                else
+                {
+                    <span class="ox-shortcut is-disabled" title="@shortcut.DisabledReason" aria-disabled="true">
+                        <span class="ox-shortcut-icon"><partial name="_Icon" model="shortcut.Icon" /></span>
+                        <span class="ox-shortcut-body">
+                            <strong>@shortcut.Label</strong>
+                            <small>@(shortcut.DisabledReason ?? shortcut.Description)</small>
+                        </span>
+                    </span>
+                }
+            }
+        </div>
+    </section>
+}
