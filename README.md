@@ -36,3 +36,9 @@ It uses self-hosted Geist fonts and local CSS/JS only; no external font or anima
     - If it involves additional logic, move the logic into the service file.
 ```
 ```
+
+## QR Check-In
+
+The QR attendance system is documented in [docs/qr-checkin.md](docs/qr-checkin.md): event QR display, student self check-in, organizer pass scanning, manual attendance, validation rules, and the phone demo setup.
+
+For manual QA, use the [QR Check-In testing checklist](docs/qr-checkin-testing-checklist.md). It includes test data setup, expected results for every flow, and the current known gaps.

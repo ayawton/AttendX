@@ -95,25 +95,83 @@ namespace ASI.Basecode.WebApp.Controllers
 
         public IActionResult ScanPass(int? id = null)
         {
-            var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
-            var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
-
-            var model = new OrganizerScanPassViewModel
+            var model = _eventService.GetScanPassPage(id, CurrentLoginId, CurrentOrgName);
+            if (model == null || model.CurrentEvent == null || model.CurrentEvent.Id == 0)
             {
-                CurrentEvent = currentEvent,
-                Events = events,
-                SamplePasses = OrganizerSampleData.SamplePasses
-            };
+                TempData["ErrorMessage"] = "Create an event first so you can scan student passes.";
+                return RedirectToAction(nameof(CreateEvent));
+            }
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult CheckInPass(int eventId, string code)
+        {
+            try
+            {
+                var result = _eventService.CheckInPass(eventId, code, CurrentLoginId, CurrentOrgName);
+                return Json(new
+                {
+                    success = result.Success,
+                    code = result.Code,
+                    message = result.Message,
+                    studentName = result.StudentName,
+                    studentNumber = result.StudentNumber,
+                    program = result.Program,
+                    registrationStatus = result.RegistrationStatus,
+                    attendanceStatus = result.AttendanceStatus,
+                    time = result.CheckInTime
+                });
+            }
+            catch (Exception ex)
+            {
+                HandleExceptionLog(ex, "Organizer pass check-in for event " + eventId);
+                return Json(new
+                {
+                    success = false,
+                    code = "Error",
+                    message = "Something went wrong while checking in. Please try again."
+                });
+            }
         }
 
         public IActionResult EventQr(int? id = null)
         {
+            var current = _eventService.GetEventQr(id, CurrentLoginId, CurrentOrgName);
+            if (current == null)
+            {
+                TempData["ErrorMessage"] = "We could not find that event for your organization.";
+                return RedirectToAction(nameof(History));
+            }
+
             var model = new OrganizerEventQrViewModel
             {
-                Event = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName)
+                Event = current
             };
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RegenerateEventQr(int id)
+        {
+            try
+            {
+                _eventService.RegenerateEventQr(id, CurrentLoginId, CurrentOrgName);
+                TempData["SuccessMessage"] = "A new event QR code was generated. The previous code no longer works.";
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception ex)
+            {
+                HandleExceptionLog(ex, "Regenerate event QR for event " + id);
+                TempData["ErrorMessage"] = "Unable to regenerate the event QR code.";
+            }
+
+            return RedirectToAction(nameof(EventQr), new { id });
         }
 
         public IActionResult Participants(int? id = null, string search = null, string status = "All", string attendance = "All", string tab = "participants")

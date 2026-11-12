@@ -93,6 +93,67 @@ namespace ASI.Basecode.Data
                   EXEC (@dropOrgMembers);
                   ALTER TABLE dbo.organization_members WITH CHECK ADD CONSTRAINT CK_org_members_status
                       CHECK (status IN (N'Pending', N'Active', N'Inactive', N'Rejected'));
+              END",
+
+            // Duplicate check-in and registration guards. These indexes are the last line of defence
+            // behind the service checks; TRY/CATCH keeps startup alive if a legacy database already
+            // contains duplicate rows.
+            @"IF OBJECT_ID(N'dbo.attendances', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                                  WHERE object_id = OBJECT_ID(N'dbo.attendances')
+                                    AND name = N'UQ_attendances_registration')
+              BEGIN
+                  BEGIN TRY
+                      CREATE UNIQUE NONCLUSTERED INDEX UQ_attendances_registration
+                          ON dbo.attendances (registration_id);
+                  END TRY
+                  BEGIN CATCH
+                      PRINT N'UQ_attendances_registration was not created: ' + ERROR_MESSAGE();
+                  END CATCH
+              END",
+
+            @"IF OBJECT_ID(N'dbo.event_registrations', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                                  WHERE object_id = OBJECT_ID(N'dbo.event_registrations')
+                                    AND name = N'UQ_event_student')
+              BEGIN
+                  BEGIN TRY
+                      CREATE UNIQUE NONCLUSTERED INDEX UQ_event_student
+                          ON dbo.event_registrations (event_id, student_id);
+                  END TRY
+                  BEGIN CATCH
+                      PRINT N'UQ_event_student was not created: ' + ERROR_MESSAGE();
+                  END CATCH
+              END",
+
+            @"IF OBJECT_ID(N'dbo.event_registrations', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                                  WHERE object_id = OBJECT_ID(N'dbo.event_registrations')
+                                    AND name = N'UQ_registrations_individual_qr_code')
+              BEGIN
+                  BEGIN TRY
+                      CREATE UNIQUE NONCLUSTERED INDEX UQ_registrations_individual_qr_code
+                          ON dbo.event_registrations (individual_qr_code)
+                          WHERE individual_qr_code IS NOT NULL;
+                  END TRY
+                  BEGIN CATCH
+                      PRINT N'UQ_registrations_individual_qr_code was not created: ' + ERROR_MESSAGE();
+                  END CATCH
+              END",
+
+            @"IF OBJECT_ID(N'dbo.events', N'U') IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                                  WHERE object_id = OBJECT_ID(N'dbo.events')
+                                    AND name = N'UQ_events_event_qr_code')
+              BEGIN
+                  BEGIN TRY
+                      CREATE UNIQUE NONCLUSTERED INDEX UQ_events_event_qr_code
+                          ON dbo.events (event_qr_code)
+                          WHERE event_qr_code IS NOT NULL;
+                  END TRY
+                  BEGIN CATCH
+                      PRINT N'UQ_events_event_qr_code was not created: ' + ERROR_MESSAGE();
+                  END CATCH
               END"
         };
 

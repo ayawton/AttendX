@@ -672,3 +672,44 @@
         display: none !important;
     }
 }
+
+/* ---------- QR pass scanner result ---------- */
+
+.ox-scan-result {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    background: #F8FAFC;
+}
+
+.ox-scan-result[hidden] {
+    display: none;
+}
+
+.ox-scan-result .sx-pill {
+    margin-bottom: 4px;
+}
+
+.ox-scan-result-name {
+    font-size: 16px;
+    color: #0F172A;
+}
+
+.ox-scan-result-meta {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+    width: 100%;
+    font-size: 12px;
+    color: #64748B;
+}
+
+.ox-scan-result-meta strong {
+    color: #0F172A;
+    font-weight: 600;
+}

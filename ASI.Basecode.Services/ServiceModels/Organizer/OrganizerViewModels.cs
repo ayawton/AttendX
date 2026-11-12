@@ -201,7 +201,22 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
     {
         public OrganizerEventViewModel CurrentEvent { get; set; }
         public IList<OrganizerEventViewModel> Events { get; set; } = new List<OrganizerEventViewModel>();
-        public IList<string> SamplePasses { get; set; } = new List<string>();
+        public bool CanScan { get; set; }
+        public string ScanDisabledReason { get; set; }
+    }
+
+    /// <summary>Outcome of scanning one student pass, rendered on the organizer scanner page.</summary>
+    public class OrganizerCheckInResultViewModel
+    {
+        public bool Success { get; set; }
+        public string Code { get; set; }
+        public string Message { get; set; }
+        public string StudentName { get; set; }
+        public string StudentNumber { get; set; }
+        public string Program { get; set; }
+        public string RegistrationStatus { get; set; }
+        public string AttendanceStatus { get; set; }
+        public string CheckInTime { get; set; }
     }
 
     public class OrganizerEventQrViewModel
