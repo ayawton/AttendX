@@ -157,7 +157,7 @@ else
                     </span>
                     <strong class="ox-breakdown-val">@attendance.ExcusedCount</strong>
                 </div>
-                @if (attendance.IsFinalized)
+                @if (attendance.AbsentCount > 0)
                 {
                     <div class="ox-breakdown-row">
                         <span class="ox-breakdown-label">Absent</span>
@@ -167,7 +167,7 @@ else
                         <strong class="ox-breakdown-val">@attendance.AbsentCount</strong>
                     </div>
                 }
-                else
+                @if (!attendance.IsFinalized)
                 {
                     <div class="ox-breakdown-row">
                         <span class="ox-breakdown-label">Not checked in</span>
@@ -178,7 +178,7 @@ else
                     </div>
                 }
             </div>
-            <p class="sx-muted-sm ox-breakdown-foot">@(attendance.IsFinalized ? "Attendance is finalized; unrecorded confirmed registrations are marked absent." : "Attendance is still open; unrecorded confirmed registrations are not checked in.")</p>
+            <p class="sx-muted-sm ox-breakdown-foot">@(attendance.IsFinalized ? "Attendance is finalized; unrecorded confirmed registrations are marked absent." : "Attendance is still open; explicit absences and unrecorded registrations are shown separately.")</p>
         </section>
     </div>
 

@@ -180,6 +180,47 @@ namespace ASI.Basecode.Tests
         }
 
         [Fact]
+        public void GetEventDashboard_StoredOngoingButEnded_UsesEffectiveCompletedStatusAndDisablesEdit()
+        {
+            var scenario = CreateScenario(
+                status: "Ongoing",
+                start: new DateTime(2026, 11, 7, 9, 0, 0),
+                end: new DateTime(2026, 11, 7, 17, 0, 0),
+                clock: new DateTime(2026, 11, 7, 18, 0, 0));
+
+            var dashboard = scenario.Service.GetEventDashboard(10, "ORG-1", null);
+
+            Assert.Equal("Completed", dashboard.CurrentEvent.Status);
+            Assert.False(FindShortcut(dashboard, "Scan student pass").IsEnabled);
+            Assert.False(FindShortcut(dashboard, "Register walk-in").IsEnabled);
+            Assert.False(FindShortcut(dashboard, "Display event QR").IsEnabled);
+            Assert.False(FindShortcut(dashboard, "Edit event details").IsEnabled);
+            Assert.True(FindShortcut(dashboard, "Participant management").IsEnabled);
+            Assert.True(FindShortcut(dashboard, "Event reports").IsEnabled);
+        }
+
+        [Fact]
+        public void GetEventDashboard_ExplicitAbsentWhileOngoing_IsCountedAndReducesNotCheckedIn()
+        {
+            var scenario = CreateScenario(
+                status: "Ongoing",
+                start: new DateTime(2026, 11, 7, 9, 0, 0),
+                end: new DateTime(2026, 11, 7, 17, 0, 0),
+                clock: new DateTime(2026, 11, 7, 9, 30, 0));
+
+            var absent = AddRegistration(scenario, 101, "Registered", "Dino", "Lim", "2026-0004");
+            AddAttendance(scenario, absent, new DateTime(2026, 11, 7, 9, 7, 0), "Absent", "Manual");
+            AddRegistration(scenario, 102, "Registered", "Ella", "Garcia", "2026-0005");
+
+            var dashboard = scenario.Service.GetEventDashboard(10, "ORG-1", null);
+
+            Assert.False(dashboard.Attendance.IsFinalized);
+            Assert.Equal(1, dashboard.Attendance.AbsentCount);
+            Assert.Equal(1, dashboard.Attendance.NotCheckedInCount);
+            Assert.Equal(0, dashboard.Attendance.CheckInRatePercent);
+        }
+
+        [Fact]
         public void GetEventDashboard_EventFromAnotherOrganization_ReturnsNull()
         {
             var scenario = CreateScenario();

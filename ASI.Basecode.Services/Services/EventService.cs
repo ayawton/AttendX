@@ -142,6 +142,10 @@ namespace ASI.Basecode.Services.Services
                 return null;
             }
 
+            // The dashboard must reflect the status the event is in right now, not just the stored
+            // value. A stored Ongoing/Registration Open event whose window has passed is Completed.
+            current.Status = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, Clock());
+
             return new OrganizerEventDashboardViewModel
             {
                 CurrentEvent = current,
@@ -149,7 +153,7 @@ namespace ASI.Basecode.Services.Services
                 Registration = BuildRegistrationSummary(ev),
                 Attendance = BuildAttendanceSummary(ev),
                 RecentCheckIns = GetRecentCheckIns(ev.Id),
-                Shortcuts = BuildEventShortcuts(ev, current)
+                Shortcuts = BuildEventShortcuts(ev)
             };
         }
 
@@ -1728,7 +1732,7 @@ namespace ASI.Basecode.Services.Services
             };
         }
 
-        private IList<EventManagementShortcutViewModel> BuildEventShortcuts(Event ev, OrganizerEventViewModel current)
+        private IList<EventManagementShortcutViewModel> BuildEventShortcuts(Event ev)
         {
             var effective = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, Clock());
             var canScan = effective == EventStatuses.Ongoing;
@@ -1759,6 +1763,7 @@ namespace ASI.Basecode.Services.Services
                             && effective != EventStatuses.Completed
                             && effective != EventStatuses.Cancelled;
             var canDisplayQr = effective != EventStatuses.Completed && effective != EventStatuses.Cancelled;
+            var canEdit = effective != EventStatuses.Completed && effective != EventStatuses.Cancelled;
 
             return new List<EventManagementShortcutViewModel>
             {
@@ -1824,8 +1829,8 @@ namespace ASI.Basecode.Services.Services
                     Icon = "edit",
                     Action = "EditEvent",
                     EventId = ev.Id,
-                    IsEnabled = current.CanEdit,
-                    DisabledReason = current.CanEdit ? null : "Completed or cancelled events cannot be edited."
+                    IsEnabled = canEdit,
+                    DisabledReason = canEdit ? null : "Completed or cancelled events cannot be edited."
                 }
             };
         }
