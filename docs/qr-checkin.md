@@ -50,6 +50,9 @@ window includes the current time.
 - Organizers can only view or scan events belonging to their own organization.
 - Manual attendance accepts `Present`, `Late`, `Absent` or `Excused`, and rejects cancelled or
   waitlisted registrations.
+- Student registration is rejected when the event is full and waitlist is disabled. When waitlist is
+  enabled, the registration is created as `Waitlisted`; each student/event pair can have only one
+  registration row.
 - Both student self check-in and organizer pass scanning create an unread “Attendance recorded”
   notification for the student.
 - Event QR codes can be rotated from the Event QR page. The previous code stops working immediately.

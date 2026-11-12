@@ -257,6 +257,13 @@ namespace ASI.Basecode.Services.Services
                 var taken = _registrations.GetRegistrationsLight().Count(r =>
                     r.EventId == eventId && (r.Status == RegistrationStatuses.Registered || r.Status == RegistrationStatuses.Confirmed));
                 var hasPlace = taken < ev.Capacity;
+                if (!hasPlace && !ev.AllowWaitlist)
+                {
+                    return ServiceResult.Fail(
+                        $"This event has reached its maximum capacity ({ev.Capacity}) and waitlist is disabled.",
+                        "CapacityFull");
+                }
+
                 var status = hasPlace ? RegistrationStatuses.Registered : RegistrationStatuses.Waitlisted;
 
                 if (existing != null)
