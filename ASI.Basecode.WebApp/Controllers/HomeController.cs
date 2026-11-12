@@ -1,5 +1,6 @@
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -18,6 +19,15 @@ namespace ASI.Basecode.WebApp.Controllers
                               IConfiguration configuration,
                               IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper)
         {
+        }
+
+        /// <summary>
+        /// Public product landing page shown at the site root.
+        /// </summary>
+        [AllowAnonymous]
+        public IActionResult Landing()
+        {
+            return View();
         }
 
         /// <summary>

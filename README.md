@@ -11,6 +11,11 @@ This is the base code that will be used during the bridge and jumpstart program.
 3.  Set `ASI.Basecode.WebApp` as the Startup project.
 4.  Clean and ReBuild the solution.
 
+## Landing Page
+
+The public landing page is served at `/` and documented in [docs/landing-page.md](docs/landing-page.md).
+It uses self-hosted Geist fonts and local CSS/JS only; no external font or animation CDNs.
+
 ## Code Structure
 
 - `ASI.Basecode.Data`
