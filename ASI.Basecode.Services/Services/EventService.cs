@@ -14,6 +14,8 @@ namespace ASI.Basecode.Services.Services
 {
     public class EventService : IEventService
     {
+        private const string StatusActive = "Active";
+
         private static readonly HashSet<string> ValidStatuses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Draft",
@@ -26,10 +28,12 @@ namespace ASI.Basecode.Services.Services
         };
 
         private readonly IEventRepository _eventRepository;
+        private readonly IAuditService _audit;
 
-        public EventService(IEventRepository eventRepository)
+        public EventService(IEventRepository eventRepository, IAuditService audit = null)
         {
             _eventRepository = eventRepository;
+            _audit = audit;
         }
 
         /// <summary>Clock used by check-in rules. Server local time (PHT on the project machines); tests replace it.</summary>
@@ -38,14 +42,14 @@ namespace ASI.Basecode.Services.Services
         public IList<OrganizerEventViewModel> GetOrganizerEvents(string loginId, string orgNameFromSession, string search = null, string statusFilter = null)
         {
             var org = ResolveOrganization(loginId, orgNameFromSession);
-            var query = _eventRepository.GetEvents().AsQueryable();
-
-            if (org != null)
+            if (org == null)
             {
-                query = query.Where(e => e.OrganizationId == org.Id);
+                // No organization context means no organizer data. Never fall back to "the first organization".
+                return new List<OrganizerEventViewModel>();
             }
 
-            var events = query
+            var events = _eventRepository.GetEvents()
+                .Where(e => e.OrganizationId == org.Id)
                 .OrderByDescending(e => e.StartTime)
                 .ToList()
                 .Select(MapToOrganizerEventViewModel)
@@ -70,13 +74,21 @@ namespace ASI.Basecode.Services.Services
 
         public OrganizerEventViewModel GetOrganizerEvent(int? eventId, string loginId, string orgNameFromSession)
         {
+            var org = ResolveOrganization(loginId, orgNameFromSession);
+            if (org == null)
+            {
+                return null;
+            }
+
             if (eventId.HasValue && eventId.Value > 0)
             {
                 var specific = _eventRepository.GetEventById(eventId.Value);
-                if (specific != null)
+                if (specific == null || specific.OrganizationId != org.Id)
                 {
-                    return MapToOrganizerEventViewModel(specific);
+                    return null;
                 }
+
+                return MapToOrganizerEventViewModel(specific);
             }
 
             var orgEvents = GetOrganizerEvents(loginId, orgNameFromSession);
@@ -85,12 +97,11 @@ namespace ASI.Basecode.Services.Services
                 return orgEvents.First();
             }
 
-            var org = ResolveOrganization(loginId, orgNameFromSession);
             return new OrganizerEventViewModel
             {
                 Id = 0,
                 Title = "No events created yet",
-                Organization = org?.Name ?? orgNameFromSession ?? "Organization workspace",
+                Organization = org.Name ?? orgNameFromSession ?? "Organization workspace",
                 Category = "General",
                 Status = "Draft",
                 Start = Clock().Date.AddDays(7).AddHours(9),
@@ -221,11 +232,7 @@ namespace ASI.Basecode.Services.Services
 
         public int CreateEvent(OrganizerCreateEventViewModel model, string posterUrl, string loginId, string orgNameFromSession)
         {
-            var org = ResolveOrganization(loginId, orgNameFromSession);
-            if (org == null)
-            {
-                throw new InvalidDataException("No active organization found. Please register or sign in with an organization account first.");
-            }
+            var org = RequireOrganization(loginId, orgNameFromSession);
 
             ValidateEventInput(model, null);
 
@@ -240,7 +247,7 @@ namespace ASI.Basecode.Services.Services
             {
                 OrganizationId = org.Id,
                 Title = model.Title.Trim(),
-                Description = model.Description.Trim(),
+                Description = (model.Description ?? string.Empty).Trim(),
                 Category = string.IsNullOrWhiteSpace(model.Category) ? "General" : model.Category.Trim(),
                 Venue = model.Venue.Trim(),
                 StartTime = model.StartTime,
@@ -258,15 +265,21 @@ namespace ASI.Basecode.Services.Services
             };
 
             _eventRepository.AddEvent(ev);
+
+            Audit("Events", "Created", ev.Id,
+                $"Event '{ev.Title}' was created for {org.Name} with status {ev.Status}.", loginId, org.OrganizationId ?? org.Name);
+
             return ev.Id;
         }
 
-        public OrganizerCreateEventViewModel GetEventForEdit(int eventId)
+        public OrganizerCreateEventViewModel GetEventForEdit(int eventId, string loginId, string orgNameFromSession)
         {
-            var ev = _eventRepository.GetEventById(eventId);
-            if (ev == null)
+            var ev = RequireOwnedEvent(eventId, loginId, orgNameFromSession);
+
+            if (string.Equals(ev.Status, "Completed", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(ev.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidDataException("Event not found.");
+                throw new InvalidDataException($"Cannot edit an event whose status is '{ev.Status}'.");
             }
 
             return new OrganizerCreateEventViewModel
@@ -287,18 +300,14 @@ namespace ASI.Basecode.Services.Services
             };
         }
 
-        public void UpdateEvent(OrganizerCreateEventViewModel model, string newPosterUrl, string loginId)
+        public void UpdateEvent(OrganizerCreateEventViewModel model, string newPosterUrl, string loginId, string orgNameFromSession)
         {
-            if (!model.Id.HasValue)
+            if (model == null || !model.Id.HasValue)
             {
                 throw new InvalidDataException("Event ID is required to edit an event.");
             }
 
-            var ev = _eventRepository.GetEventById(model.Id.Value);
-            if (ev == null)
-            {
-                throw new InvalidDataException("Event not found.");
-            }
+            var ev = RequireOwnedEvent(model.Id.Value, loginId, orgNameFromSession);
 
             if (string.Equals(ev.Status, "Completed", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(ev.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
@@ -314,10 +323,26 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException($"Capacity ({model.Capacity}) cannot be less than the number of already confirmed registrations ({confirmedRegistrations}).");
             }
 
-            ev.Title = model.Title.Trim();
-            ev.Description = model.Description.Trim();
-            ev.Category = string.IsNullOrWhiteSpace(model.Category) ? "General" : model.Category.Trim();
-            ev.Venue = model.Venue.Trim();
+            var changes = new List<string>();
+            var newTitle = model.Title.Trim();
+            var newDescription = (model.Description ?? string.Empty).Trim();
+            var newCategory = string.IsNullOrWhiteSpace(model.Category) ? "General" : model.Category.Trim();
+            var newVenue = model.Venue.Trim();
+
+            if (!string.Equals(ev.Title, newTitle, StringComparison.Ordinal)) changes.Add($"title to {newTitle}");
+            if (!string.Equals(ev.Description ?? "", newDescription, StringComparison.Ordinal)) changes.Add("description");
+            if (!string.Equals(ev.Category ?? "", newCategory, StringComparison.OrdinalIgnoreCase)) changes.Add($"category to {newCategory}");
+            if (!string.Equals(ev.Venue ?? "", newVenue, StringComparison.OrdinalIgnoreCase)) changes.Add($"venue to {newVenue}");
+            if (ev.StartTime != model.StartTime) changes.Add($"start to {model.StartTime:MMM d, yyyy h:mm tt}");
+            if (ev.EndTime != model.EndTime) changes.Add($"end to {model.EndTime:MMM d, yyyy h:mm tt}");
+            if (ev.RegistrationDeadline != model.RegistrationDeadline) changes.Add($"registration deadline to {model.RegistrationDeadline:MMM d, yyyy h:mm tt}");
+            if (ev.Capacity != model.Capacity) changes.Add($"capacity to {model.Capacity}");
+            if (ev.AllowWaitlist != model.AllowWaitlist) changes.Add(model.AllowWaitlist ? "waitlist enabled" : "waitlist disabled");
+
+            ev.Title = newTitle;
+            ev.Description = newDescription;
+            ev.Category = newCategory;
+            ev.Venue = newVenue;
             ev.StartTime = model.StartTime;
             ev.EndTime = model.EndTime;
             ev.RegistrationDeadline = model.RegistrationDeadline;
@@ -327,31 +352,39 @@ namespace ASI.Basecode.Services.Services
             if (!string.IsNullOrWhiteSpace(newPosterUrl))
             {
                 ev.PosterUrl = newPosterUrl;
+                changes.Add("poster updated");
             }
 
             if (string.Equals(model.SubmitAction, "Draft", StringComparison.OrdinalIgnoreCase))
             {
+                if (!string.Equals(ev.Status, "Draft", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException("A published event cannot be moved back to Draft. Update its status from Manage Event instead.");
+                }
                 ev.Status = "Draft";
             }
             else if (string.Equals(model.SubmitAction, "Publish", StringComparison.OrdinalIgnoreCase) &&
                      string.Equals(ev.Status, "Draft", StringComparison.OrdinalIgnoreCase))
             {
                 ev.Status = "Registration Open";
+                changes.Add("status to Registration Open from Draft");
             }
 
             ev.UpdatedBy = ResolveStaffUserId(loginId);
             ev.UpdatedTime = Clock();
 
             _eventRepository.UpdateEvent(ev);
+
+            if (changes.Count > 0)
+            {
+                Audit("Events", "Updated", ev.Id,
+                    $"Event '{ev.Title}': {string.Join("; ", changes)}.", loginId);
+            }
         }
 
-        public void UpdateEventStatus(int eventId, string newStatus, string cancellationReason = null)
+        public void UpdateEventStatus(int eventId, string newStatus, string loginId, string orgNameFromSession, string cancellationReason = null)
         {
-            var ev = _eventRepository.GetEventById(eventId);
-            if (ev == null)
-            {
-                throw new InvalidDataException("Event not found.");
-            }
+            var ev = RequireOwnedEvent(eventId, loginId, orgNameFromSession);
 
             if (string.IsNullOrWhiteSpace(newStatus) || !ValidStatuses.Contains(newStatus.Trim()))
             {
@@ -359,43 +392,58 @@ namespace ASI.Basecode.Services.Services
             }
 
             var cleanStatus = ValidStatuses.First(s => string.Equals(s, newStatus.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (string.Equals(ev.Status, cleanStatus, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (!IsStatusTransitionAllowed(ev.Status, cleanStatus))
+            {
+                throw new InvalidDataException($"An event that is {ev.Status} cannot be changed to {cleanStatus}.");
+            }
 
             if (cleanStatus == "Cancelled")
             {
-                if (string.IsNullOrWhiteSpace(cancellationReason))
-                {
-                    throw new InvalidDataException("A cancellation reason is required when cancelling an event.");
-                }
-                ev.CancellationReason = cancellationReason.Trim();
+                var reason = RequireReason(cancellationReason, "A cancellation reason is required when cancelling an event.");
+                ev.CancellationReason = reason;
             }
 
+            var previousStatus = ev.Status;
             ev.Status = cleanStatus;
+            ev.UpdatedBy = ResolveStaffUserId(loginId);
             ev.UpdatedTime = Clock();
             _eventRepository.UpdateEvent(ev);
+
+            Audit("Events", "Status changed", ev.Id,
+                $"Event '{ev.Title}' changed from {previousStatus} to {cleanStatus}."
+                + (cleanStatus == "Cancelled" ? $" Reason: {ev.CancellationReason}" : string.Empty),
+                loginId);
         }
 
-        public void CancelEvent(int eventId, string cancellationReason)
+        public void CancelEvent(int eventId, string cancellationReason, string loginId, string orgNameFromSession)
         {
-            if (string.IsNullOrWhiteSpace(cancellationReason))
-            {
-                throw new InvalidDataException("Please provide a reason for cancelling this event.");
-            }
-
-            var ev = _eventRepository.GetEventById(eventId);
-            if (ev == null)
-            {
-                throw new InvalidDataException("Event not found.");
-            }
+            var reason = RequireReason(cancellationReason, "Please provide a reason for cancelling this event.");
+            var ev = RequireOwnedEvent(eventId, loginId, orgNameFromSession);
 
             if (string.Equals(ev.Status, "Completed", StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidDataException("Completed events cannot be cancelled.");
             }
 
+            if (string.Equals(ev.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
             ev.Status = "Cancelled";
-            ev.CancellationReason = cancellationReason.Trim();
+            ev.CancellationReason = reason;
+            ev.UpdatedBy = ResolveStaffUserId(loginId);
             ev.UpdatedTime = Clock();
             _eventRepository.UpdateEvent(ev);
+
+            Audit("Events", "Cancelled", ev.Id,
+                $"Event '{ev.Title}' was cancelled. Reason: {reason}. Attendance and registration records were kept.",
+                loginId);
         }
 
         public IList<WalkInStudentViewModel> GetWalkInCandidateStudents(string search = null)
@@ -427,23 +475,24 @@ namespace ASI.Basecode.Services.Services
             return list;
         }
 
-        public void RegisterWalkInStudent(int eventId, string studentNumber)
+        public void RegisterWalkInStudent(int eventId, string studentNumber, string loginId, string orgNameFromSession)
         {
-            if (string.IsNullOrWhiteSpace(studentNumber))
+            var cleanNumber = (studentNumber ?? string.Empty).Trim();
+            if (cleanNumber.Length == 0)
             {
                 throw new InvalidDataException("Student ID is required.");
             }
-
-            var student = _eventRepository.GetUsers().FirstOrDefault(u => u.StudentNumber == studentNumber.Trim() && u.Status == "Active");
-            if (student == null)
+            if (cleanNumber.Length > 50)
             {
-                throw new InvalidDataException($"Student '{studentNumber}' was not found.");
+                throw new InvalidDataException("Student ID must be 50 characters or fewer.");
             }
 
-            var ev = _eventRepository.GetEventById(eventId);
-            if (ev == null)
+            var ev = RequireOwnedEvent(eventId, loginId, orgNameFromSession);
+            var student = _eventRepository.GetUsers()
+                .FirstOrDefault(u => u.StudentNumber == cleanNumber && u.Status == StatusActive);
+            if (student == null)
             {
-                throw new InvalidDataException("Please select a valid event first.");
+                throw new InvalidDataException($"Student '{cleanNumber}' was not found.");
             }
 
             if (ev.Status == "Cancelled" || ev.Status == "Completed" || ev.Status == "Draft")
@@ -452,15 +501,13 @@ namespace ASI.Basecode.Services.Services
             }
 
             var confirmedCount = ev.EventRegistrations?.Count(r => r.Status == "Registered") ?? 0;
-            if (confirmedCount >= ev.Capacity)
+            if (confirmedCount >= ev.Capacity && !ev.AllowWaitlist)
             {
-                if (!ev.AllowWaitlist)
-                {
-                    throw new InvalidDataException($"Cannot register participant: event capacity ({ev.Capacity}) has been reached.");
-                }
+                throw new InvalidDataException($"Cannot register participant: event capacity ({ev.Capacity}) has been reached.");
             }
 
             var targetStatus = confirmedCount >= ev.Capacity && ev.AllowWaitlist ? "Waitlisted" : "Registered";
+            var actorId = ResolveStaffUserId(loginId);
 
             var existing = ev.EventRegistrations?.FirstOrDefault(r => r.StudentId == student.Id);
             if (existing != null && (existing.Status == "Registered" || existing.Status == "Waitlisted"))
@@ -477,35 +524,47 @@ namespace ASI.Basecode.Services.Services
                 {
                     existing.IndividualQrCode = QrCodes.NewPassCode(ev.Id, student.Id);
                 }
+                existing.UpdatedBy = actorId;
                 existing.UpdatedTime = Clock();
                 _eventRepository.UpdateEventRegistration(existing);
+
+                Audit("Registrations", "Walk-in registered", existing.Id,
+                    $"{student.FirstName} {student.LastName} ({student.StudentNumber}) was registered for '{ev.Title}' as {targetStatus}.",
+                    loginId);
                 return;
             }
 
             var passQr = QrCodes.NewPassCode(ev.Id, student.Id);
-            _eventRepository.AddEventRegistration(new EventRegistration
+            var registration = new EventRegistration
             {
                 EventId = ev.Id,
                 StudentId = student.Id,
                 IndividualQrCode = passQr,
                 Status = targetStatus,
-                CreatedBy = student.Id,
-                UpdatedBy = student.Id,
+                CreatedBy = actorId,
+                UpdatedBy = actorId,
                 CreatedTime = Clock(),
                 UpdatedTime = Clock()
-            });
+            };
+            _eventRepository.AddEventRegistration(registration);
+
+            Audit("Registrations", "Walk-in registered", registration.Id,
+                $"{student.FirstName} {student.LastName} ({student.StudentNumber}) was registered for '{ev.Title}' as {targetStatus}.",
+                loginId);
         }
 
         // =====================================================================
         // PARTICIPANT MANAGEMENT (ORGANIZATION DOMAIN)
         // =====================================================================
 
-        public IList<ParticipantItemViewModel> GetEventParticipants(int eventId, string search = null, string statusFilter = null, string attendanceFilter = null)
+        public IList<ParticipantItemViewModel> GetEventParticipants(int eventId, string loginId, string orgNameFromSession, string search = null, string statusFilter = null, string attendanceFilter = null)
         {
             if (eventId <= 0)
             {
                 return new List<ParticipantItemViewModel>();
             }
+
+            var ownedEvent = RequireOwnedEvent(eventId, loginId, orgNameFromSession);
 
             var allRegistrations = _eventRepository.GetEventRegistrations()
                 .OrderByDescending(r => r.CreatedTime)
@@ -537,8 +596,10 @@ namespace ASI.Basecode.Services.Services
                         : (r.Event?.Status == "Completed" && r.Status == "Registered" ? "Absent" : "Not checked in"));
 
                 var studentHistory = allRegistrations
-                    .Where(h => h.StudentId == r.StudentId)
-                    .OrderByDescending(h => h.Event != null ? h.Event.StartTime : h.CreatedTime)
+                    .Where(h => h.StudentId == r.StudentId
+                                && h.Event != null
+                                && h.Event.OrganizationId == ownedEvent.OrganizationId)
+                    .OrderByDescending(h => h.Event.StartTime)
                     .Select(h => new AttendanceHistoryEntryViewModel
                     {
                         RegistrationId = h.Id,
@@ -559,7 +620,8 @@ namespace ASI.Basecode.Services.Services
                             : "—",
                         Notes = !string.IsNullOrWhiteSpace(h.Attendance?.Notes)
                             ? h.Attendance.Notes
-                            : (!string.IsNullOrWhiteSpace(h.CancellationReason) ? $"Cancelled: {h.CancellationReason}" : "")
+                            : (!string.IsNullOrWhiteSpace(h.CancellationReason) ? $"Cancelled: {h.CancellationReason}" : ""),
+                        ModificationLogs = MapModificationLogs(h.Attendance)
                     }).ToList();
 
                 return new ParticipantItemViewModel
@@ -581,6 +643,7 @@ namespace ASI.Basecode.Services.Services
                         ? r.CancelledAt.Value.ToString("MMM d, yyyy · h:mm tt", CultureInfo.InvariantCulture)
                         : null,
                     AttendanceStatus = attStatus,
+                    HasAttendance = r.Attendance != null,
                     AttendanceMethod = r.Attendance?.AttendanceMethod ?? "—",
                     CheckInTimeText = r.Attendance != null
                         ? r.Attendance.CheckInTime.ToString("MMM d, yyyy · h:mm tt", CultureInfo.InvariantCulture)
@@ -614,15 +677,40 @@ namespace ASI.Basecode.Services.Services
             return items;
         }
 
+        private static IList<AttendanceModificationLogItemViewModel> MapModificationLogs(Attendance attendance)
+        {
+            if (attendance?.AttendanceModificationLogs == null)
+            {
+                return new List<AttendanceModificationLogItemViewModel>();
+            }
+
+            return attendance.AttendanceModificationLogs
+                .OrderByDescending(l => l.CreatedTime)
+                .ThenByDescending(l => l.Id)
+                .Select(l => new AttendanceModificationLogItemViewModel
+                {
+                    When = l.CreatedTime,
+                    WhenText = l.CreatedTime.ToString("MMM d, yyyy · h:mm tt", CultureInfo.InvariantCulture),
+                    PreviousStatus = l.PreviousStatus,
+                    NewStatus = l.NewStatus,
+                    Reason = l.Reason,
+                    ActorName = l.CreatedByNavigation != null
+                        ? $"{l.CreatedByNavigation.FirstName} {l.CreatedByNavigation.LastName}".Trim()
+                        : "Organization account"
+                })
+                .ToList();
+        }
+
         public IList<AttendanceHistoryEntryViewModel> GetOrganizationAttendanceHistory(int? eventId, string loginId, string orgNameFromSession, string search = null)
         {
-            var org = ResolveOrganization(loginId, orgNameFromSession);
-            var query = _eventRepository.GetEventRegistrations().AsQueryable();
-
-            if (org != null)
+            var org = RequireOrganization(loginId, orgNameFromSession);
+            if (eventId.HasValue && eventId.Value > 0)
             {
-                query = query.Where(r => r.Event != null && r.Event.OrganizationId == org.Id);
+                RequireOwnedEvent(eventId.Value, loginId, orgNameFromSession);
             }
+
+            var query = _eventRepository.GetEventRegistrations()
+                .Where(r => r.Event != null && r.Event.OrganizationId == org.Id);
 
             if (eventId.HasValue && eventId.Value > 0)
             {
@@ -662,7 +750,8 @@ namespace ASI.Basecode.Services.Services
                             : "—",
                         Notes = !string.IsNullOrWhiteSpace(r.Attendance?.Notes)
                             ? r.Attendance.Notes
-                            : (!string.IsNullOrWhiteSpace(r.CancellationReason) ? $"Cancelled: {r.CancellationReason}" : "")
+                            : (!string.IsNullOrWhiteSpace(r.CancellationReason) ? $"Cancelled: {r.CancellationReason}" : ""),
+                        ModificationLogs = MapModificationLogs(r.Attendance)
                     };
                 }).ToList();
 
@@ -679,23 +768,10 @@ namespace ASI.Basecode.Services.Services
             return records;
         }
 
-        public void CancelParticipantRegistrationByOrganizer(int registrationId, string cancellationReason, string loginId = null)
+        public void CancelParticipantRegistrationByOrganizer(int registrationId, string cancellationReason, string loginId, string orgNameFromSession)
         {
-            if (registrationId <= 0)
-            {
-                throw new InvalidDataException("Invalid registration record selected.");
-            }
-
-            if (string.IsNullOrWhiteSpace(cancellationReason))
-            {
-                throw new InvalidDataException("Please provide a reason for cancelling the participant's registration.");
-            }
-
-            var reg = _eventRepository.GetEventRegistrations().FirstOrDefault(r => r.Id == registrationId);
-            if (reg == null)
-            {
-                throw new InvalidDataException("Participant registration record not found.");
-            }
+            var reason = RequireReason(cancellationReason, "Please provide a reason for cancelling the participant's registration.");
+            var reg = RequireOwnedRegistration(registrationId, loginId, orgNameFromSession, out var ev);
 
             if (string.Equals(reg.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
             {
@@ -707,18 +783,18 @@ namespace ASI.Basecode.Services.Services
 
             reg.Status = "Cancelled";
             reg.CancelledAt = Clock();
-            reg.CancellationReason = cancellationReason.Trim();
+            reg.CancellationReason = reason;
             reg.UpdatedBy = actorId;
             reg.UpdatedTime = Clock();
             _eventRepository.UpdateEventRegistration(reg);
 
-            var eventTitle = reg.Event?.Title ?? "the event";
+            var eventTitle = ev.Title ?? "the event";
             _eventRepository.AddNotification(new Notification
             {
                 UserId = reg.StudentId,
                 EventId = reg.EventId,
                 Title = "Registration cancelled",
-                Message = $"Your registration for {eventTitle} was cancelled by the organizer. Reason: {cancellationReason.Trim()}",
+                Message = $"Your registration for {eventTitle} was cancelled by the organizer. Reason: {reason}",
                 Type = "Cancellation",
                 IsRead = false,
                 CreatedBy = actorId,
@@ -726,8 +802,12 @@ namespace ASI.Basecode.Services.Services
                 UpdatedTime = Clock()
             });
 
+            Audit("Registrations", "Cancelled by organizer", reg.Id,
+                $"Registration of {reg.Student?.StudentNumber ?? reg.StudentId.ToString()} for '{eventTitle}' was cancelled. Reason: {reason}.",
+                loginId);
+
             // Auto-promote earliest waitlisted participant if a confirmed slot opened up
-            if (wasConfirmed && reg.Event != null && reg.Event.AllowWaitlist)
+            if (wasConfirmed && ev.AllowWaitlist)
             {
                 var nextWaitlisted = _eventRepository.GetEventRegistrations()
                     .Where(r => r.EventId == reg.EventId && r.Status == "Waitlisted")
@@ -753,30 +833,26 @@ namespace ASI.Basecode.Services.Services
                         CreatedTime = Clock(),
                         UpdatedTime = Clock()
                     });
+
+                    Audit("Registrations", "Waitlist promoted", nextWaitlisted.Id,
+                        $"{nextWaitlisted.Student?.StudentNumber ?? nextWaitlisted.StudentId.ToString()} was promoted from the waitlist for '{eventTitle}' after a slot opened.",
+                        loginId);
                 }
             }
         }
 
-        public void RecordManualAttendance(int registrationId, string attendanceStatus, string notes, string loginId = null)
+        public void RecordManualAttendance(int registrationId, string attendanceStatus, string notes, string reason, string loginId, string orgNameFromSession)
         {
-            if (registrationId <= 0)
-            {
-                throw new InvalidDataException("Invalid registration record selected.");
-            }
-
-            var allowedStatuses = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Present", "Late", "Absent", "Excused" };
-            if (string.IsNullOrWhiteSpace(attendanceStatus) || !allowedStatuses.Contains(attendanceStatus.Trim()))
+            var cleanStatus = NormalizeAttendanceStatus(attendanceStatus);
+            if (cleanStatus == null)
             {
                 throw new InvalidDataException("Please select a valid attendance status (Present, Late, Absent, or Excused).");
             }
 
-            var cleanStatus = allowedStatuses.First(s => string.Equals(s, attendanceStatus.Trim(), StringComparison.OrdinalIgnoreCase));
-            var reg = _eventRepository.GetEventRegistrations().FirstOrDefault(r => r.Id == registrationId);
-            if (reg == null)
-            {
-                throw new InvalidDataException("Participant registration not found.");
-            }
+            var noteText = NormalizeOptional(notes, 2000, "Notes");
+            var reasonText = NormalizeOptional(reason, 1000, "Reason");
 
+            var reg = RequireOwnedRegistration(registrationId, loginId, orgNameFromSession, out var ev);
             if (string.Equals(reg.Status, "Cancelled", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(reg.Status, "Waitlisted", StringComparison.OrdinalIgnoreCase))
             {
@@ -784,11 +860,15 @@ namespace ASI.Basecode.Services.Services
             }
 
             var actorId = ResolveStaffUserId(loginId);
+            var actorLabel = ev.Organization?.OrganizationId ?? ev.Organization?.Name;
             var now = Clock();
+            var studentLabel = reg.Student != null
+                ? $"{reg.Student.FirstName} {reg.Student.LastName} ({reg.Student.StudentNumber})".Trim()
+                : $"student #{reg.StudentId}";
 
             if (reg.Attendance == null)
             {
-                _eventRepository.AddAttendance(new Attendance
+                var attendance = new Attendance
                 {
                     RegistrationId = reg.Id,
                     EventId = reg.EventId,
@@ -796,21 +876,77 @@ namespace ASI.Basecode.Services.Services
                     CheckInTime = now,
                     AttendanceMethod = "Manual",
                     Status = cleanStatus,
-                    Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+                    Notes = noteText,
                     CreatedBy = actorId,
                     UpdatedBy = actorId,
                     CreatedTime = now,
                     UpdatedTime = now
-                });
+                };
+
+                var creationLog = new AttendanceModificationLog
+                {
+                    PreviousStatus = "None",
+                    NewStatus = cleanStatus,
+                    Reason = string.IsNullOrWhiteSpace(reasonText) ? "Manual attendance recorded" : reasonText,
+                    CreatedBy = actorId,
+                    CreatedTime = now,
+                    UpdatedBy = actorId,
+                    UpdatedTime = now
+                };
+
+                _eventRepository.AddAttendanceWithModificationLog(attendance, creationLog);
+
+                Audit("Attendance", "Manual recorded", attendance.Id,
+                    $"{studentLabel} was recorded as {cleanStatus} for '{ev.Title}'."
+                    + (string.IsNullOrWhiteSpace(noteText) ? string.Empty : $" Notes: {noteText}"),
+                    loginId, actorLabel);
+                return;
             }
-            else
+
+            var existing = reg.Attendance;
+            var previousStatus = NormalizeAttendanceStatusOrNone(existing.Status);
+            var previousNotes = existing.Notes;
+            var effectiveNotes = string.IsNullOrWhiteSpace(noteText) ? previousNotes : noteText;
+            var statusChanged = !string.Equals(previousStatus, cleanStatus, StringComparison.OrdinalIgnoreCase);
+            var notesChanged = !string.Equals(previousNotes ?? string.Empty, effectiveNotes ?? string.Empty, StringComparison.Ordinal);
+
+            if (!statusChanged && !notesChanged)
             {
-                reg.Attendance.Status = cleanStatus;
-                reg.Attendance.Notes = string.IsNullOrWhiteSpace(notes) ? reg.Attendance.Notes : notes.Trim();
-                reg.Attendance.UpdatedBy = actorId;
-                reg.Attendance.UpdatedTime = now;
-                _eventRepository.UpdateAttendance(reg.Attendance);
+                return;
             }
+
+            if (statusChanged && string.IsNullOrWhiteSpace(reasonText))
+            {
+                throw new InvalidDataException("A reason is required when changing a recorded attendance status.");
+            }
+
+            existing.Status = cleanStatus;
+            existing.Notes = effectiveNotes;
+            existing.UpdatedBy = actorId;
+            existing.UpdatedTime = now;
+
+            var log = new AttendanceModificationLog
+            {
+                AttendanceId = existing.Id,
+                PreviousStatus = previousStatus,
+                NewStatus = cleanStatus,
+                Reason = string.IsNullOrWhiteSpace(reasonText)
+                    ? "Attendance notes updated"
+                    : reasonText,
+                CreatedBy = actorId,
+                CreatedTime = now,
+                UpdatedBy = actorId,
+                UpdatedTime = now
+            };
+
+            // One save keeps the correction and its audit row together.
+            _eventRepository.SaveAttendanceChange(existing, log);
+
+            Audit("Attendance", statusChanged ? "Status changed" : "Notes updated", existing.Id,
+                $"{studentLabel} for '{ev.Title}': {previousStatus} to {cleanStatus}."
+                + (string.IsNullOrWhiteSpace(reasonText) ? string.Empty : $" Reason: {reasonText}")
+                + (notesChanged ? $" Notes: {effectiveNotes ?? "cleared"}." : string.Empty),
+                loginId, actorLabel);
         }
 
         // =====================================================================
@@ -970,22 +1106,24 @@ namespace ASI.Basecode.Services.Services
             var status = EventRules.AttendanceStatusFor(ev.StartTime, now);
             var actorId = ResolveStaffUserId(loginId);
 
+            var attendance = new Attendance
+            {
+                RegistrationId = reg.Id,
+                EventId = ev.Id,
+                StudentId = reg.StudentId,
+                CheckInTime = now,
+                AttendanceMethod = "Individual_QR",
+                Status = status,
+                Notes = "Pass scanned by organizer",
+                CreatedBy = actorId,
+                CreatedTime = now,
+                UpdatedBy = actorId,
+                UpdatedTime = now
+            };
+
             try
             {
-                _eventRepository.AddAttendance(new Attendance
-                {
-                    RegistrationId = reg.Id,
-                    EventId = ev.Id,
-                    StudentId = reg.StudentId,
-                    CheckInTime = now,
-                    AttendanceMethod = "Individual_QR",
-                    Status = status,
-                    Notes = "Pass scanned by organizer",
-                    CreatedBy = actorId,
-                    CreatedTime = now,
-                    UpdatedBy = actorId,
-                    UpdatedTime = now
-                });
+                _eventRepository.AddAttendance(attendance);
             }
             catch (Exception) when (_eventRepository.GetAttendances().Any(a => a.RegistrationId == reg.Id))
             {
@@ -1005,6 +1143,10 @@ namespace ASI.Basecode.Services.Services
                 CreatedTime = now,
                 UpdatedTime = now
             });
+
+            Audit("Attendance", "QR checked in", attendance.Id,
+                $"{StudentFullName(reg.Student)} ({reg.Student?.StudentNumber}) checked in to '{ev.Title}' as {status} via pass scan.",
+                loginId, org.OrganizationId ?? org.Name);
 
             return new OrganizerCheckInResultViewModel
             {
@@ -1036,12 +1178,7 @@ namespace ASI.Basecode.Services.Services
 
         public string RegenerateEventQr(int eventId, string loginId, string orgNameFromSession)
         {
-            var org = ResolveOrganization(loginId, orgNameFromSession);
-            var ev = _eventRepository.GetEventById(eventId);
-            if (org == null || ev == null || ev.OrganizationId != org.Id)
-            {
-                throw new InvalidDataException("We could not find that event for your organization.");
-            }
+            var ev = RequireOwnedEvent(eventId, loginId, orgNameFromSession);
 
             if (string.Equals(ev.Status, EventStatuses.Completed, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(ev.Status, EventStatuses.Cancelled, StringComparison.OrdinalIgnoreCase))
@@ -1053,6 +1190,11 @@ namespace ASI.Basecode.Services.Services
             ev.UpdatedBy = ResolveStaffUserId(loginId);
             ev.UpdatedTime = Clock();
             _eventRepository.UpdateEvent(ev);
+
+            Audit("Events", "QR regenerated", ev.Id,
+                $"The event QR for '{ev.Title}' was regenerated. The previous code no longer works.",
+                loginId);
+
             return ev.EventQrCode;
         }
 
@@ -1471,18 +1613,24 @@ namespace ASI.Basecode.Services.Services
             if (existing != null)
             {
                 existing.Status = registrationStatus;
+                existing.CancelledAt = null;
+                existing.CancellationReason = null;
                 if (string.IsNullOrWhiteSpace(existing.IndividualQrCode))
                 {
                     existing.IndividualQrCode = QrCodes.NewPassCode(ev.Id, student.Id);
                 }
+                existing.UpdatedBy = student.Id;
                 existing.UpdatedTime = Clock();
                 _eventRepository.UpdateEventRegistration(existing);
+
+                Audit("Registrations", "Student registered", existing.Id,
+                    $"{student.FirstName} {student.LastName} ({student.StudentNumber}) registered for '{ev.Title}' as {registrationStatus}.",
+                    studentNumber);
                 return registrationStatus;
             }
 
             var passQr = QrCodes.NewPassCode(ev.Id, student.Id);
-
-            _eventRepository.AddEventRegistration(new EventRegistration
+            var registration = new EventRegistration
             {
                 EventId = ev.Id,
                 StudentId = student.Id,
@@ -1492,7 +1640,12 @@ namespace ASI.Basecode.Services.Services
                 UpdatedBy = student.Id,
                 CreatedTime = Clock(),
                 UpdatedTime = Clock()
-            });
+            };
+            _eventRepository.AddEventRegistration(registration);
+
+            Audit("Registrations", "Student registered", registration.Id,
+                $"{student.FirstName} {student.LastName} ({student.StudentNumber}) registered for '{ev.Title}' as {registrationStatus}.",
+                studentNumber);
 
             return registrationStatus;
         }
@@ -1518,8 +1671,15 @@ namespace ASI.Basecode.Services.Services
             }
 
             reg.Status = "Cancelled";
+            reg.CancelledAt = Clock();
+            reg.CancellationReason = "Cancelled by student";
+            reg.UpdatedBy = student.Id;
             reg.UpdatedTime = Clock();
             _eventRepository.UpdateEventRegistration(reg);
+
+            Audit("Registrations", "Cancelled by student", reg.Id,
+                $"{student.FirstName} {student.LastName} ({student.StudentNumber}) cancelled their registration for '{reg.Event?.Title ?? "event #" + reg.EventId}'. The record was kept.",
+                studentNumber);
         }
 
         public IList<RegistrationItemViewModel> GetStudentRegistrations(string studentNumber)
@@ -1557,24 +1717,46 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException("Event details are required.");
             }
 
-            if (string.IsNullOrWhiteSpace(model.Title))
+            var title = (model.Title ?? string.Empty).Trim();
+            var description = (model.Description ?? string.Empty).Trim();
+            var venue = (model.Venue ?? string.Empty).Trim();
+            var category = (model.Category ?? string.Empty).Trim();
+
+            if (title.Length == 0)
             {
                 throw new InvalidDataException("Event title is required.");
             }
+            if (title.Length > 200)
+            {
+                throw new InvalidDataException("Event title must be 200 characters or fewer.");
+            }
 
-            if (string.IsNullOrWhiteSpace(model.Description))
+            if (description.Length == 0)
             {
                 throw new InvalidDataException("Event description is required.");
             }
+            if (description.Length > 10000)
+            {
+                throw new InvalidDataException("Event description must be 10,000 characters or fewer.");
+            }
 
-            if (string.IsNullOrWhiteSpace(model.Venue))
+            if (venue.Length == 0)
             {
                 throw new InvalidDataException("Event venue is required.");
             }
-
-            if (model.Capacity <= 0)
+            if (venue.Length > 200)
             {
-                throw new InvalidDataException("Event capacity must be greater than 0.");
+                throw new InvalidDataException("Event venue must be 200 characters or fewer.");
+            }
+
+            if (category.Length > 50)
+            {
+                throw new InvalidDataException("Event category must be 50 characters or fewer.");
+            }
+
+            if (model.Capacity < 1 || model.Capacity > 100000)
+            {
+                throw new InvalidDataException("Event capacity must be between 1 and 100,000.");
             }
 
             if (model.EndTime <= model.StartTime)
@@ -1587,9 +1769,18 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException("Registration deadline must be on or before the event start date and time.");
             }
 
-            var venueClean = model.Venue.Trim().ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(model.SubmitAction) &&
+                !string.Equals(model.SubmitAction, "Draft", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(model.SubmitAction, "Publish", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(model.SubmitAction, "Update", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException("Choose Save changes, Save as draft or Publish.");
+            }
+
+            var venueClean = venue.ToLowerInvariant();
             var overlapping = _eventRepository.GetEvents()
                 .Where(e => e.Status != "Cancelled" &&
+                            !string.IsNullOrWhiteSpace(e.Venue) &&
                             (excludeEventId == null || e.Id != excludeEventId.Value) &&
                             e.Venue.ToLower() == venueClean &&
                             e.StartTime < model.EndTime &&
@@ -1598,65 +1789,202 @@ namespace ASI.Basecode.Services.Services
 
             if (overlapping != null)
             {
-                throw new InvalidDataException($"Venue '{model.Venue}' is already booked for '{overlapping.Title}' during that time slot.");
+                throw new InvalidDataException($"Venue '{venue}' is already booked for '{overlapping.Title}' during that time slot.");
             }
         }
 
+        private static string RequireReason(string reason, string message)
+        {
+            var text = (reason ?? string.Empty).Trim();
+            if (text.Length == 0)
+            {
+                throw new InvalidDataException(message);
+            }
+            if (text.Length > 1000)
+            {
+                throw new InvalidDataException("Reason must be 1,000 characters or fewer.");
+            }
+            return text;
+        }
+
+        private static string NormalizeOptional(string value, int maxLength, string fieldName)
+        {
+            var text = (value ?? string.Empty).Trim();
+            if (text.Length == 0)
+            {
+                return null;
+            }
+            if (text.Length > maxLength)
+            {
+                throw new InvalidDataException($"{fieldName} must be {maxLength:N0} characters or fewer.");
+            }
+            return text;
+        }
+
+        private static string NormalizeAttendanceStatus(string status)
+        {
+            var clean = (status ?? string.Empty).Trim();
+            if (string.Equals(clean, "Present", StringComparison.OrdinalIgnoreCase)) return "Present";
+            if (string.Equals(clean, "Late", StringComparison.OrdinalIgnoreCase)) return "Late";
+            if (string.Equals(clean, "Absent", StringComparison.OrdinalIgnoreCase)) return "Absent";
+            if (string.Equals(clean, "Excused", StringComparison.OrdinalIgnoreCase)) return "Excused";
+            return null;
+        }
+
+        private static string NormalizeAttendanceStatusOrNone(string status)
+        {
+            return NormalizeAttendanceStatus(status) ?? "None";
+        }
+
+        private static bool IsStatusTransitionAllowed(string from, string to)
+        {
+            if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            var current = (from ?? string.Empty).Trim();
+            var next = (to ?? string.Empty).Trim();
+
+            if (string.Equals(current, "Draft", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Equals(next, "Published", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(next, "Registration Open", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(next, "Cancelled", StringComparison.OrdinalIgnoreCase);
+            }
+            if (string.Equals(current, "Published", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Equals(next, "Registration Open", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(next, "Registration Closed", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(next, "Ongoing", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(next, "Cancelled", StringComparison.OrdinalIgnoreCase);
+            }
+            if (string.Equals(current, "Registration Open", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Equals(next, "Registration Closed", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(next, "Ongoing", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(next, "Cancelled", StringComparison.OrdinalIgnoreCase);
+            }
+            if (string.Equals(current, "Registration Closed", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Equals(next, "Ongoing", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(next, "Cancelled", StringComparison.OrdinalIgnoreCase);
+            }
+            if (string.Equals(current, "Ongoing", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Equals(next, "Completed", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(next, "Cancelled", StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Completed and Cancelled are terminal states.
+            return false;
+        }
+
+        /// <summary>
+        /// Resolves the signed-in organizer's organization. There is deliberately no fallback:
+        /// an account that cannot be matched to an active organization gets no organizer access.
+        /// </summary>
         private Organization ResolveOrganization(string loginId, string orgNameFromSession)
         {
-            var orgs = _eventRepository.GetOrganizations().Where(o => o.Status != "Inactive").ToList();
+            if (string.IsNullOrWhiteSpace(loginId))
+            {
+                return null;
+            }
+
+            var orgs = _eventRepository.GetOrganizations()
+                .Where(o => o.Status == StatusActive)
+                .ToList();
             if (orgs.Count == 0)
             {
                 return null;
             }
 
-            if (!string.IsNullOrWhiteSpace(loginId))
+            var cleanId = loginId.Trim();
+
+            // 1. Organization account (for example ORG-BSCS-1004).
+            var byOrgId = orgs.FirstOrDefault(o =>
+                o.OrganizationId != null &&
+                string.Equals(o.OrganizationId.Trim(), cleanId, StringComparison.OrdinalIgnoreCase));
+            if (byOrgId != null)
             {
-                var cleanId = loginId.Trim();
-                var byOrgId = orgs.FirstOrDefault(o =>
-                    o.OrganizationId != null &&
-                    string.Equals(o.OrganizationId, cleanId, StringComparison.OrdinalIgnoreCase));
-                if (byOrgId != null)
-                {
-                    return byOrgId;
-                }
-
-                var staffUser = _eventRepository.GetUsers().FirstOrDefault(u => u.StudentNumber == cleanId);
-                if (staffUser != null)
-                {
-                    var membership = _eventRepository.GetOrganizationMembers()
-                        .FirstOrDefault(m => m.UserId == staffUser.Id && m.Status == "Active");
-                    if (membership != null)
-                    {
-                        var memberOrg = orgs.FirstOrDefault(o => o.Id == membership.OrganizationId);
-                        if (memberOrg != null)
-                        {
-                            return memberOrg;
-                        }
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(staffUser.Program))
-                    {
-                        var courseOrg = orgs.FirstOrDefault(o => string.Equals(o.Course, staffUser.Program, StringComparison.OrdinalIgnoreCase));
-                        if (courseOrg != null)
-                        {
-                            return courseOrg;
-                        }
-                    }
-                }
+                return byOrgId;
             }
 
-            if (!string.IsNullOrWhiteSpace(orgNameFromSession))
+            // 2. Student staff account: only an active staff membership grants organizer access.
+            var staffUser = _eventRepository.GetUsers()
+                .FirstOrDefault(u => u.StudentNumber == cleanId && u.Status == StatusActive);
+            if (staffUser == null)
             {
-                var byName = orgs.FirstOrDefault(o => string.Equals(o.Name, orgNameFromSession.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (byName != null)
-                {
-                    return byName;
-                }
+                return null;
             }
 
-            return orgs.OrderByDescending(o => o.Id).FirstOrDefault(o => !string.IsNullOrWhiteSpace(o.OrganizationId))
-                ?? orgs.OrderByDescending(o => o.Id).First();
+            var staffMembership = _eventRepository.GetOrganizationMembers()
+                .Where(m => m.UserId == staffUser.Id && m.Status == StatusActive)
+                .ToList()
+                .FirstOrDefault(m => StaffRoleCatalog.IsStaffRole(m.MemberRole));
+
+            return staffMembership == null
+                ? null
+                : orgs.FirstOrDefault(o => o.Id == staffMembership.OrganizationId);
+        }
+
+        private Organization RequireOrganization(string loginId, string orgNameFromSession)
+        {
+            return ResolveOrganization(loginId, orgNameFromSession)
+                ?? throw new UnauthorizedAccessException("No active organization is linked to your account.");
+        }
+
+        private Event RequireOwnedEvent(int eventId, string loginId, string orgNameFromSession)
+        {
+            if (eventId <= 0)
+            {
+                throw new InvalidDataException("Please select a valid event.");
+            }
+
+            var org = RequireOrganization(loginId, orgNameFromSession);
+            var ev = _eventRepository.GetEventById(eventId);
+            if (ev == null)
+            {
+                throw new InvalidDataException("Event not found.");
+            }
+            if (ev.OrganizationId != org.Id)
+            {
+                throw new UnauthorizedAccessException("You do not have access to that event.");
+            }
+
+            return ev;
+        }
+
+        private EventRegistration RequireOwnedRegistration(int registrationId, string loginId, string orgNameFromSession, out Event ev)
+        {
+            if (registrationId <= 0)
+            {
+                throw new InvalidDataException("Invalid registration record selected.");
+            }
+
+            var org = RequireOrganization(loginId, orgNameFromSession);
+            var reg = _eventRepository.GetEventRegistrations().FirstOrDefault(r => r.Id == registrationId);
+            if (reg == null)
+            {
+                throw new InvalidDataException("Participant registration record not found.");
+            }
+
+            ev = reg.Event ?? _eventRepository.GetEventById(reg.EventId);
+            if (ev == null)
+            {
+                throw new InvalidDataException("The event for this registration no longer exists.");
+            }
+            if (ev.OrganizationId != org.Id)
+            {
+                throw new UnauthorizedAccessException("You do not have access to that participant record.");
+            }
+
+            return reg;
+        }
+
+        private void Audit(string module, string action, int recordId, string details, string loginId, string actorLabel = null)
+        {
+            _audit?.RecordForLogin(module, action, recordId, details, loginId, actorLabel);
         }
 
         private int? ResolveStaffUserId(string loginId)

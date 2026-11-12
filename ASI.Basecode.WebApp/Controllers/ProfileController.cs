@@ -2,6 +2,7 @@ using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.ServiceModels.Student;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,7 @@ namespace ASI.Basecode.WebApp.Controllers
     /// <summary>
     /// My profile: edit details, upload an avatar and change the password.
     /// </summary>
+    [Authorize(Policy = "StudentWorkspace")]
     public class ProfileController : StudentControllerBase<ProfileController>
     {
         private const long MaxAvatarBytes = 2 * 1024 * 1024;

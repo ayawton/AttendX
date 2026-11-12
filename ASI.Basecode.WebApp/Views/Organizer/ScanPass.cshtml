@@ -34,6 +34,7 @@
 </div>
 
 <form id="pass-scan-form" method="post" asp-controller="Organizer" asp-action="CheckInPass" data-event-id="@Model.CurrentEvent.Id" data-ready="@(Model.CanScan ? "true" : "false")">
+    @Html.AntiForgeryToken()
     <input type="hidden" name="eventId" value="@Model.CurrentEvent.Id" />
 
     <div class="sx-scan-grid">

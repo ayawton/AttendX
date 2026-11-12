@@ -2,6 +2,7 @@ using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.ServiceModels.Student;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -13,6 +14,7 @@ namespace ASI.Basecode.WebApp.Controllers
     /// <summary>
     /// Scan event QR screen and the check-in that records the student's attendance.
     /// </summary>
+    [Authorize(Policy = "StudentWorkspace")]
     public class AttendanceController : StudentControllerBase<AttendanceController>
     {
         public AttendanceController(IHttpContextAccessor httpContextAccessor,

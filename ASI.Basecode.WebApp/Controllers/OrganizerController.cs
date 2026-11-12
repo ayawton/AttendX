@@ -16,10 +16,11 @@ using System.Security.Claims;
 
 namespace ASI.Basecode.WebApp.Controllers
 {
-    [AllowAnonymous]
+    [Authorize(Policy = "OrganizerWorkspace")]
     public class OrganizerController : ControllerBase<OrganizerController>
     {
         private const long MaxAvatarBytes = 2 * 1024 * 1024;
+        private const long MaxImageBytes = 5 * 1024 * 1024;
         private const string AvatarFolder = "uploads/avatars";
 
         private readonly IUserService _userService;
@@ -76,11 +77,26 @@ namespace ASI.Basecode.WebApp.Controllers
             }
         }
 
+        /// <summary>
+        /// The signed-in account no longer maps to an active organization (removed staff, deactivated org).
+        /// End the session instead of falling back to another organization's data.
+        /// </summary>
+        private IActionResult NoOrganizationAccess()
+        {
+            TempData["ErrorMessage"] = "No active organization is linked to your account. Please sign in again.";
+            return RedirectToAction("SignOutUser", "Account");
+        }
+
         public IActionResult Index(int? id = null)
         {
             SyncOrganizationSession();
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
+            if (currentEvent == null)
+            {
+                return NoOrganizationAccess();
+            }
+
             var organizerSummary = _eventService.GetOrganizerSummary(CurrentLoginId, CurrentOrgName);
 
             var model = new OrganizerDashboardViewModel
@@ -88,7 +104,9 @@ namespace ASI.Basecode.WebApp.Controllers
                 Organizer = organizerSummary,
                 CurrentEvent = currentEvent,
                 Events = events,
-                LatestCheckIns = _eventService.GetLatestCheckIns(currentEvent.Id)
+                LatestCheckIns = currentEvent.Id > 0
+                    ? _eventService.GetLatestCheckIns(currentEvent.Id)
+                    : new System.Collections.Generic.List<CheckInItemViewModel>()
             };
             return View(model);
         }
@@ -178,7 +196,12 @@ namespace ASI.Basecode.WebApp.Controllers
         {
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
-            var participants = _eventService.GetEventParticipants(currentEvent.Id, search, status, attendance);
+            if (currentEvent == null)
+            {
+                return NoOrganizationAccess();
+            }
+
+            var participants = _eventService.GetEventParticipants(currentEvent.Id, CurrentLoginId, CurrentOrgName, search, status, attendance);
             var candidateStudents = _eventService.GetWalkInCandidateStudents();
             var attendanceHistory = _eventService.GetOrganizationAttendanceHistory(currentEvent.Id > 0 ? (int?)currentEvent.Id : null, CurrentLoginId, CurrentOrgName, search);
 
@@ -199,12 +222,17 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult ManualRegisterParticipant(int eventId, string studentNumber)
         {
             try
             {
-                _eventService.RegisterWalkInStudent(eventId, studentNumber);
+                _eventService.RegisterWalkInStudent(eventId, studentNumber, CurrentLoginId, CurrentOrgName);
                 TempData["SuccessMessage"] = $"Student '{studentNumber}' has been manually registered for the event.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TempData["ErrorMessage"] = "You do not have access to that event.";
             }
             catch (InvalidDataException ex)
             {
@@ -219,12 +247,17 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult CancelParticipantRegistration(int eventId, int registrationId, string cancellationReason)
         {
             try
             {
-                _eventService.CancelParticipantRegistrationByOrganizer(registrationId, cancellationReason, CurrentLoginId);
+                _eventService.CancelParticipantRegistrationByOrganizer(registrationId, cancellationReason, CurrentLoginId, CurrentOrgName);
                 TempData["SuccessMessage"] = "Participant registration has been cancelled and the student has been notified.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TempData["ErrorMessage"] = "You do not have access to that participant record.";
             }
             catch (InvalidDataException ex)
             {
@@ -239,12 +272,17 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
-        public IActionResult RecordParticipantAttendance(int eventId, int registrationId, string attendanceStatus, string notes)
+        [ValidateAntiForgeryToken]
+        public IActionResult RecordParticipantAttendance(int eventId, int registrationId, string attendanceStatus, string notes, string reason)
         {
             try
             {
-                _eventService.RecordManualAttendance(registrationId, attendanceStatus, notes, CurrentLoginId);
+                _eventService.RecordManualAttendance(registrationId, attendanceStatus, notes, reason, CurrentLoginId, CurrentOrgName);
                 TempData["SuccessMessage"] = $"Attendance status updated to '{attendanceStatus}'.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TempData["ErrorMessage"] = "You do not have access to that participant record.";
             }
             catch (InvalidDataException ex)
             {
@@ -262,6 +300,11 @@ namespace ASI.Basecode.WebApp.Controllers
         {
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
+            if (currentEvent == null)
+            {
+                return NoOrganizationAccess();
+            }
+
             var students = _eventService.GetWalkInCandidateStudents(search);
 
             var model = new OrganizerWalkInViewModel
@@ -278,12 +321,17 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult RegisterWalkInStudent(int eventId, string studentNumber)
         {
             try
             {
-                _eventService.RegisterWalkInStudent(eventId, studentNumber);
+                _eventService.RegisterWalkInStudent(eventId, studentNumber, CurrentLoginId, CurrentOrgName);
                 TempData["SuccessMessage"] = $"Student '{studentNumber}' has been registered for the event.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TempData["ErrorMessage"] = "You do not have access to that event.";
             }
             catch (InvalidDataException ex)
             {
@@ -312,6 +360,10 @@ namespace ASI.Basecode.WebApp.Controllers
         public IActionResult ManageEvent(int? id = null)
         {
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
+            if (currentEvent == null)
+            {
+                return NoOrganizationAccess();
+            }
             if (currentEvent.Id == 0)
             {
                 return RedirectToAction(nameof(CreateEvent));
@@ -336,6 +388,7 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult CreateEvent(OrganizerCreateEventViewModel model, IFormFile posterFile = null)
         {
             ModelState.Remove("posterFile");
@@ -373,8 +426,13 @@ namespace ASI.Basecode.WebApp.Controllers
         {
             try
             {
-                var model = _eventService.GetEventForEdit(id);
+                var model = _eventService.GetEventForEdit(id, CurrentLoginId, CurrentOrgName);
                 return View("CreateEvent", model);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TempData["ErrorMessage"] = "You do not have access to that event.";
+                return RedirectToAction(nameof(History));
             }
             catch (InvalidDataException ex)
             {
@@ -384,6 +442,7 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult EditEvent(OrganizerCreateEventViewModel model, IFormFile posterFile = null)
         {
             ModelState.Remove("posterFile");
@@ -397,9 +456,13 @@ namespace ASI.Basecode.WebApp.Controllers
             try
             {
                 var newPosterUrl = SavePosterFile(posterFile);
-                _eventService.UpdateEvent(model, newPosterUrl, CurrentLoginId);
+                _eventService.UpdateEvent(model, newPosterUrl, CurrentLoginId, CurrentOrgName);
                 TempData["SuccessMessage"] = $"Event '{model.Title}' has been updated.";
                 return RedirectToAction(nameof(ManageEvent), new { id = model.Id });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TempData["ErrorMessage"] = "You do not have access to that event.";
             }
             catch (InvalidDataException ex)
             {
@@ -414,12 +477,17 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult UpdateEventStatus(int id, string status, string cancellationReason)
         {
             try
             {
-                _eventService.UpdateEventStatus(id, status, cancellationReason);
+                _eventService.UpdateEventStatus(id, status, CurrentLoginId, CurrentOrgName, cancellationReason);
                 TempData["SuccessMessage"] = $"Event status updated to '{status}'.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TempData["ErrorMessage"] = "You do not have access to that event.";
             }
             catch (InvalidDataException ex)
             {
@@ -434,12 +502,17 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult CancelEvent(int id, string cancellationReason)
         {
             try
             {
-                _eventService.CancelEvent(id, cancellationReason);
+                _eventService.CancelEvent(id, cancellationReason, CurrentLoginId, CurrentOrgName);
                 TempData["SuccessMessage"] = "Event has been cancelled and the cancellation reason has been recorded.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                TempData["ErrorMessage"] = "You do not have access to that event.";
             }
             catch (InvalidDataException ex)
             {
@@ -462,7 +535,12 @@ namespace ASI.Basecode.WebApp.Controllers
         {
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
-            var participants = _eventService.GetEventParticipants(currentEvent.Id);
+            if (currentEvent == null)
+            {
+                return NoOrganizationAccess();
+            }
+
+            var participants = _eventService.GetEventParticipants(currentEvent.Id, CurrentLoginId, CurrentOrgName);
 
             var model = new OrganizerReportsViewModel
             {
@@ -489,6 +567,10 @@ namespace ASI.Basecode.WebApp.Controllers
         public IActionResult Organization()
         {
             var model = _userService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            if (model.Id <= 0)
+            {
+                return NoOrganizationAccess();
+            }
             if (string.Equals(this._session?.GetString("UserRole"), "Staff", StringComparison.OrdinalIgnoreCase))
             {
                 model.CanEdit = false;
@@ -502,6 +584,7 @@ namespace ASI.Basecode.WebApp.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Organization(OrganizationProfileViewModel model, IFormFile logoFile = null)
         {
             if (string.Equals(this._session?.GetString("UserRole"), "Staff", StringComparison.OrdinalIgnoreCase))
@@ -555,6 +638,10 @@ namespace ASI.Basecode.WebApp.Controllers
         public IActionResult Staff(string search = null, string role = "All", string status = "All", int page = 1)
         {
             var model = _staffService.GetStaffList(CurrentLoginId, search, role, status, page);
+            if (!model.HasOrganization)
+            {
+                return NoOrganizationAccess();
+            }
             return View(model);
         }
 
@@ -726,6 +813,10 @@ namespace ASI.Basecode.WebApp.Controllers
         public IActionResult Members(string search = null, string role = "All", string status = "All", int page = 1)
         {
             var model = _staffService.GetMembersList(CurrentLoginId, CurrentOrgName, search, role, status, page);
+            if (string.IsNullOrWhiteSpace(model.OrganizationName))
+            {
+                return NoOrganizationAccess();
+            }
             return View(model);
         }
 
@@ -1003,6 +1094,10 @@ namespace ASI.Basecode.WebApp.Controllers
             {
                 return null;
             }
+            if (posterFile.Length > MaxImageBytes)
+            {
+                throw new InvalidDataException("Event poster must be 5 MB or smaller.");
+            }
 
             var allowedExtensions = new[] { ".png", ".jpg", ".jpeg", ".webp" };
             var ext = Path.GetExtension(posterFile.FileName)?.ToLowerInvariant();
@@ -1031,6 +1126,10 @@ namespace ASI.Basecode.WebApp.Controllers
             if (logoFile == null || logoFile.Length == 0)
             {
                 return null;
+            }
+            if (logoFile.Length > MaxImageBytes)
+            {
+                throw new InvalidDataException("Organization logo must be 5 MB or smaller.");
             }
 
             var allowedExtensions = new[] { ".png", ".jpg", ".jpeg", ".webp" };

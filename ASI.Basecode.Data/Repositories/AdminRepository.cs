@@ -42,11 +42,6 @@ namespace ASI.Basecode.Data.Repositories
             return this.GetDbSet<Attendance>();
         }
 
-        public IQueryable<ActivityLog> GetActivityLogs()
-        {
-            return this.GetDbSet<ActivityLog>().Include(l => l.CreatedByNavigation);
-        }
-
         public void AddUser(User user)
         {
             this.GetDbSet<User>().Add(user);
@@ -77,10 +72,5 @@ namespace ASI.Basecode.Data.Repositories
             UnitOfWork.SaveChanges();
         }
 
-        public void AddActivityLog(ActivityLog log)
-        {
-            this.GetDbSet<ActivityLog>().Add(log);
-            UnitOfWork.SaveChanges();
-        }
     }
 }

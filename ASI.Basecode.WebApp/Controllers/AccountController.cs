@@ -26,6 +26,7 @@ namespace ASI.Basecode.WebApp.Controllers
         private readonly TokenProviderOptionsFactory _tokenProviderOptionsFactory;
         private readonly IConfiguration _appConfiguration;
         private readonly IUserService _userService;
+        private readonly IAuditService _audit;
 
         public AccountController(
                             SignInManager signInManager,
@@ -34,6 +35,7 @@ namespace ASI.Basecode.WebApp.Controllers
                             IConfiguration configuration,
                             IMapper mapper,
                             IUserService userService,
+                            IAuditService auditService,
                             TokenValidationParametersFactory tokenValidationParametersFactory,
                             TokenProviderOptionsFactory tokenProviderOptionsFactory) : base(httpContextAccessor, loggerFactory, configuration, mapper)
         {
@@ -43,6 +45,7 @@ namespace ASI.Basecode.WebApp.Controllers
             this._tokenValidationParametersFactory = tokenValidationParametersFactory;
             this._appConfiguration = configuration;
             this._userService = userService;
+            this._audit = auditService;
         }
 
         [HttpGet]
@@ -64,6 +67,7 @@ namespace ASI.Basecode.WebApp.Controllers
 
         [HttpPost]
         [AllowAnonymous]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model, string returnUrl)
         {
             this._session.SetString("HasSession", "Exist");
@@ -100,6 +104,14 @@ namespace ASI.Basecode.WebApp.Controllers
                 this._session.SetString("UserRole", accountRole);
                 this._session.SetString("OrganizationName", organizationName ?? string.Empty);
 
+                // Organization accounts have no dbo.users row: their synthetic id is the organization id.
+                var isOrganizationAccount = string.Equals(accountRole, "Organizer", StringComparison.OrdinalIgnoreCase);
+                var actorId = isOrganizationAccount ? (int?)null : user.Id;
+                _audit.Record("Security", "Signed in", actorId ?? 0,
+                    $"User {displayName} ({user.StudentNumber}) signed in as {accountRole}.",
+                    actorId,
+                    isOrganizationAccount ? user.StudentNumber : null);
+
                 if (string.Equals(accountRole, "Organizer", StringComparison.OrdinalIgnoreCase))
                 {
                     TempData["SuccessMessage"] = $"Signed in as Organizer Account ({organizationName ?? displayName}).";
@@ -131,6 +143,8 @@ namespace ASI.Basecode.WebApp.Controllers
             {
                 var blockReason = _userService.GetLoginBlockReason(model.UserId, model.Password);
                 TempData["ErrorMessage"] = blockReason ?? "Incorrect Student ID / Organization ID or Password.";
+                _audit.Record("Security", "Sign-in failed", 0,
+                    $"Failed sign-in attempt for '{model.UserId}'. Reason: {blockReason ?? "Incorrect credentials"}.", null);
                 return View(model);
             }
         }
@@ -148,6 +162,7 @@ namespace ASI.Basecode.WebApp.Controllers
 
         [HttpPost]
         [AllowAnonymous]
+        [ValidateAntiForgeryToken]
         public IActionResult Register(UserViewModel model)
         {
             model.RegisteredCourseOrganizations = _userService.GetRegisteredCourseOrganizations();
@@ -197,6 +212,7 @@ namespace ASI.Basecode.WebApp.Controllers
 
         [HttpPost]
         [AllowAnonymous]
+        [ValidateAntiForgeryToken]
         public IActionResult RegisterOrganization(OrganizationRegisterViewModel model)
         {
             model.TakenCourses = _userService.GetTakenCourses();
@@ -235,9 +251,22 @@ namespace ASI.Basecode.WebApp.Controllers
             return Json(new { accountType = accountType ?? "", label = label ?? "" });
         }
 
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult AccessDenied()
+        {
+            return View();
+        }
+
         [AllowAnonymous]
         public async Task<IActionResult> SignOutUser()
         {
+            var loginId = this._session?.GetString("UserId");
+            var displayName = this._session?.GetString("UserName") ?? loginId;
+            var actorId = _audit.ResolveActorId(loginId);
+            _audit.Record("Security", "Signed out", actorId ?? 0,
+                $"User {displayName} signed out.", actorId);
+
             this._sessionManager.Clear();
             await this._signInManager.SignOutAsync();
             return RedirectToAction("Login", "Account");

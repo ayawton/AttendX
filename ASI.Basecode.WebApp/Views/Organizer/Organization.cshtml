@@ -73,6 +73,7 @@
     }
 
     <form method="post" asp-controller="Organizer" asp-action="Organization" enctype="multipart/form-data" class="sx-form">
+        @Html.AntiForgeryToken()
         <input type="hidden" asp-for="Id" />
 
         <label class="sx-field">

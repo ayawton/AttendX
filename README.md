@@ -32,6 +32,11 @@ This is the base code that will be used during the bridge and jumpstart program.
 ```
 ```
 
+## Audit & Security
+
+The audit trail, attendance modification log, permission rules, validation, and retention policy are
+documented in [docs/audit-security.md](docs/audit-security.md).
+
 ## QR Check-In
 
 The QR attendance system is documented in [docs/qr-checkin.md](docs/qr-checkin.md): event QR display, student self check-in, organizer pass scanning, manual attendance, validation rules, and the phone demo setup.

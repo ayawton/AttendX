@@ -18,6 +18,7 @@ namespace ASI.Basecode.Services.Services
         private readonly IEventRegistrationRepository _registrations;
         private readonly IAttendanceRepository _attendances;
         private readonly INotificationRepository _notifications;
+        private readonly IAuditService _audit;
 
         public StudentService(
             IUnitOfWork uow,
@@ -25,7 +26,8 @@ namespace ASI.Basecode.Services.Services
             IEventRepository events,
             IEventRegistrationRepository registrations,
             IAttendanceRepository attendances,
-            INotificationRepository notifications)
+            INotificationRepository notifications,
+            IAuditService audit = null)
         {
             _uow = uow;
             _users = users;
@@ -33,6 +35,7 @@ namespace ASI.Basecode.Services.Services
             _registrations = registrations;
             _attendances = attendances;
             _notifications = notifications;
+            _audit = audit;
         }
 
         /// <summary>Clock used by every rule. Server local time (PHT on the project machines); tests replace it.</summary>
@@ -258,6 +261,7 @@ namespace ASI.Basecode.Services.Services
                     r.EventId == eventId && (r.Status == RegistrationStatuses.Registered || r.Status == RegistrationStatuses.Confirmed));
                 var hasPlace = taken < ev.Capacity;
                 var status = hasPlace ? RegistrationStatuses.Registered : RegistrationStatuses.Waitlisted;
+                int registrationId;
 
                 if (existing != null)
                 {
@@ -268,10 +272,11 @@ namespace ASI.Basecode.Services.Services
                     existing.UpdatedBy = studentId;
                     existing.UpdatedTime = now;
                     _registrations.Save();
+                    registrationId = existing.Id;
                 }
                 else
                 {
-                    _registrations.Add(new EventRegistration
+                    var registration = new EventRegistration
                     {
                         EventId = eventId,
                         StudentId = studentId,
@@ -282,7 +287,9 @@ namespace ASI.Basecode.Services.Services
                         CreatedTime = now,
                         UpdatedBy = studentId,
                         UpdatedTime = now
-                    });
+                    };
+                    _registrations.Add(registration);
+                    registrationId = registration.Id;
                 }
 
                 if (hasPlace)
@@ -297,6 +304,11 @@ namespace ASI.Basecode.Services.Services
                 }
 
                 tx.Commit();
+
+                _audit?.Record("Registrations", "Student registered", registrationId,
+                    $"{student.FirstName} {student.LastName} ({student.StudentNumber}) registered for '{ev.Title}' as {status}.",
+                    studentId);
+
                 return hasPlace
                     ? ServiceResult.Ok("You're registered for " + ev.Title + ".", "Registered")
                     : ServiceResult.Ok("This event is full, so you've been added to the waitlist.", "Waitlisted");
@@ -351,10 +363,19 @@ namespace ASI.Basecode.Services.Services
                         _registrations.Save();
                         Notify(next.StudentId, eventId, "Promotion", "A place opened up",
                             "Good news! You've moved off the waitlist for " + title + ". Your registration is now confirmed.", now);
+
+                        _audit?.Record("Registrations", "Waitlist promoted", next.Id,
+                            $"Registration #{next.Id} was promoted from the waitlist for '{title}' after a student cancellation.",
+                            null);
                     }
                 }
 
                 tx.Commit();
+
+                _audit?.Record("Registrations", "Cancelled by student", reg.Id,
+                    $"Student #{studentId} cancelled their registration for '{title}'. The record was kept.",
+                    studentId);
+
                 return ServiceResult.Ok("Your registration for " + title + " was cancelled.");
             }
         }
@@ -531,21 +552,23 @@ namespace ASI.Basecode.Services.Services
             }
 
             var status = EventRules.AttendanceStatusFor(ev.StartTime, now);
+            var attendance = new Attendance
+            {
+                RegistrationId = reg.Id,
+                EventId = eventId,
+                StudentId = studentId,
+                CheckInTime = now,
+                AttendanceMethod = "Event_QR",
+                Status = status,
+                CreatedBy = studentId,
+                CreatedTime = now,
+                UpdatedBy = studentId,
+                UpdatedTime = now
+            };
+
             try
             {
-                _attendances.Add(new Attendance
-                {
-                    RegistrationId = reg.Id,
-                    EventId = eventId,
-                    StudentId = studentId,
-                    CheckInTime = now,
-                    AttendanceMethod = "Event_QR",
-                    Status = status,
-                    CreatedBy = studentId,
-                    CreatedTime = now,
-                    UpdatedBy = studentId,
-                    UpdatedTime = now
-                });
+                _attendances.Add(attendance);
             }
             catch (Exception) when (_attendances.GetAttendances().Any(a => a.RegistrationId == reg.Id))
             {
@@ -555,6 +578,9 @@ namespace ASI.Basecode.Services.Services
 
             Notify(studentId, eventId, "Attendance", "Attendance recorded",
                 "You're checked in for " + ev.Title + " (" + status + ").", now);
+
+            _audit?.Record("Attendance", "Self checked in", attendance.Id,
+                $"Student #{studentId} checked in to '{ev.Title}' as {status} using the event QR.", studentId);
 
             return new CheckInResult
             {
@@ -654,6 +680,23 @@ namespace ASI.Basecode.Services.Services
             var phone = (form.Phone ?? string.Empty).Trim();
             var program = (form.Program ?? string.Empty).Trim();
 
+            if (fullName.Length > 200)
+            {
+                result.Errors["FullName"] = "Your name must be 200 characters or fewer.";
+            }
+            if (email.Length > 150 || (email.Length > 0 && !LooksLikeEmail(email)))
+            {
+                result.Errors["Email"] = "Enter a valid email address of 150 characters or fewer.";
+            }
+            if (phone.Length > 30)
+            {
+                result.Errors["Phone"] = "Phone number must be 30 characters or fewer.";
+            }
+            if (program.Length > 150)
+            {
+                result.Errors["Program"] = "Program must be 150 characters or fewer.";
+            }
+
             string first = user.FirstName;
             string last = user.LastName;
             if (!string.Equals(fullName, FullName(user), StringComparison.Ordinal))
@@ -694,6 +737,9 @@ namespace ASI.Basecode.Services.Services
             user.UpdatedTime = Clock();
             _users.UpdateUser(user);
 
+            _audit?.Record("Security", "Profile updated", studentId,
+                $"Student #{studentId} updated their profile details.", studentId);
+
             return ServiceResult.Ok("Your profile was updated.");
         }
 
@@ -710,9 +756,18 @@ namespace ASI.Basecode.Services.Services
             {
                 result.Errors["CurrentPassword"] = "Your current password is incorrect.";
             }
-            if ((model.NewPassword ?? string.Empty).Length < 8)
+            var newPassword = model.NewPassword ?? string.Empty;
+            if (newPassword.Length < 8)
             {
                 result.Errors["NewPassword"] = "Use at least 8 characters.";
+            }
+            else if (newPassword.Length > 100)
+            {
+                result.Errors["NewPassword"] = "Password must be 100 characters or fewer.";
+            }
+            else if (!newPassword.Any(char.IsLetter) || !newPassword.Any(char.IsDigit))
+            {
+                result.Errors["NewPassword"] = "Password must contain at least one letter and one number.";
             }
             else if (model.NewPassword == model.CurrentPassword)
             {
@@ -734,7 +789,20 @@ namespace ASI.Basecode.Services.Services
             user.UpdatedBy = studentId;
             user.UpdatedTime = Clock();
             _users.UpdateUser(user);
+
+            _audit?.Record("Security", "Password changed", studentId,
+                $"Student #{studentId} changed their password.", studentId);
+
             return ServiceResult.Ok("Your password was changed.");
+        }
+
+        private static bool LooksLikeEmail(string value)
+        {
+            var at = value.IndexOf('@');
+            return at > 0
+                   && at < value.Length - 3
+                   && value.IndexOf('.', at) > at + 1
+                   && !value.Contains(' ');
         }
 
         public ServiceResult SetAvatar(int studentId, string avatarUrl)

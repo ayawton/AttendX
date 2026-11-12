@@ -138,6 +138,16 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public string Program { get; set; }
     }
 
+    public class AttendanceModificationLogItemViewModel
+    {
+        public DateTime When { get; set; }
+        public string WhenText { get; set; }
+        public string PreviousStatus { get; set; }
+        public string NewStatus { get; set; }
+        public string Reason { get; set; }
+        public string ActorName { get; set; }
+    }
+
     public class AttendanceHistoryEntryViewModel
     {
         public int RegistrationId { get; set; }
@@ -153,6 +163,7 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public string CheckInMethod { get; set; }
         public string CheckInTimeText { get; set; }
         public string Notes { get; set; }
+        public IList<AttendanceModificationLogItemViewModel> ModificationLogs { get; set; } = new List<AttendanceModificationLogItemViewModel>();
     }
 
     public class ParticipantItemViewModel
@@ -172,6 +183,7 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public string CancellationReason { get; set; }
         public string CancelledAtText { get; set; }
         public string AttendanceStatus { get; set; }
+        public bool HasAttendance { get; set; }
         public string AttendanceMethod { get; set; }
         public string CheckInTimeText { get; set; }
         public string AttendanceNotes { get; set; }
