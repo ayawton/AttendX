@@ -1,29 +1,28 @@
-# Live QR attendance E2E
+# Live individual-pass attendance E2E
 
-`attendx_qr_live_e2e.py` drives a **visible Chrome window** through the real AttendX QR attendance UI
+`attendx_qr_live_e2e.py` drives a **visible Chrome window** through the real AttendX pass check-in UI
 and verifies the result in both the pages and the local database. It is the acceptance pass for the
-QR check-in feature set.
+individual-pass attendance feature.
 
 ## What it covers
 
 | Requirement | Browser check |
 |---|---|
-| QR Code Attendance | Event QR rendered as an SVG with the visible `EVT-…` code |
 | Individual Registration QR | Student pass page renders the `AXP-…` QR |
-| Event QR Attendance | Student enters the event code on the scan page and checks in |
+| Organizer Pass Check-In | Organizer types the pass code into the scanner and records attendance |
 | Manual Attendance | Organizer changes a participant from Present to Excused |
 | Check-In Timestamp | Scanner result shows the time, the database stores it, and a correction preserves it |
-| Duplicate Check-In Prevention | Second pass scan and second scan-page visit are rejected/locked |
+| Duplicate Check-In Prevention | Second pass scan is rejected without a second attendance row |
 | Attendance Status | Present and Excused are verified in the UI and database |
-| Registration Validation | Student without a confirmed registration is blocked with disabled controls |
+| Unknown Pass Validation | A pass code that does not exist is rejected |
 
 ## Prerequisites
 
 - Python 3 with Playwright installed: `pip install playwright`
 - Google Chrome installed. The script uses `channel="chrome"`, so **no browser download is required**.
 - `sqlcmd` on `PATH`.
-- LocalDB database `attendx_db` with the seeded organization `ORG-BSCS-1004` and students
-  `18972141` and `2024-00123`.
+- LocalDB database `attendx_db` with the seeded organization `ORG-BSCS-1004` and student
+  `18972141`.
 - The app can start with `dotnet run`, or is already running at `BASE_URL`.
 
 If Playwright is not installed, install it with the command above. If you specifically want
@@ -54,9 +53,9 @@ python tools/e2e/attendx_qr_live_e2e.py
 
 ## Database fixtures
 
-The script creates a temporary event titled `E2E QR Live Event …`, registrations for students
-`18972141` and `2024-00123`, and a temporary `E2E-QR-NOREG` student used for registration validation.
-It deletes those rows, their attendance rows, and the related audit rows in a `finally` block.
+The script creates a temporary event titled `E2E QR Live Event …` and a registration with an
+`AXP-…` pass for student `18972141`. It deletes those rows and their attendance rows in a `finally`
+block.
 
 ## Artifacts
 
@@ -69,13 +68,10 @@ Screenshots and the app log are written to:
 The screenshots are numbered in test order:
 
 ```
-01_event_qr.png
-02_individual_pass_scan.png
-03_duplicate_pass_scan.png
+01_individual_pass_scan.png
+02_duplicate_pass_scan.png
+03_unknown_pass.png
 04_manual_attendance_modal.png
 05_manual_attendance_saved.png
 06_individual_pass_qr.png
-07_event_qr_checkin.png
-08_duplicate_event_qr.png
-09_registration_validation.png
 ```

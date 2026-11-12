@@ -1,8 +1,10 @@
-# QR Check-In — Manual Test Checklist
+# Individual Pass Check-In — Manual Test Checklist
 
-**Branch:** `feature/student/qr-checkin`  
-**Scope:** Event QR display, student self check-in, organizer pass scanning, manual attendance, duplicate prevention, notifications, timestamps, and organizer isolation.  
-**Environment:** Local development with LocalDB and the HTTPS launch profile.
+**Branch:** `feature/individual-qr-only`
+
+**Scope:** Student individual pass display, organizer pass scanning, manual attendance, duplicate prevention, notifications, timestamps, and organizer isolation.
+
+**Out of scope:** Event QR display and student self check-in. Those flows were removed because a shared event code could be forwarded to students who were not at the venue.
 
 Use `[ ]` for not run, `[x]` for pass, `[!]` for fail, and `[~]` for blocked. Attach a screenshot or the browser console output to every failure.
 
@@ -11,12 +13,11 @@ Use `[ ]` for not run, `[x]` for pass, `[!]` for fail, and `[~]` for blocked. At
 ## Quick smoke test (10 minutes)
 
 - [ ] Refresh the test event window with the SQL in [Test data setup](#test-data-setup).
-- [ ] Organizer → **Dashboard → Event operations → Display event QR** shows a QR and the expected `EVT-…` code.
-- [ ] Student → **Registrations → View pass → Scan event QR** accepts the event code and records `Present`.
-- [ ] Reset the student's attendance with SQL.
-- [ ] Organizer → **Scanner** accepts the student's `AXP-…` pass and shows a successful result.
+- [ ] Student → **Registrations → View pass** shows the student's `AXP-…` QR and code.
+- [ ] Organizer → **Scanner** accepts the `AXP-…` pass and shows a successful result.
 - [ ] Student → **Notifications** shows the unread “Attendance recorded” notification.
 - [ ] Organizer → **Participants** shows `Present`, `Individual_QR`, and a PHT check-in time.
+- [ ] Submitting the same pass again is rejected without a second attendance row.
 
 ---
 
@@ -26,7 +27,7 @@ Use `[ ]` for not run, `[x]` for pass, `[!]` for fail, and `[~]` for blocked. At
 |---|---|---|---|
 | Organizer | `ORG-BSCS-1004` | `Al-4223680!` | Organization: Philippine Society of Information Technology Students (org 4) |
 | Student | `18972141` | `Al-4223680!` | Antonio Lentejas, user id 5 — has the registered pass for the test event |
-| Student 2 | `2024-00123` | `Password123!` | Anton Cruz — used for “not registered” / second-scanner tests |
+| Student 2 | `2024-00123` | `Password123!` | Anton Cruz — used for cross-event and second-scanner tests |
 
 ## Test data
 
@@ -34,12 +35,11 @@ Use `[ ]` for not run, `[x]` for pass, `[!]` for fail, and `[~]` for blocked. At
 |---|---|
 | Event | **QR Manual Test** — event id `1001` |
 | Event status | `Registration Open` (effective status becomes `Ongoing` inside the event window) |
-| Event QR | `EVT-4-841E2248` |
 | Student pass | `AXP-1001-5-F512791B607A` |
 | Registration | id `1001`, student `18972141`, status `Registered` |
 | Other-event pass | `PASS-1-5-3625C3` — event 1, *Pacucoa Orientation*, registration is `Cancelled` |
 
-> If the event QR was rotated or the pass was regenerated, use the values currently shown in the UI/SQL instead of the examples above.
+> If the pass was regenerated, use the value currently shown in the UI/SQL instead of the example above.
 
 ## Test data setup
 
@@ -86,7 +86,6 @@ Verify the data:
 SELECT e.id,
        e.title,
        e.status,
-       e.event_qr_code,
        CONVERT(varchar(19), e.start_time, 120) AS start_time,
        CONVERT(varchar(19), e.end_time, 120)   AS end_time,
        r.id                                    AS registration_id,
@@ -98,7 +97,7 @@ LEFT JOIN event_registrations r
 WHERE e.id = 1001;
 ```
 
-Reset attendance between independent QR tests:
+Reset attendance between independent pass tests:
 
 ```sql
 DELETE FROM attendances
@@ -112,198 +111,59 @@ WHERE event_id = 1001 AND user_id = 5;
 
 ## 1. Pre-flight
 
-- [ ] `git switch feature/student/qr-checkin`
+- [ ] `git switch feature/individual-qr-only`
 - [ ] `git pull`
 - [ ] Stop any running debug session before rebuilding.
 - [ ] `dotnet build ASI.Basecode.sln` succeeds.
-- [ ] `dotnet test ASI.Basecode.Tests/ASI.Basecode.Tests.csproj` passes (28 tests at the time of writing).
+- [ ] `dotnet test ASI.Basecode.Tests/ASI.Basecode.Tests.csproj` passes.
 - [ ] Start the app with the HTTPS profile and note the port.
 - [ ] LocalDB `(localdb)\AttendXLocalDB`, database `attendx_db`, is reachable.
 - [ ] The machine clock and application clock are in PHT (`ATTENDX_TIMEZONE` not set, or set to the intended zone).
 - [ ] Camera testing uses `https://localhost` or another secure context.
 - [ ] Organizer and student are signed in in separate browsers or one normal + one private window.
 - [ ] The test data setup SQL has been run and the verification query returns `Registered` + a pass code.
+- [ ] `events.event_qr_code` is no longer generated or displayed anywhere in the app.
 
 ---
 
-## 2. Event QR display
+## 2. Student individual pass
 
-### QR-01 — Open the page from the Dashboard
+Preparation: sign in as student `18972141`.
 
-1. Sign in as the organizer.
-2. Open **Dashboard → Event operations → Display event QR** for **QR Manual Test**.
+### PASS-01 — Reach the pass
 
-- [ ] The page loads at `/Organizer/EventQr?id=1001` without an error.
-- [ ] The title, schedule, venue, and status are correct.
-- [ ] A QR is rendered (not an empty square).
-- [ ] The `EVT-…` code under the QR matches the database value.
+- [ ] Open **Registrations → Upcoming** for **QR Manual Test**.
+- [ ] Click **View pass**.
+- [ ] The pass page shows the event title, schedule, venue, student name, and student number.
 
-### QR-02 — QR content is correct
+### PASS-02 — QR content is correct
 
-- [ ] Scan the displayed QR with a phone camera or a separate QR scanner app.
-- [ ] The decoded text is exactly the `EVT-…` code (no URL prefix, no extra characters).
+- [ ] The QR is rendered (not an empty square).
+- [ ] The code under the QR matches `event_registrations.individual_qr_code`.
+- [ ] Scanning the displayed QR with a phone camera decodes to exactly the `AXP-…` code.
 
-### QR-03 — Print layout
+### PASS-03 — Print layout
 
-- [ ] Click **Print event QR**.
-- [ ] The print preview contains the event title, QR, and code.
+- [ ] Click **Print pass**.
+- [ ] The print preview contains the event, student details, and QR.
 - [ ] Navigation, sidebars, and buttons are not printed.
 - [ ] The QR is large enough to scan from a printed page.
 
-### QR-04 — Regenerate the event QR
+### PASS-04 — No self check-in control
 
-- [ ] Note the current code.
-- [ ] Click **Regenerate QR code** and confirm.
-- [ ] The page reloads and shows a different `EVT-…` code.
-- [ ] The database value for `events.event_qr_code` matches the new code.
-- [ ] The old code no longer works for student self check-in; the new code does. Reset attendance before each check.
+- [ ] The pass page has no **Scan event QR** button.
+- [ ] The student home page has no **Scan event QR** button.
+- [ ] Opening the retired `/Attendance/Scan/1001` URL returns 404 (or redirects away) and cannot record attendance.
 
-### QR-05 — Invalid event id
+### PASS-05 — Pass visibility rules
 
-- [ ] Open `/Organizer/EventQr?id=999999`.
-- [ ] The app redirects or shows a friendly “could not find that event” message.
-- [ ] No stack trace, SQL error, or event data from another organization is shown.
-
-### QR-06 — Event with no code (optional)
-
-1. Set `events.event_qr_code = NULL` for event 1001.
-2. Open the Event QR page.
-
-- [ ] A code is generated and persisted.
-- [ ] The rendered QR matches the newly generated code.
+- [ ] A waitlisted registration cannot open the pass page.
+- [ ] A cancelled registration cannot open the pass page.
+- [ ] Restore `status = 'Registered'` afterwards.
 
 ---
 
-## 3. Student self check-in with the event QR
-
-Preparation: reset attendance and sign in as student `18972141`.
-
-### STU-01 — Reach the scanner from the student flow
-
-- [ ] Open **Registrations → Upcoming → View pass** for **QR Manual Test**.
-- [ ] Click **Scan event QR**.
-- [ ] The page shows the event title, the student's name, and a “Ready…” state.
-- [ ] Camera and manual-code controls are enabled while the event is ongoing.
-
-### STU-02 — Valid event code
-
-1. Type `EVT-4-841E2248` into the manual code field.
-2. Submit.
-
-- [ ] The result is successful.
-- [ ] The attendance status is `Present` when the check-in is within 15 minutes of the event start; otherwise `Late`.
-- [ ] The method is `Event_QR`.
-- [ ] The check-in time is recorded and displayed in PHT.
-- [ ] The organizer's **Participants** page shows the same status and time.
-- [ ] Only one row exists in `attendances` for the registration.
-- [ ] Self check-in also creates an unread attendance notification; verify it appears in **Notifications**.
-
-### STU-03 — Duplicate check-in
-
-- [ ] Submit the same event code again, or reload the scan page after checking in.
-- [ ] The page reports that the student is already checked in.
-- [ ] No second attendance row is created.
-- [ ] The original check-in time is unchanged.
-
-### STU-04 — Invalid event code
-
-Reset attendance first.
-
-- [ ] Submit `EVT-4-WRONGCODE`.
-- [ ] The app rejects it with “That code doesn't match this event.”
-- [ ] No attendance row is created.
-
-### STU-05 — Code for a different event
-
-Reset attendance first.
-
-- [ ] Submit `EVT-4-0AF43263` (the *Pacucoa Orientation* code) while checking in to **QR Manual Test**.
-- [ ] The app rejects it as not matching this event.
-- [ ] No attendance row is created.
-
-### STU-06 — Case and whitespace tolerance
-
-Reset attendance first.
-
-- [ ] Submit `  evt-4-841e2248  `.
-- [ ] The check-in succeeds (codes are case-insensitive and trimmed).
-- [ ] The stored code/attendance is correct.
-
-### STU-07 — Cancelled registration
-
-1. Set the registration status to `Cancelled`:
-   ```sql
-   UPDATE event_registrations
-   SET status = 'Cancelled'
-   WHERE event_id = 1001 AND student_id = 5;
-   ```
-2. Reload the student scan page.
-
-- [ ] The page reports that a confirmed registration is required.
-- [ ] Submitting the event code is rejected.
-- [ ] No attendance row is created.
-- [ ] Restore `status = 'Registered'` afterwards.
-
-### STU-08 — Waitlisted registration
-
-1. Set the registration status to `Waitlisted`.
-2. Reload the student scan page.
-
-- [ ] The page reports that a confirmed registration is required.
-- [ ] Submitting the event code is rejected.
-- [ ] No attendance row is created.
-- [ ] Restore `status = 'Registered'` afterwards.
-
-### STU-09 — Before the event starts
-
-1. Set the event to a non-`Ongoing` status and move its start and end to the future:
-   ```sql
-   UPDATE events
-   SET status     = 'Registration Open',
-       start_time = DATEADD(HOUR, 1, SYSDATETIME()),
-       end_time   = DATEADD(HOUR, 3, SYSDATETIME())
-   WHERE id = 1001;
-   ```
-   Keep the status out of `Ongoing`; the effective-status rule treats a stored `Ongoing` event as live even before its start time.
-2. Reload the student scan page.
-
-- [ ] The page is not in the ready state; it says check-in opens at the start time.
-- [ ] Submitting the code is rejected with `NotStarted`.
-- [ ] No attendance row is created.
-- [ ] Restore the event status and window afterwards.
-
-### STU-10 — After the event ends
-
-1. Set the event end time in the past.
-2. Reload the student scan page.
-
-- [ ] The page says check-in is closed because the event has ended.
-- [ ] Submitting the code is rejected with `Ended`.
-- [ ] No attendance row is created.
-- [ ] Restore the event window afterwards.
-
-### STU-11 — Cancelled event
-
-1. Set `events.status = 'Cancelled'` for event 1001.
-2. Open the scan page.
-
-- [ ] The page says the event has been cancelled.
-- [ ] Submitting the code is rejected.
-- [ ] No attendance row is created.
-- [ ] Restore the event status and window afterwards.
-
-### STU-12 — Student is not registered
-
-1. Sign in as student `2024-00123` (`Password123!`).
-2. Open `/Attendance/Scan/1001` directly.
-
-- [ ] The page says the student needs a confirmed registration.
-- [ ] The student cannot record attendance.
-- [ ] No attendance row is created for that student.
-
----
-
-## 4. Organizer pass scanning
+## 3. Organizer pass scanning
 
 Preparation: reset attendance, sign in as the organizer, and open **Scanner → QR Manual Test**.
 
@@ -330,7 +190,7 @@ Preparation: reset attendance, sign in as the organizer, and open **Scanner → 
 - [ ] The student name is **Antonio Lentejas**.
 - [ ] The student number is **18972141**.
 - [ ] The program is displayed.
-- [ ] The registration status shows **Confirmed**.
+- [ ] The registration status shows **Registered** or **Confirmed**.
 - [ ] The attendance status is `Present` or `Late` according to the grace period.
 - [ ] The check-in time is shown.
 - [ ] The success sound plays when **Play a sound** is checked.
@@ -340,7 +200,7 @@ Preparation: reset attendance, sign in as the organizer, and open **Scanner → 
 
 Reset attendance first.
 
-- [ ] Expand/scroll to **Enter the pass code instead**.
+- [ ] Scroll to **Enter the pass code instead**.
 - [ ] Enter `AXP-1001-5-F512791B607A` and submit.
 - [ ] The result matches the camera result.
 - [ ] Lowercase input and surrounding whitespace are accepted.
@@ -411,7 +271,17 @@ Reset attendance first.
 - [ ] A direct/forced POST returns `Ended`.
 - [ ] Restore the event window afterwards.
 
-### ORG-12 — Student notification
+### ORG-12 — Cancelled event
+
+1. Set `events.status = 'Cancelled'` for event 1001.
+2. Open the scanner.
+
+- [ ] The notice says the event has been cancelled.
+- [ ] Controls are disabled.
+- [ ] A direct/forced POST is rejected.
+- [ ] Restore the event status and window afterwards.
+
+### ORG-13 — Student notification
 
 After a successful organizer scan:
 
@@ -421,7 +291,7 @@ After a successful organizer scan:
 - [ ] The message includes the event title and the attendance status.
 - [ ] The database row has `type = 'Attendance'`, the correct `event_id`, and `is_read = 0`.
 
-### ORG-13 — Scan next and continuous use
+### ORG-14 — Scan next and continuous use
 
 - [ ] After a success, click **Scan next**.
 - [ ] The result card clears and the scanner is ready again.
@@ -437,16 +307,23 @@ After a successful organizer scan:
   ```
   Then verify the second pass can be checked in.
 
-### ORG-14 — Invalid event id
+### ORG-15 — Invalid event id
 
 - [ ] Open `/Organizer/ScanPass?id=999999`.
 - [ ] The app redirects or shows a friendly message; it does not crash.
 - [ ] Open `/Organizer/CheckInPass` with `eventId=999999` through the UI/devtools.
 - [ ] The response is a friendly `EventNotFound` failure, not a 500 error.
 
+### ORG-16 — Organization isolation
+
+- [ ] Sign in as an organizer from another organization.
+- [ ] Open `/Organizer/ScanPass?id=1001`.
+- [ ] The app does not show or scan the other organization's event.
+- [ ] A forced POST for event 1001 returns `EventNotFound`.
+
 ---
 
-## 5. Manual attendance
+## 4. Manual attendance
 
 Preparation: use **Participants → QR Manual Test** and reset attendance first.
 
@@ -465,7 +342,7 @@ Preparation: use **Participants → QR Manual Test** and reset attendance first.
 - [ ] Change it to `Excused`, save, and verify the row.
 - [ ] Only one attendance row exists for the registration after each update.
 
-### MAN-03 — Update an existing QR check-in
+### MAN-03 — Update an existing pass check-in
 
 1. Reset attendance and check the student in with the organizer scanner.
 2. Open **Attendance** and change the status to `Excused`.
@@ -495,7 +372,7 @@ Preparation: use **Participants → QR Manual Test** and reset attendance first.
 
 ---
 
-## 6. Notifications, reports, and regression
+## 5. Notifications, reports, and regression
 
 - [ ] Student notification count increases after a successful organizer scan.
 - [ ] Failed and duplicate scans do not create notifications.
@@ -504,47 +381,47 @@ Preparation: use **Participants → QR Manual Test** and reset attendance first.
 - [ ] Student browse → register → view pass flow still works.
 - [ ] Event details and cancellation flow still work.
 - [ ] Organizer History → Manage event still loads.
-- [ ] The Event QR link works from Scanner, Participants, Walk-in, Dashboard, and Manage event.
-- [ ] The selected event id is preserved when moving between Scanner → Participants → Walk-in → Event QR.
+- [ ] The Scanner link works from Dashboard, Participants, Manage event, and the organizer sidebar.
+- [ ] The selected event id is preserved when moving between Scanner → Participants → Walk-in.
+- [ ] No Event QR link or button remains in the dashboard, manage-event, participants, scanner, or navigation.
 - [ ] Mobile layout: scanner and result card remain usable at phone width.
-- [ ] Print layout: event QR fits on one page.
+- [ ] Print layout: student pass fits on one page.
 
 ---
 
-## 7. Data integrity and concurrency
+## 6. Data integrity and concurrency
 
 - [ ] Submit the same pass from two tabs/windows at nearly the same time.
 - [ ] Exactly one attendance row is created.
 - [ ] One request succeeds and the other reports `AlreadyCheckedIn`.
 - [ ] The unique index `UQ_attendances_registration` is present.
-- [ ] Regenerating the event QR invalidates the old event code immediately.
-- [ ] The event QR code and pass code are stored without leading/trailing whitespace.
+- [ ] The pass code is stored without leading/trailing whitespace.
 - [ ] Attendance timestamps use PHT and do not shift when the app is restarted.
+- [ ] Creating two new events succeeds after the retired event QR index is dropped.
 
 ---
 
-## 8. Known gaps and limitations
+## 7. Known gaps and limitations
 
 These are current limitations, not regressions. Do not deploy publicly without addressing the first item.
 
-- [ ] **Authorization gap:** `OrganizerController` is still `[AllowAnonymous]`; there is no login guard on the organizer QR pages. Organization ownership is checked inside the QR actions, but unauthenticated access is not blocked.
+- [ ] **Authorization gap:** `OrganizerController` is still `[AllowAnonymous]`; there is no login guard on the organizer pages. Organization ownership is checked inside the pass actions, but unauthenticated access is not blocked.
 - [ ] **Camera secure context:** `getUserMedia` requires HTTPS or `localhost`; a plain `http://192.168.x.x` URL will not scan with the camera.
 - [ ] **Offline queue:** there is no offline check-in queue; the browser needs connectivity to the server.
-- [ ] **QR is a bearer token:** anyone who copies a pass code can submit it. Rotate the event QR if it leaks.
-- [ ] **Pre-existing dependency warning:** `AutoMapper 14.0.0` reports `NU1903`; this is unrelated to the QR feature.
+- [ ] **QR is a bearer token:** anyone who copies a pass code can submit it. A pass is still tied to one registration and one event, and only staff can submit it.
+- [ ] **Pre-existing dependency warning:** `AutoMapper 14.0.0` reports `NU1903`; this is unrelated to the attendance feature.
 
 ---
 
-## 9. Test summary
+## 8. Test summary
 
 | Area | Total cases | Pass | Fail | Blocked |
 |---|---:|---:|---:|---:|
-| Pre-flight | 11 | | | |
-| Event QR display | 6 | | | |
-| Student self check-in | 12 | | | |
-| Organizer pass scanning | 14 | | | |
+| Pre-flight | 12 | | | |
+| Student individual pass | 5 | | | |
+| Organizer pass scanning | 16 | | | |
 | Manual attendance | 5 | | | |
-| Notifications / regression | 11 | | | |
+| Notifications / regression | 12 | | | |
 | Data integrity / concurrency | 7 | | | |
 
 ### Defect template

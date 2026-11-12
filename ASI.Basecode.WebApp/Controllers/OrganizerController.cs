@@ -136,44 +136,6 @@ namespace ASI.Basecode.WebApp.Controllers
             }
         }
 
-        public IActionResult EventQr(int? id = null)
-        {
-            var current = _eventService.GetEventQr(id, CurrentLoginId, CurrentOrgName);
-            if (current == null)
-            {
-                TempData["ErrorMessage"] = "We could not find that event for your organization.";
-                return RedirectToAction(nameof(History));
-            }
-
-            var model = new OrganizerEventQrViewModel
-            {
-                Event = current
-            };
-            return View(model);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult RegenerateEventQr(int id)
-        {
-            try
-            {
-                _eventService.RegenerateEventQr(id, CurrentLoginId, CurrentOrgName);
-                TempData["SuccessMessage"] = "A new event QR code was generated. The previous code no longer works.";
-            }
-            catch (InvalidDataException ex)
-            {
-                TempData["ErrorMessage"] = ex.Message;
-            }
-            catch (Exception ex)
-            {
-                HandleExceptionLog(ex, "Regenerate event QR for event " + id);
-                TempData["ErrorMessage"] = "Unable to regenerate the event QR code.";
-            }
-
-            return RedirectToAction(nameof(EventQr), new { id });
-        }
-
         public IActionResult Participants(int? id = null, string search = null, string status = "All", string attendance = "All", string tab = "participants")
         {
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);

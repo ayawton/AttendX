@@ -23,11 +23,9 @@ namespace ASI.Basecode.Services.Interfaces
         void CancelParticipantRegistrationByOrganizer(int registrationId, string cancellationReason, string loginId = null);
         void RecordManualAttendance(int registrationId, string attendanceStatus, string notes, string loginId = null);
 
-        // QR check-in
-        OrganizerEventViewModel GetEventQr(int? eventId, string loginId, string orgNameFromSession);
+        // Individual pass check-in (organizer scans, student never self-checks in)
         OrganizerScanPassViewModel GetScanPassPage(int? eventId, string loginId, string orgNameFromSession);
         OrganizerCheckInResultViewModel CheckInPass(int eventId, string scannedCode, string loginId, string orgNameFromSession);
-        string RegenerateEventQr(int eventId, string loginId, string orgNameFromSession);
 
         // Organization Profile, Staff & Members
         OrganizationProfileViewModel GetOrganizationProfile(string loginId, string orgNameFromSession);

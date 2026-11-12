@@ -7,14 +7,6 @@ namespace ASI.Basecode.Tests
     public class QrCodesTests
     {
         [Fact]
-        public void NewEventCode_UsesTheExpectedFormat()
-        {
-            var code = QrCodes.NewEventCode(4);
-
-            Assert.Matches("^EVT-4-[0-9A-F]{12}$", code);
-        }
-
-        [Fact]
         public void NewPassCode_UsesTheExpectedFormat()
         {
             var code = QrCodes.NewPassCode(10, 2);

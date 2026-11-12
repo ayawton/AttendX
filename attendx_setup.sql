@@ -116,7 +116,6 @@ CREATE TABLE [dbo].[events](
 	[end_time] [datetime2](7) NOT NULL,
 	[registration_deadline] [datetime2](7) NOT NULL,
 	[capacity] [int] NOT NULL,
-	[event_qr_code] [nvarchar](100) NULL,
 	[status] [nvarchar](30) NOT NULL CONSTRAINT [DF_events_status] DEFAULT ('Draft'),
 	[cancellation_reason] [nvarchar](max) NULL,
 	[created_by] [int] NULL,
@@ -126,8 +125,7 @@ CREATE TABLE [dbo].[events](
 	[category] [nvarchar](50) NULL,
 	[allow_waitlist] [bit] NOT NULL CONSTRAINT [DF_events_allow_waitlist] DEFAULT ((0)),
 	[agenda] [nvarchar](max) NULL,
-    CONSTRAINT [PK_events] PRIMARY KEY CLUSTERED ([id] ASC),
-    CONSTRAINT [UQ_events_event_qr_code] UNIQUE NONCLUSTERED ([event_qr_code] ASC)
+    CONSTRAINT [PK_events] PRIMARY KEY CLUSTERED ([id] ASC)
 );
 GO
 
@@ -250,6 +248,7 @@ ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [FK_attendances_events
 ALTER TABLE [dbo].[attendances] CHECK CONSTRAINT [FK_attendances_events];
 ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [FK_attendances_student] FOREIGN KEY([student_id]) REFERENCES [dbo].[users] ([id]);
 ALTER TABLE [dbo].[attendances] CHECK CONSTRAINT [FK_attendances_student];
+-- Event_QR is kept so historical rows from the retired student self check-in flow remain valid.
 ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [CK_attendances_method] CHECK ([attendance_method] IN ('Manual', 'Event_QR', 'Individual_QR'));
 ALTER TABLE [dbo].[attendances] CHECK CONSTRAINT [CK_attendances_method];
 ALTER TABLE [dbo].[attendances] WITH CHECK ADD CONSTRAINT [CK_attendances_status] CHECK ([status] IN ('Present', 'Late', 'Absent', 'Excused'));
@@ -303,8 +302,8 @@ SET IDENTITY_INSERT [dbo].[organization_members] OFF;
 GO
 
 SET IDENTITY_INSERT [dbo].[events] ON;
-INSERT INTO [dbo].[events] ([id], [organization_id], [title], [description], [venue], [start_time], [end_time], [registration_deadline], [capacity], [event_qr_code], [status], [category], [allow_waitlist]) VALUES
-(1, 4, N'Pacucoa Orientation', N'Orientation event', N'CBE Function Hall', '2026-11-06 09:00:00', '2026-11-06 17:00:00', '2026-11-05 18:00:00', 100, N'EVT-4-0AF43263', N'Ongoing', N'Academic', 0);
+INSERT INTO [dbo].[events] ([id], [organization_id], [title], [description], [venue], [start_time], [end_time], [registration_deadline], [capacity], [status], [category], [allow_waitlist]) VALUES
+(1, 4, N'Pacucoa Orientation', N'Orientation event', N'CBE Function Hall', '2026-11-06 09:00:00', '2026-11-06 17:00:00', '2026-11-05 18:00:00', 100, N'Ongoing', N'Academic', 0);
 SET IDENTITY_INSERT [dbo].[events] OFF;
 GO
 

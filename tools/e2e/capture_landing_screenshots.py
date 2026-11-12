@@ -2,7 +2,7 @@
 """Capture the real AttendX screens used on the public landing page.
 
 Creates a temporary ongoing event with registrations and attendance, signs in as an organizer
-and a student, saves four screenshots into wwwroot/img/landing/, then removes the fixtures.
+and a student, saves the landing screenshots into wwwroot/img/landing/, then removes the fixtures.
 """
 
 import os
@@ -26,7 +26,6 @@ LOG = Path(tempfile.gettempdir()) / "attendx-landing-capture.log"
 
 EVENT_TITLE = "Campus Kickoff 2026"
 FIXTURE_MARKER = "Landing screenshot fixture"
-EVENT_CODE = "EVT-4-CAFE00000001"
 
 
 def sql(query):
@@ -71,9 +70,9 @@ def setup():
     title = EVENT_TITLE
     cleanup()
     event_id = int(scalar(f"""
-INSERT INTO events (organization_id,title,description,venue,start_time,end_time,registration_deadline,capacity,allow_waitlist,event_qr_code,status,created_time,updated_time)
+INSERT INTO events (organization_id,title,description,venue,start_time,end_time,registration_deadline,capacity,allow_waitlist,status,created_time,updated_time)
 VALUES (4,N'{title}',N'{FIXTURE_MARKER} - temporary event for landing page screenshots.',N'University Auditorium',
-CONVERT(datetime2,'{start}'),CONVERT(datetime2,'{end}'),CONVERT(datetime2,'{deadline}'),120,1,N'{EVENT_CODE}',N'Ongoing',SYSDATETIME(),SYSDATETIME());
+CONVERT(datetime2,'{start}'),CONVERT(datetime2,'{end}'),CONVERT(datetime2,'{deadline}'),120,1,N'Ongoing',SYSDATETIME(),SYSDATETIME());
 SELECT CAST(SCOPE_IDENTITY() AS int);
 """))
     sql(f"""
@@ -87,7 +86,7 @@ INSERT INTO event_registrations (event_id,student_id,individual_qr_code,status,c
 """)
     attendance = [
         (5, 10, "Individual_QR", "Present"),
-        (2, 5, "Event_QR", "Late"),
+        (2, 5, "Individual_QR", "Late"),
         (3, 12, "Manual", "Excused"),
         (4, 8, "Manual", "Absent"),
     ]
@@ -151,10 +150,6 @@ def main():
             print(f"saved {OUT / 'hero-workspace.png'}")
             organizer.goto(BASE + f"/Organizer/Participants?id={event_id}", wait_until="domcontentloaded")
             capture(organizer, "participants.png")
-            organizer.goto(BASE + f"/Organizer/EventQr?id={event_id}", wait_until="domcontentloaded")
-            organizer.add_style_tag(content=".sx-notice-info { display: none !important; }")
-            organizer.locator(".sx-pass").first.screenshot(path=str(OUT / "event-qr-card.png"))
-            print(f"saved {OUT / 'event-qr-card.png'}")
             organizer_context.close()
 
             student_context, student = login(browser, "18972141", "Al-4223680!")

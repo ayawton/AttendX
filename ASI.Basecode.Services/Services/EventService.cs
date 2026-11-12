@@ -137,6 +137,7 @@ namespace ASI.Basecode.Services.Services
                     Initials = initials,
                     FullName = fullName,
                     StudentNumber = a.Student?.StudentNumber ?? "N/A",
+                    // Event_QR is legacy data from the retired student self check-in flow.
                     Method = a.AttendanceMethod == "Individual_QR" || a.AttendanceMethod == "Event_QR" ? "QR" : "Manual",
                     Status = a.Status ?? "Present",
                     CheckInTime = a.CheckInTime.ToString("h:mm tt", CultureInfo.InvariantCulture)
@@ -159,8 +160,6 @@ namespace ASI.Basecode.Services.Services
 
             int? createdByUserId = ResolveStaffUserId(loginId);
 
-            var qrCode = QrCodes.NewEventCode(org.Id);
-
             var ev = new Event
             {
                 OrganizationId = org.Id,
@@ -174,7 +173,6 @@ namespace ASI.Basecode.Services.Services
                 Capacity = model.Capacity,
                 AllowWaitlist = model.AllowWaitlist,
                 PosterUrl = posterUrl,
-                EventQrCode = qrCode,
                 Status = status,
                 CreatedBy = createdByUserId,
                 UpdatedBy = createdByUserId,
@@ -739,44 +737,8 @@ namespace ASI.Basecode.Services.Services
         }
 
         // =====================================================================
-        // QR CHECK-IN (ORGANIZER DOMAIN)
+        // INDIVIDUAL PASS CHECK-IN (ORGANIZER DOMAIN)
         // =====================================================================
-
-        public OrganizerEventViewModel GetEventQr(int? eventId, string loginId, string orgNameFromSession)
-        {
-            var org = ResolveOrganization(loginId, orgNameFromSession);
-            if (org == null)
-            {
-                return null;
-            }
-
-            Event ev;
-            if (eventId.HasValue && eventId.Value > 0)
-            {
-                ev = _eventRepository.GetEventById(eventId.Value);
-                if (ev == null || ev.OrganizationId != org.Id)
-                {
-                    return null;
-                }
-            }
-            else
-            {
-                var first = GetOrganizerEvents(loginId, orgNameFromSession).FirstOrDefault();
-                if (first == null || first.Id <= 0)
-                {
-                    return null;
-                }
-
-                ev = _eventRepository.GetEventById(first.Id);
-                if (ev == null || ev.OrganizationId != org.Id)
-                {
-                    return null;
-                }
-            }
-
-            EnsureEventQrCode(ev);
-            return MapToOrganizerEventViewModel(ev);
-        }
 
         public OrganizerScanPassViewModel GetScanPassPage(int? eventId, string loginId, string orgNameFromSession)
         {
@@ -790,16 +752,18 @@ namespace ASI.Basecode.Services.Services
             OrganizerEventViewModel current;
             if (eventId.HasValue && eventId.Value > 0)
             {
-                current = GetEventQr(eventId, loginId, orgNameFromSession);
-                if (current == null)
+                var ev = _eventRepository.GetEventById(eventId.Value);
+                if (ev == null || ev.OrganizationId != org.Id)
                 {
                     return null;
                 }
+
+                current = MapToOrganizerEventViewModel(ev);
             }
             else
             {
-                current = GetEventQr(null, loginId, orgNameFromSession);
-                if (current == null)
+                current = events.FirstOrDefault();
+                if (current == null || current.Id <= 0)
                 {
                     return null;
                 }
@@ -945,40 +909,6 @@ namespace ASI.Basecode.Services.Services
                     ? "Attendance recorded as Late. The student checked in after the grace period."
                     : "Attendance recorded as Present. The student is checked in."
             };
-        }
-
-        private void EnsureEventQrCode(Event ev)
-        {
-            if (!string.IsNullOrWhiteSpace(ev.EventQrCode))
-            {
-                return;
-            }
-
-            ev.EventQrCode = QrCodes.NewEventCode(ev.OrganizationId);
-            ev.UpdatedTime = Clock();
-            _eventRepository.UpdateEvent(ev);
-        }
-
-        public string RegenerateEventQr(int eventId, string loginId, string orgNameFromSession)
-        {
-            var org = ResolveOrganization(loginId, orgNameFromSession);
-            var ev = _eventRepository.GetEventById(eventId);
-            if (org == null || ev == null || ev.OrganizationId != org.Id)
-            {
-                throw new InvalidDataException("We could not find that event for your organization.");
-            }
-
-            if (string.Equals(ev.Status, EventStatuses.Completed, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(ev.Status, EventStatuses.Cancelled, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidDataException("Cannot regenerate the QR code for an event that is " + ev.Status + ".");
-            }
-
-            ev.EventQrCode = QrCodes.NewEventCode(ev.OrganizationId);
-            ev.UpdatedBy = ResolveStaffUserId(loginId);
-            ev.UpdatedTime = Clock();
-            _eventRepository.UpdateEvent(ev);
-            return ev.EventQrCode;
         }
 
         private static OrganizerCheckInResultViewModel CheckInFail(string message, string code)
@@ -1621,7 +1551,6 @@ namespace ASI.Basecode.Services.Services
                 Venue = ev.Venue,
                 Description = ev.Description,
                 PosterUrl = ev.PosterUrl,
-                EventQrCode = ev.EventQrCode,
                 CancellationReason = ev.CancellationReason,
                 RegistrationDeadline = ev.RegistrationDeadline.ToString("MMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture) + " PHT",
                 RegistrationDeadlineDate = ev.RegistrationDeadline,

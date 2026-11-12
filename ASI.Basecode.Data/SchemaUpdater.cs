@@ -11,7 +11,7 @@ namespace ASI.Basecode.Data
     ///   - dbo.users:  phone_number, academic_program, avatar_url, status check includes Pending & Rejected
     ///   - dbo.organizations: status check includes Pending & Rejected
     ///   - dbo.organization_members: status check includes Pending & Rejected
-    ///   - dbo.events: category, agenda
+    ///   - dbo.events: category, agenda; the retired event QR unique index is removed
     ///   - dbo.event_registrations: the status check accepts Registered, Confirmed, Waitlisted and Cancelled
     /// </summary>
     public static class SchemaUpdater
@@ -141,19 +141,18 @@ namespace ASI.Basecode.Data
                   END CATCH
               END",
 
+            // Event QR self check-in was removed; events no longer issue their own codes. Drop the old
+            // unique index so a legacy event_qr_code column can stay NULL on any number of events.
             @"IF OBJECT_ID(N'dbo.events', N'U') IS NOT NULL
-                  AND NOT EXISTS (SELECT 1 FROM sys.indexes
+              BEGIN
+                  IF EXISTS (SELECT 1 FROM sys.key_constraints
+                             WHERE parent_object_id = OBJECT_ID(N'dbo.events')
+                               AND name = N'UQ_events_event_qr_code')
+                      ALTER TABLE dbo.events DROP CONSTRAINT UQ_events_event_qr_code;
+                  ELSE IF EXISTS (SELECT 1 FROM sys.indexes
                                   WHERE object_id = OBJECT_ID(N'dbo.events')
                                     AND name = N'UQ_events_event_qr_code')
-              BEGIN
-                  BEGIN TRY
-                      CREATE UNIQUE NONCLUSTERED INDEX UQ_events_event_qr_code
-                          ON dbo.events (event_qr_code)
-                          WHERE event_qr_code IS NOT NULL;
-                  END TRY
-                  BEGIN CATCH
-                      PRINT N'UQ_events_event_qr_code was not created: ' + ERROR_MESSAGE();
-                  END CATCH
+                      DROP INDEX UQ_events_event_qr_code ON dbo.events;
               END"
         };
 

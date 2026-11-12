@@ -14,7 +14,4 @@
     <a class="ox-subnav-item @(active == "walkin" ? "is-active" : "")" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@currentEventId">
         <partial name="_Icon" model='"user-plus"' /><span>Register walk-in</span>
     </a>
-    <a class="ox-subnav-item @(active == "qr" ? "is-active" : "")" asp-controller="Organizer" asp-action="EventQr" asp-route-id="@currentEventId">
-        <partial name="_Icon" model='"qr-frame"' /><span>Event QR</span>
-    </a>
 </nav>

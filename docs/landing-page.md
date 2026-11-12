@@ -28,10 +28,10 @@ type scale, and real product screenshots.
 2. Split hero with a real workspace screenshot
 3. Role strip for students, organization officers, and event staff
 4. Recent-check-ins preview, explicitly labelled as a product preview
-5. Five-cell product bento: event QR, individual pass, dashboard view, manual corrections, record
+5. Five-cell product bento: individual pass, no shared event code, dashboard view, manual corrections, record
 6. Three-step “how it works”
 7. Full-width participant-management screenshot
-8. Event QR and individual-pass cards
+8. Individual-pass and attendance-record cards
 9. Role breakdown
 10. FAQ
 11. Final CTA and footer
@@ -58,7 +58,7 @@ the page is public even though the rest of the app uses the global authorization
 
 The capture script creates a temporary event with a mix of confirmed, registered, and waitlisted
 registrations, plus Present/Late/Excused/Absent attendance. It signs in as the seeded organizer and
-student, saves four images, and removes the fixtures.
+student, saves the workspace, participant, and pass images, and removes the fixtures.
 
 From the repository root:
 
@@ -71,7 +71,6 @@ It writes:
 ```
 ASI.Basecode.WebApp/wwwroot/img/landing/hero-workspace.png
 ASI.Basecode.WebApp/wwwroot/img/landing/participants.png
-ASI.Basecode.WebApp/wwwroot/img/landing/event-qr-card.png
 ASI.Basecode.WebApp/wwwroot/img/landing/student-pass-card.png
 ```
 
