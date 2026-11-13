@@ -71,16 +71,31 @@
         </div>
 
         <div class="ox-form-grid-2">
-            <partial name="_DateTimeField" model="Model.StartTime"
-                     view-data='new ViewDataDictionary(ViewData) { { "Name", "StartTime" }, { "Label", "Start date and time *" } }' />
-            <partial name="_DateTimeField" model="Model.EndTime"
-                     view-data='new ViewDataDictionary(ViewData) { { "Name", "EndTime" }, { "Label", "End date and time *" } }' />
+            <label class="sx-field">
+                <span>Start date and time *</span>
+                <input type="datetime-local"
+                       name="StartTime"
+                       value="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")"
+                       required />
+            </label>
+            <label class="sx-field">
+                <span>End date and time *</span>
+                <input type="datetime-local"
+                       name="EndTime"
+                       value="@Model.EndTime.ToString("yyyy-MM-ddTHH:mm")"
+                       required />
+            </label>
         </div>
 
         <div class="ox-form-grid-2">
             <div class="sx-field">
-                <partial name="_DateTimeField" model="Model.RegistrationDeadline"
-                         view-data='new ViewDataDictionary(ViewData) { { "Name", "RegistrationDeadline" }, { "Label", "Registration deadline *" } }' />
+                <label class="sx-field">
+                    <span>Registration deadline *</span>
+                    <input type="datetime-local"
+                           name="RegistrationDeadline"
+                           value="@Model.RegistrationDeadline.ToString("yyyy-MM-ddTHH:mm")"
+                           required />
+                </label>
                 <span class="sx-muted-sm">On or before the event starts.</span>
             </div>
             <div class="sx-field">
@@ -135,7 +150,6 @@
     </form>
 </section>
 
-<script src="~/js/event-time-input.js" asp-append-version="true"></script>
 <script>
     (function () {
         var fileInput = document.getElementById('posterFileInput');
