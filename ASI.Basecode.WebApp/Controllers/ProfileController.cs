@@ -1,4 +1,5 @@
 using ASI.Basecode.Services.Interfaces;
+using ASI.Basecode.Services.ServiceModels.Security;
 using ASI.Basecode.Services.ServiceModels.Student;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
@@ -24,21 +25,26 @@ namespace ASI.Basecode.WebApp.Controllers
         private const string AvatarFolder = "uploads/avatars";
 
         private readonly IWebHostEnvironment _environment;
+        private readonly ISecurityQuestionService _securityQuestions;
 
         public ProfileController(IHttpContextAccessor httpContextAccessor,
                               ILoggerFactory loggerFactory,
                               IConfiguration configuration,
                               IStudentService studentService,
                               IWebHostEnvironment environment,
+                              ISecurityQuestionService securityQuestions,
                               IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper, studentService)
         {
             _environment = environment;
+            _securityQuestions = securityQuestions;
         }
 
         /// <summary>My profile form.</summary>
         public IActionResult Index()
         {
-            return View(StudentService.GetProfile(StudentId));
+            var page = StudentService.GetProfile(StudentId);
+            LoadRecovery(page);
+            return View(page);
         }
 
         /// <summary>Saves name, email, phone, academic program and (optionally) a new avatar.</summary>
@@ -78,6 +84,34 @@ namespace ASI.Basecode.WebApp.Controllers
 
             var page = StudentService.GetProfile(StudentId);
             page.Form = form;
+            LoadRecovery(page);
+            return View("Index", page);
+        }
+
+        /// <summary>Saves or replaces the three to five account-recovery questions.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult SaveSecurityQuestions([Bind(Prefix = "SecurityRecoveryForm")] SecurityQuestionSetupModel form)
+        {
+            form ??= new SecurityQuestionSetupModel();
+            if (ModelState.IsValid)
+            {
+                var result = _securityQuestions.SaveQuestions(RecoveryAccountTypes.User, StudentId, form.Answers, form.CurrentPassword);
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError("SecurityRecoveryForm." + error.Key, error.Value);
+                }
+
+                if (result.Success)
+                {
+                    Success(result.Message);
+                    return RedirectToAction(nameof(Index));
+                }
+            }
+
+            var page = StudentService.GetProfile(StudentId);
+            page.SecurityRecovery = _securityQuestions.GetForm(RecoveryAccountTypes.User, StudentId);
+            page.SecurityRecoveryForm = form;
             return View("Index", page);
         }
 
@@ -138,7 +172,16 @@ namespace ASI.Basecode.WebApp.Controllers
             // Never send a password back to the browser.
             var page = StudentService.GetProfile(StudentId);
             page.Password = new ChangePasswordModel();
+            LoadRecovery(page);
             return View("Index", page);
+        }
+
+        private void LoadRecovery(ProfilePageViewModel page)
+        {
+            page.SecurityRecovery = _securityQuestions.GetForm(RecoveryAccountTypes.User, StudentId);
+            page.SecurityRecoveryForm.Answers = page.SecurityRecovery.Questions
+                .Select(question => new SecurityAnswerInput { QuestionId = question.QuestionId })
+                .ToList();
         }
 
         private static string ValidateAvatar(IFormFile file)

@@ -305,6 +305,13 @@ body.login-page-body {
     font-size: 13.5px;
 }
 
+.auth-recovery-links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 12px;
+}
+
+.auth-recovery-links a,
 .auth-options-row .auth-remember-label {
     display: inline-flex;
     align-items: center;

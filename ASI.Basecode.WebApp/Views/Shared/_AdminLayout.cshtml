@@ -1,5 +1,8 @@
+@inject ASI.Basecode.Services.Interfaces.IPasswordResetService PasswordResetService
 @{
     var active = ViewData["ActiveNav"] as string ?? "";
+    var pendingResetCount = 0;
+    try { pendingResetCount = PasswordResetService.GetPendingCount(); } catch { }
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -50,6 +53,13 @@
                 <a class="sx-nav-item @(active == "reports" ? "is-active" : "")" asp-controller="Reports" asp-action="Index" aria-current="@(active == "reports" ? "page" : null)">
                     <partial name="_Icon" model='"dashboard"' /><span>Reports</span>
                 </a>
+                </a>
+                <a class="sx-nav-item @(active == "password-requests" ? "is-active" : "")" asp-controller="Admin" asp-action="PasswordRequests" aria-current="@(active == "password-requests" ? "page" : null)">
+                    <partial name="_Icon" model='"lock"' /><span>Password requests</span>
+                    @if (pendingResetCount > 0)
+                    {
+                        <span style="margin-left: auto; background: #DC2626; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700;">@pendingResetCount</span>
+                    }
                 </a>
                 <a class="sx-nav-item @(active == "logs" || active == "history" ? "is-active" : "")" asp-controller="Admin" asp-action="Logs" aria-current="@(active == "logs" || active == "history" ? "page" : null)">
                     <partial name="_Icon" model='"history"' /><span>Activity logs</span>

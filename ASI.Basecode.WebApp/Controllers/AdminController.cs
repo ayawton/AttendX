@@ -1,5 +1,6 @@
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.ServiceModels.Admin;
+using ASI.Basecode.Services.ServiceModels.Security;
 using ASI.Basecode.Services.ServiceModels.Student;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,11 +21,13 @@ namespace ASI.Basecode.WebApp.Controllers
     {
         private readonly IEventService _eventService;
         private readonly IAdminService _adminService;
+        private readonly IPasswordResetService _passwordReset;
 
-        public AdminController(IEventService eventService, IAdminService adminService)
+        public AdminController(IEventService eventService, IAdminService adminService, IPasswordResetService passwordReset)
         {
             _eventService = eventService;
             _adminService = adminService;
+            _passwordReset = passwordReset;
         }
 
         /// <summary>users.id of the signed-in administrator (the DbId claim written at sign-in).</summary>
@@ -151,6 +154,32 @@ namespace ASI.Basecode.WebApp.Controllers
             var result = _adminService.RejectOrganization(id, CurrentAdminId);
             TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
             return RedirectToAction(nameof(Organization));
+        }
+
+        // ------------------------------------------------------ password resets
+
+        [HttpGet("PasswordRequests")]
+        public IActionResult PasswordRequests(string q, string status)
+        {
+            return View("~/Views/Admin/PasswordRequests.cshtml", _passwordReset.GetRequestsPage(q, status));
+        }
+
+        [HttpPost("PasswordRequests/Approve")]
+        [ValidateAntiForgeryToken]
+        public IActionResult ApprovePasswordReset(int id)
+        {
+            var result = _passwordReset.Approve(id, CurrentAdminId);
+            TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+            return RedirectToAction(nameof(PasswordRequests));
+        }
+
+        [HttpPost("PasswordRequests/Reject")]
+        [ValidateAntiForgeryToken]
+        public IActionResult RejectPasswordReset(int id, string reason)
+        {
+            var result = _passwordReset.Reject(id, reason, CurrentAdminId);
+            TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+            return RedirectToAction(nameof(PasswordRequests));
         }
 
         // -------------------------------------------------------------- Events

@@ -13,10 +13,6 @@ var appBuilder = WebApplication.CreateBuilder(new WebApplicationOptions
     ContentRootPath = Directory.GetCurrentDirectory(),
 });
 
-appBuilder.Configuration.AddJsonFile("appsettings.json",
-    optional: true,
-    reloadOnChange: true);
-
 appBuilder.WebHost.UseIISIntegration();
 
 appBuilder.Logging
@@ -42,6 +38,21 @@ using (var scope = app.Services.CreateScope())
     catch (System.Exception ex)
     {
         app.Logger.LogWarning(ex, "Schema check skipped: {Message}", ex.Message);
+    }
+
+    // Existing accounts predate security questions. In development (or when explicitly enabled)
+    // fill their missing answers with the temporary answer "TEST" so the recovery flow is testable.
+    if (app.Configuration.GetValue<bool>("Security:BackfillLegacyRecoveryAnswers"))
+    {
+        try
+        {
+            var seeder = scope.ServiceProvider.GetRequiredService<ASI.Basecode.Services.Services.LegacyRecoveryAnswerSeeder>();
+            seeder.Seed();
+        }
+        catch (System.Exception ex)
+        {
+            app.Logger.LogWarning(ex, "Recovery-answer backfill skipped: {Message}", ex.Message);
+        }
     }
 }
 

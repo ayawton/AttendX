@@ -149,6 +149,79 @@
                 <span asp-validation-for="ConfirmPassword" class="reg-val-error"></span>
             </div>
 
+            <div class="reg-form-group" style="padding-top: 6px; border-top: 1px solid #E2E8F0;">
+                <label class="reg-label">Account recovery questions *</label>
+                <p class="reg-subtitle" style="text-align:left; margin: 0 0 6px;">
+                    Choose three questions you will remember. Answers are not case-sensitive. Do not use facts that are public on social media.
+                </p>
+                <span class="reg-val-error">@Html.ValidationMessage("SecurityAnswers")</span>
+            </div>
+
+            @for (var i = 0; i < 3; i++)
+            {
+                var answer = Model.SecurityAnswers.Count > i ? Model.SecurityAnswers[i] : new ASI.Basecode.Services.ServiceModels.Security.SecurityAnswerInput();
+                <div class="reg-form-grid-2">
+                    <div class="reg-form-group">
+                        <label class="reg-label" for="SecurityAnswers_@(i)__QuestionId">Recovery question @(i + 1)</label>
+                        <div class="reg-select-wrapper">
+                            <select id="SecurityAnswers_@(i)__QuestionId" name="SecurityAnswers[@i].QuestionId" class="reg-select">
+                                <option value="0">Select a question</option>
+                                @foreach (var question in Model.SecurityQuestionOptions)
+                                {
+                                    <option value="@question.Id" selected="@(answer.QuestionId == question.Id)">@question.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <span class="reg-val-error">@Html.ValidationMessage($"SecurityAnswers[{i}].QuestionId")</span>
+                    </div>
+                    <div class="reg-form-group">
+                        <label class="reg-label" for="SecurityAnswers_@(i)__Answer">Your answer @(i + 1)</label>
+                        <input type="password"
+                               id="SecurityAnswers_@(i)__Answer"
+                               name="SecurityAnswers[@i].Answer"
+                               class="reg-input"
+                               value="@answer.Answer"
+                               autocomplete="off"
+                               placeholder="Your answer" />
+                        <span class="reg-val-error">@Html.ValidationMessage($"SecurityAnswers[{i}].Answer")</span>
+                    </div>
+                </div>
+            }
+
+            <details style="margin-bottom: 12px;">
+                <summary style="cursor: pointer; color: #0D5C52; font-weight: 600; font-size: 0.85rem;">Add more recovery questions (optional)</summary>
+                @for (var i = 3; i < 5; i++)
+                {
+                    var answer = Model.SecurityAnswers.Count > i ? Model.SecurityAnswers[i] : new ASI.Basecode.Services.ServiceModels.Security.SecurityAnswerInput();
+                    <div class="reg-form-grid-2" style="margin-top: 10px;">
+                        <div class="reg-form-group">
+                            <label class="reg-label" for="SecurityAnswers_@(i)__QuestionId">Recovery question @(i + 1)</label>
+                            <div class="reg-select-wrapper">
+                                <select id="SecurityAnswers_@(i)__QuestionId" name="SecurityAnswers[@i].QuestionId" class="reg-select">
+                                    <option value="0">Select a question</option>
+                                    @foreach (var question in Model.SecurityQuestionOptions)
+                                    {
+                                        <option value="@question.Id" selected="@(answer.QuestionId == question.Id)">@question.Text</option>
+                                    }
+                                </select>
+                            </div>
+                            <span class="reg-val-error">@Html.ValidationMessage($"SecurityAnswers[{i}].QuestionId")</span>
+                        </div>
+                        <div class="reg-form-group">
+                            <label class="reg-label" for="SecurityAnswers_@(i)__Answer">Your answer @(i + 1)</label>
+                            <input type="password"
+                                   id="SecurityAnswers_@(i)__Answer"
+                                   name="SecurityAnswers[@i].Answer"
+                                   class="reg-input"
+                                   value="@answer.Answer"
+                                   autocomplete="off"
+                                   placeholder="Your answer" />
+                            <span class="reg-val-error">@Html.ValidationMessage($"SecurityAnswers[{i}].Answer")</span>
+                        </div>
+                    </div>
+                }
+            </details>
+
             <div class="reg-action-row">
                 <button type="submit" class="reg-submit-btn">
                     Create Student Account

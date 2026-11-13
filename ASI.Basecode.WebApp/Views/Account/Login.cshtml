@@ -132,7 +132,10 @@
                 </div>
 
                 <div class="auth-options-row">
-                    <a href="javascript:void(0)" class="auth-trouble-link">Having trouble to sign in?</a>
+                    <div class="auth-recovery-links">
+                        <a asp-controller="Account" asp-action="ForgotPassword" class="auth-trouble-link">Forgot password?</a>
+                        <a asp-controller="Account" asp-action="ResetStatus" class="auth-trouble-link">Check reset status</a>
+                    </div>
                     <label class="auth-remember-label">
                         <input type="checkbox"
                                class="auth-remember-checkbox"

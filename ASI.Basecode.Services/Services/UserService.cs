@@ -4,6 +4,7 @@ using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.Manager;
 using ASI.Basecode.Services.ServiceModels;
 using ASI.Basecode.Services.ServiceModels.Organizer;
+using ASI.Basecode.Services.ServiceModels.Security;
 using AutoMapper;
 using System;
 using System.Collections.Generic;
@@ -19,12 +20,15 @@ namespace ASI.Basecode.Services.Services
         private readonly IUserRepository _repository;
         private readonly IMapper _mapper;
         private readonly IAuditService _audit;
+        private readonly ISecurityQuestionService _security;
 
-        public UserService(IUserRepository repository, IMapper mapper, IAuditService audit = null)
+        public UserService(IUserRepository repository, IMapper mapper, IAuditService audit = null,
+            ISecurityQuestionService security = null)
         {
             _mapper = mapper;
             _repository = repository;
             _audit = audit;
+            _security = security;
         }
 
         /// <summary>
@@ -255,6 +259,13 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException(passwordError);
             }
 
+            var recoveryError = _security?.ValidateAnswers(model.SecurityAnswers);
+            if (recoveryError != null && !recoveryError.Success)
+            {
+                throw new InvalidDataException(recoveryError.Errors.Values.FirstOrDefault()
+                    ?? "Please complete the account recovery questions.");
+            }
+
             if (!CourseHasOrganization(model.Program))
             {
                 throw new InvalidDataException("Please select a course that has a registered organization.");
@@ -291,6 +302,15 @@ namespace ASI.Basecode.Services.Services
             };
 
             _repository.AddUser(user);
+
+            if (_security != null)
+            {
+                var saved = _security.SaveRegistrationAnswers(RecoveryAccountTypes.User, user.Id, model.SecurityAnswers);
+                if (!saved.Success)
+                {
+                    throw new InvalidDataException(saved.Message ?? "Your account recovery questions could not be saved.");
+                }
+            }
 
             if (!string.IsNullOrWhiteSpace(model.Program))
             {
@@ -419,6 +439,13 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException(passwordError);
             }
 
+            var recoveryError = _security?.ValidateAnswers(model.SecurityAnswers);
+            if (recoveryError != null && !recoveryError.Success)
+            {
+                throw new InvalidDataException(recoveryError.Errors.Values.FirstOrDefault()
+                    ?? "Please complete the account recovery questions.");
+            }
+
             if (_repository.GetOrganizations().Any(o => (o.Status == "Active" || o.Status == "Pending") && o.Course == course))
             {
                 throw new InvalidDataException($"An organization is already registered or pending approval for '{course}'. Each course can only have 1 organization.");
@@ -454,6 +481,15 @@ namespace ASI.Basecode.Services.Services
             };
 
             _repository.AddOrganization(organization);
+
+            if (_security != null)
+            {
+                var saved = _security.SaveRegistrationAnswers(RecoveryAccountTypes.Organization, organization.Id, model.SecurityAnswers);
+                if (!saved.Success)
+                {
+                    throw new InvalidDataException(saved.Message ?? "The account recovery questions could not be saved.");
+                }
+            }
 
             _audit?.Record("Organizations", "Registered", organization.Id,
                 $"Organization {orgName} ({generatedOrgId}) registered for {course} and is pending approval.",

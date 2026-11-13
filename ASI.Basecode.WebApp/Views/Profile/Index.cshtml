@@ -89,6 +89,94 @@
     </form>
 </section>
 
+<section class="sx-card sx-card-pad sx-profile-card sx-password-card">
+    <h2 class="sx-card-title">Account recovery</h2>
+
+    @if (Model.SecurityRecovery.HasTemporaryAnswers)
+    {
+        <div class="sx-notice sx-notice-warning" style="margin-bottom: 12px;">
+            <partial name="_Icon" model='"info"' />
+            <span>Your recovery answers are temporary. Replace them with real answers so you can reset your password without administrator help.</span>
+        </div>
+    }
+
+    <p class="sx-muted-sm">
+        These questions let you reset your password from the sign-in page. Answers are not case-sensitive.
+        Select a question and enter the answer for each row. Choose at least three.
+    </p>
+    <span class="sx-field-error">@Html.ValidationMessage("SecurityRecoveryForm.Answers")</span>
+
+    <form class="sx-form" method="post" asp-controller="Profile" asp-action="SaveSecurityQuestions" novalidate>
+        @Html.AntiForgeryToken()
+
+        @for (var i = 0; i < Model.SecurityRecovery.Questions.Count; i++)
+        {
+            var stored = Model.SecurityRecovery.Questions[i];
+            var posted = Model.SecurityRecoveryForm.Answers != null && Model.SecurityRecoveryForm.Answers.Count > i
+                ? Model.SecurityRecoveryForm.Answers[i]
+                : null;
+            var selectedQuestionId = posted != null && posted.QuestionId > 0 ? posted.QuestionId : stored.QuestionId;
+
+            <label class="sx-field @(ViewData.ModelState.ContainsKey($"SecurityRecoveryForm.Answers[{i}].QuestionId") && ViewData.ModelState[$"SecurityRecoveryForm.Answers[{i}].QuestionId"].Errors.Count > 0 ? "has-error" : "")">
+                <span>Recovery question @(i + 1)</span>
+                <select name="SecurityRecoveryForm.Answers[@i].QuestionId" class="sx-select">
+                    <option value="0">Select a question</option>
+                    @foreach (var option in Model.SecurityRecovery.Options)
+                    {
+                        <option value="@option.Id" selected="@(selectedQuestionId == option.Id)">@option.Text</option>
+                    }
+                </select>
+                <span class="sx-field-error">@Html.ValidationMessage($"SecurityRecoveryForm.Answers[{i}].QuestionId")</span>
+            </label>
+
+            <label class="sx-field @(ViewData.ModelState.ContainsKey($"SecurityRecoveryForm.Answers[{i}].Answer") && ViewData.ModelState[$"SecurityRecoveryForm.Answers[{i}].Answer"].Errors.Count > 0 ? "has-error" : "")">
+                <span>Your answer @(i + 1)</span>
+                <input type="password" name="SecurityRecoveryForm.Answers[@i].Answer" value="@posted?.Answer" autocomplete="off" />
+                <span class="sx-field-error">@Html.ValidationMessage($"SecurityRecoveryForm.Answers[{i}].Answer")</span>
+            </label>
+        }
+
+        @if (Model.SecurityRecovery.Questions.Count < 5)
+        {
+            var i = Model.SecurityRecovery.Questions.Count;
+            var posted = Model.SecurityRecoveryForm.Answers != null && Model.SecurityRecoveryForm.Answers.Count > i
+                ? Model.SecurityRecoveryForm.Answers[i]
+                : null;
+
+            <label class="sx-field">
+                <span>Additional question (optional)</span>
+                <select name="SecurityRecoveryForm.Answers[@i].QuestionId" class="sx-select">
+                    <option value="0">Select a question</option>
+                    @foreach (var option in Model.SecurityRecovery.Options)
+                    {
+                        <option value="@option.Id" selected="@(posted != null && posted.QuestionId == option.Id)">@option.Text</option>
+                    }
+                </select>
+                <span class="sx-field-error">@Html.ValidationMessage($"SecurityRecoveryForm.Answers[{i}].QuestionId")</span>
+            </label>
+            <label class="sx-field">
+                <span>Your answer</span>
+                <input type="password" name="SecurityRecoveryForm.Answers[@i].Answer" value="@posted?.Answer" autocomplete="off" />
+                <span class="sx-field-error">@Html.ValidationMessage($"SecurityRecoveryForm.Answers[{i}].Answer")</span>
+            </label>
+        }
+
+        @if (Model.SecurityRecovery.HasExistingAnswers)
+        {
+            <label class="sx-field @(ViewData.ModelState.ContainsKey("SecurityRecoveryForm.CurrentPassword") && ViewData.ModelState["SecurityRecoveryForm.CurrentPassword"].Errors.Count > 0 ? "has-error" : "")">
+                <span>Current password *</span>
+                <input type="password" name="SecurityRecoveryForm.CurrentPassword" autocomplete="current-password" />
+                <span class="sx-field-error">@Html.ValidationMessage("SecurityRecoveryForm.CurrentPassword")</span>
+            </label>
+        }
+
+        <p class="sx-muted-sm">
+            Changing these questions replaces the previous answers. Enter all answers again before saving.
+        </p>
+        <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Save recovery questions</button>
+    </form>
+</section>
+
 @section Scripts {
     <script>
         // Uploads the profile picture the moment a file is chosen, and shows it straight away

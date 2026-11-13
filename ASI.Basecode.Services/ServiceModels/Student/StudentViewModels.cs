@@ -1,3 +1,4 @@
+using ASI.Basecode.Services.ServiceModels.Security;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -215,6 +216,12 @@ namespace ASI.Basecode.Services.ServiceModels.Student
         public StudentSummaryViewModel Student { get; set; }
         public ProfileFormModel Form { get; set; } = new ProfileFormModel();
         public ChangePasswordModel Password { get; set; } = new ChangePasswordModel();
+
+        /// <summary>Current recovery questions and the curated choices.</summary>
+        public SecurityQuestionsFormViewModel SecurityRecovery { get; set; } = new SecurityQuestionsFormViewModel();
+
+        /// <summary>Posted by the Account recovery form.</summary>
+        public SecurityQuestionSetupModel SecurityRecoveryForm { get; set; } = new SecurityQuestionSetupModel();
     }
 
     /// <summary>Outcome of an action such as register, cancel or save profile.</summary>

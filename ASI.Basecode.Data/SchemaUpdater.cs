@@ -265,7 +265,125 @@ namespace ASI.Basecode.Data
                                   WHERE parent_object_id = OBJECT_ID(N'dbo.events')
                                     AND name = N'CK_events_capacity_max')
               ALTER TABLE dbo.events WITH NOCHECK ADD CONSTRAINT CK_events_capacity_max
-                  CHECK (capacity BETWEEN 1 AND 100000)"
+                  CHECK (capacity BETWEEN 1 AND 100000)",
+
+            // ------------------------------------------------ account recovery (security questions)
+            @"IF OBJECT_ID(N'dbo.security_questions', N'U') IS NULL
+              BEGIN
+                  CREATE TABLE dbo.security_questions (
+                      id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_security_questions PRIMARY KEY,
+                      code NVARCHAR(50) NOT NULL,
+                      question_text NVARCHAR(255) NOT NULL,
+                      is_active BIT NOT NULL CONSTRAINT DF_security_questions_active DEFAULT (1),
+                      sort_order INT NOT NULL CONSTRAINT DF_security_questions_sort DEFAULT (0),
+                      created_time DATETIME2 NOT NULL CONSTRAINT DF_security_questions_created DEFAULT (SYSUTCDATETIME()),
+                      updated_time DATETIME2 NOT NULL CONSTRAINT DF_security_questions_updated DEFAULT (SYSUTCDATETIME())
+                  );
+                  CREATE UNIQUE INDEX UQ_security_questions_code ON dbo.security_questions (code);
+                  CREATE INDEX IX_security_questions_active_sort ON dbo.security_questions (is_active, sort_order);
+              END",
+
+            @"IF OBJECT_ID(N'dbo.account_security_answers', N'U') IS NULL
+              BEGIN
+                  CREATE TABLE dbo.account_security_answers (
+                      id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_account_security_answers PRIMARY KEY,
+                      account_type NVARCHAR(20) NOT NULL,
+                      user_id INT NULL,
+                      organization_id INT NULL,
+                      question_id INT NOT NULL,
+                      answer_hash NVARCHAR(255) NOT NULL,
+                      position INT NOT NULL,
+                      is_temporary BIT NOT NULL CONSTRAINT DF_account_security_answers_temp DEFAULT (0),
+                      created_time DATETIME2 NOT NULL CONSTRAINT DF_account_security_answers_created DEFAULT (SYSUTCDATETIME()),
+                      updated_time DATETIME2 NOT NULL CONSTRAINT DF_account_security_answers_updated DEFAULT (SYSUTCDATETIME()),
+                      CONSTRAINT CK_account_security_answers_account CHECK (
+                          (account_type = N'User' AND user_id IS NOT NULL AND organization_id IS NULL)
+                          OR (account_type = N'Organization' AND organization_id IS NOT NULL AND user_id IS NULL)),
+                      CONSTRAINT FK_account_security_answers_question FOREIGN KEY (question_id) REFERENCES dbo.security_questions (id),
+                      CONSTRAINT FK_account_security_answers_user FOREIGN KEY (user_id) REFERENCES dbo.users (id),
+                      CONSTRAINT FK_account_security_answers_organization FOREIGN KEY (organization_id) REFERENCES dbo.organizations (id)
+                  );
+                  CREATE INDEX IX_account_security_answers_user ON dbo.account_security_answers (account_type, user_id);
+                  CREATE INDEX IX_account_security_answers_org ON dbo.account_security_answers (account_type, organization_id);
+              END",
+
+            @"IF OBJECT_ID(N'dbo.password_reset_requests', N'U') IS NULL
+              BEGIN
+                  CREATE TABLE dbo.password_reset_requests (
+                      id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_password_reset_requests PRIMARY KEY,
+                      account_type NVARCHAR(20) NOT NULL,
+                      user_id INT NULL,
+                      organization_id INT NULL,
+                      proposed_password NVARCHAR(255) NOT NULL,
+                      questions_verified BIT NOT NULL CONSTRAINT DF_password_reset_requests_verified DEFAULT (0),
+                      reference_code NVARCHAR(20) NOT NULL,
+                      status NVARCHAR(20) NOT NULL CONSTRAINT DF_password_reset_requests_status DEFAULT (N'Pending'),
+                      request_note NVARCHAR(500) NULL,
+                      requested_time DATETIME2 NOT NULL CONSTRAINT DF_password_reset_requests_requested DEFAULT (SYSUTCDATETIME()),
+                      expires_time DATETIME2 NOT NULL,
+                      reviewed_by INT NULL,
+                      reviewed_time DATETIME2 NULL,
+                      review_note NVARCHAR(500) NULL,
+                      created_time DATETIME2 NOT NULL CONSTRAINT DF_password_reset_requests_created DEFAULT (SYSUTCDATETIME()),
+                      updated_time DATETIME2 NOT NULL CONSTRAINT DF_password_reset_requests_updated DEFAULT (SYSUTCDATETIME()),
+                      CONSTRAINT CK_password_reset_requests_account CHECK (
+                          (account_type = N'User' AND user_id IS NOT NULL AND organization_id IS NULL)
+                          OR (account_type = N'Organization' AND organization_id IS NOT NULL AND user_id IS NULL)),
+                      CONSTRAINT CK_password_reset_requests_status CHECK (
+                          status IN (N'Pending', N'Approved', N'Rejected', N'Completed', N'Expired', N'Cancelled', N'Superseded')),
+                      CONSTRAINT FK_password_reset_requests_user FOREIGN KEY (user_id) REFERENCES dbo.users (id),
+                      CONSTRAINT FK_password_reset_requests_organization FOREIGN KEY (organization_id) REFERENCES dbo.organizations (id),
+                      CONSTRAINT FK_password_reset_requests_reviewer FOREIGN KEY (reviewed_by) REFERENCES dbo.users (id)
+                  );
+                  CREATE UNIQUE INDEX UQ_password_reset_requests_reference ON dbo.password_reset_requests (reference_code);
+                  CREATE INDEX IX_password_reset_requests_status ON dbo.password_reset_requests (status, requested_time DESC);
+                  CREATE INDEX IX_password_reset_requests_user ON dbo.password_reset_requests (account_type, user_id);
+                  CREATE INDEX IX_password_reset_requests_org ON dbo.password_reset_requests (account_type, organization_id);
+              END",
+
+            @"IF OBJECT_ID(N'dbo.password_reset_attempts', N'U') IS NULL
+              BEGIN
+                  CREATE TABLE dbo.password_reset_attempts (
+                      id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_password_reset_attempts PRIMARY KEY,
+                      account_type NVARCHAR(20) NOT NULL,
+                      user_id INT NULL,
+                      organization_id INT NULL,
+                      failed_count INT NOT NULL CONSTRAINT DF_password_reset_attempts_failed DEFAULT (0),
+                      locked_until DATETIME2 NULL,
+                      updated_time DATETIME2 NOT NULL CONSTRAINT DF_password_reset_attempts_updated DEFAULT (SYSUTCDATETIME())
+                  );
+                  CREATE UNIQUE INDEX UQ_password_reset_attempts_account
+                      ON dbo.password_reset_attempts (account_type, user_id, organization_id);
+              END",
+
+            // Curated recovery questions. The codes are stable so the legacy backfill can reuse them.
+            @"IF OBJECT_ID(N'dbo.security_questions', N'U') IS NOT NULL
+              BEGIN
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'first_pet')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'first_pet', N'What was the name of your first pet?', 1, 10);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'childhood_street')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'childhood_street', N'What was the name of the street you grew up on?', 1, 20);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'first_phone')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'first_phone', N'What was the make and model of your first phone?', 1, 30);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'first_teacher')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'first_teacher', N'What was the name of your first elementary school teacher?', 1, 40);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'family_nickname')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'family_nickname', N'What nickname does your family use for you?', 1, 50);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'first_concert')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'first_concert', N'What was the first concert you attended?', 1, 60);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'childhood_friend')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'childhood_friend', N'What was the name of your childhood best friend?', 1, 70);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'first_job')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'first_job', N'What was the name of the company at your first job?', 1, 80);
+              END"
         };
 
         /// <summary>
