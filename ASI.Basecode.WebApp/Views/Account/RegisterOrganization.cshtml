@@ -50,16 +50,7 @@
                 Each course is limited to <strong>1 organization</strong>. Your <strong>Organization ID</strong> is generated upon creation for signing in.
             </p>
         </div>
-
-        <!-- Auto-generated Organization ID preview -->
-        <div class="reg-org-id-preview">
-            <div class="reg-org-id-info">
-                <span class="reg-org-id-label">Generated Organization Login ID (Preview)</span>
-                <strong class="reg-org-id-value" id="orgIdPreview">@(Model?.GeneratedOrganizationId ?? "ORG-BSCS-1001")</strong>
-            </div>
-            <span class="reg-org-id-badge">Auto-generated on creation</span>
-        </div>
-
+        
         <form method="post" action="/Account/RegisterOrganization" id="registerOrgForm" class="reg-form">
             @Html.AntiForgeryToken()
 
@@ -236,27 +227,6 @@
 
             setupPasswordToggle('togglePasswordBtn', 'Password', 'pwdEyeOff', 'pwdEyeOn');
             setupPasswordToggle('toggleConfirmPasswordBtn', 'ConfirmPassword', 'cpwdEyeOff', 'cpwdEyeOn');
-
-            // Update Organization ID preview when Course changes
-            var courseSelect = document.getElementById('Course');
-            var orgIdPreview = document.getElementById('orgIdPreview');
-            var suffix = '@((Model?.GeneratedOrganizationId ?? "ORG-BSCS-1001").Split('-').LastOrDefault() ?? "1001")';
-
-            var acronyms = {
-                'Bachelor of Science in Computer Science': 'BSCS',
-                'Bachelor of Science in Information Technology': 'BSIT',
-                'Bachelor of Science in Information Systems': 'BSIS',
-                'Bachelor of Science in Software Engineering': 'BSSE',
-                'Bachelor of Science in Computer Engineering': 'BSCPE',
-                'Bachelor of Science in Business Administration': 'BSBA'
-            };
-
-            if (courseSelect && orgIdPreview) {
-                courseSelect.addEventListener('change', function () {
-                    var code = acronyms[courseSelect.value] || 'ORG';
-                    orgIdPreview.textContent = 'ORG-' + code + '-' + suffix;
-                });
-            }
 
             var errorMessage = '@TempData["ErrorMessage"]';
             if (errorMessage) {
