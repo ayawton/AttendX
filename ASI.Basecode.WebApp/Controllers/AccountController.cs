@@ -245,14 +245,6 @@ namespace ASI.Basecode.WebApp.Controllers
 
         [HttpGet]
         [AllowAnonymous]
-        public IActionResult CheckAccountType(string id)
-        {
-            var accountType = _userService.IdentifyAccountById(id, out var label);
-            return Json(new { accountType = accountType ?? "", label = label ?? "" });
-        }
-
-        [HttpGet]
-        [AllowAnonymous]
         public IActionResult AccessDenied()
         {
             return View();

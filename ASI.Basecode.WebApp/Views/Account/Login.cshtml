@@ -105,7 +105,6 @@
                 <div class="auth-form-group">
                     <div class="auth-label-row">
                         <label class="auth-field-label" for="UserId">Student ID / Organization ID</label>
-                        <span id="accountTypeBadge" class="auth-role-badge" style="display:none;"></span>
                     </div>
                     <div class="auth-input-wrapper" id="userIdWrapper">
                         <span class="auth-field-icon">
@@ -215,68 +214,6 @@
                     copyBtn.textContent = 'Copied!';
                     setTimeout(function () { copyBtn.textContent = 'Copy ID'; }, 2000);
                 });
-            }
-
-            // Live Account Type Identification (Student, Staff, or Organizer)
-            var userIdInput = document.getElementById('UserId');
-            var badge = document.getElementById('accountTypeBadge');
-            var valMsg = document.getElementById('userIdValMsg');
-            var debounceTimer = null;
-
-            function renderBadge(type, label) {
-                if (!badge) return;
-                if (!type) {
-                    badge.style.display = 'none';
-                    badge.className = 'auth-role-badge';
-                    return;
-                }
-                badge.style.display = 'inline-flex';
-                badge.className = 'auth-role-badge auth-role-' + type.toLowerCase();
-                badge.textContent = label;
-            }
-
-            function inspectUserId() {
-                if (!userIdInput) return;
-                var val = userIdInput.value.trim();
-                if (!val) {
-                    renderBadge('', '');
-                    return;
-                }
-
-                if (val.indexOf('@@') !== -1) {
-                    renderBadge('invalidemail', 'Email login disabled');
-                    if (valMsg) valMsg.textContent = 'Please use your Student ID Number or Organization ID instead of email.';
-                    return;
-                } else if (valMsg && valMsg.textContent.indexOf('Please use your Student ID') !== -1) {
-                    valMsg.textContent = '';
-                }
-
-                // Instant client-side preview before server verification completes
-                if (val.toUpperCase().indexOf('ORG-') === 0) {
-                    renderBadge('organizer', 'Organizer Account');
-                } else {
-                    renderBadge('student', 'Checking ID...');
-                }
-
-                clearTimeout(debounceTimer);
-                debounceTimer = setTimeout(function () {
-                    fetch('/Account/CheckAccountType?id=' + encodeURIComponent(val))
-                        .then(function (r) { return r.json(); })
-                        .then(function (data) {
-                            if (data && data.accountType) {
-                                renderBadge(data.accountType, data.label);
-                            }
-                        })
-                        .catch(function () { });
-                }, 200);
-            }
-
-            if (userIdInput) {
-                userIdInput.addEventListener('input', inspectUserId);
-                userIdInput.addEventListener('blur', inspectUserId);
-                if (userIdInput.value) {
-                    inspectUserId();
-                }
             }
 
             // Check for notifications and display Toastr

@@ -11,7 +11,6 @@ namespace ASI.Basecode.Services.Interfaces
         LoginResult AuthenticateUser(string userid, string password, ref User user);
         string GetLoginBlockReason(string userId, string password);
         string ResolveAccountRole(User user, out string organizationName);
-        string IdentifyAccountById(string loginId, out string accountLabel);
         void AddUser(UserViewModel model);
         string AddOrganizationAccount(OrganizationRegisterViewModel model);
         string GenerateOrganizationId(string course = null);
