@@ -136,6 +136,18 @@ html, body { margin: 0; padding: 0; }
 .sx-user-text strong { font-size: 13px; font-weight: 600; }
 .sx-user-text small { font-size: 11px; color: var(--sx-muted); }
 
+/* ---------- Top bar profile dropdown (all roles) ---------- */
+.sx-user-menu { position: relative; }
+.sx-user-toggle { background: none; border: 0; padding: 4px 6px; border-radius: 8px; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.sx-user-toggle:hover { background: var(--sx-grey-cover); }
+.sx-user-caret { display: grid; place-items: center; color: var(--sx-muted); }
+.sx-user-caret .sx-icon { width: 16px; height: 16px; transition: transform .15s ease; }
+.sx-user-toggle[aria-expanded="true"] .sx-user-caret .sx-icon { transform: rotate(180deg); }
+.sx-user-dropdown { position: absolute; top: calc(100% + 6px); right: 0; min-width: 160px; background: var(--sx-card); border: 1px solid var(--sx-border); border-radius: 8px; box-shadow: 0 6px 18px rgba(17, 37, 50, 0.12); padding: 6px; z-index: 50; }
+.sx-user-dropdown[hidden] { display: none; }
+.sx-user-dropdown a { display: block; padding: 9px 12px; border-radius: 6px; font-size: 13px; color: var(--sx-text); text-decoration: none; }
+.sx-user-dropdown a:hover { background: var(--sx-mint); color: var(--sx-teal); }
+
 /* ---------- Typography helpers ---------- */
 
 .sx-h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }

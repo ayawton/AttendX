@@ -25,12 +25,21 @@
 <header class="sx-topbar">
     <span class="sx-topbar-title">Organization workspace</span>
     <div class="sx-topbar-right">
-        <a class="sx-user" asp-controller="Organizer" asp-action="@profileAction">
-            <span class="sx-avatar">@initials</span>
-            <span class="sx-user-text">
-                <strong>@fullName</strong>
-                <small>@roleText</small>
-            </span>
-        </a>
+        <div class="sx-user-menu">
+            <button type="button" class="sx-user sx-user-toggle" id="userMenuToggle" aria-haspopup="true" aria-expanded="false">
+                <span class="sx-avatar">@initials</span>
+                <span class="sx-user-text">
+                    <strong>@fullName</strong>
+                    <small>@roleText</small>
+                </span>
+                <span class="sx-user-caret"><partial name="_Icon" model='"chevron-down"' /></span>
+            </button>
+            <div class="sx-user-dropdown" id="userMenuDropdown" hidden>
+                <a asp-controller="Organizer" asp-action="@profileAction">My Profile</a>
+                <a asp-controller="Account" asp-action="SignOutUser">Logout</a>
+            </div>
+        </div>
     </div>
 </header>
+
+<script src="~/js/topbar-menu.js" asp-append-version="true"></script>
