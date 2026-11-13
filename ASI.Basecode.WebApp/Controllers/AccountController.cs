@@ -56,13 +56,7 @@ namespace ASI.Basecode.WebApp.Controllers
             this._sessionManager.Clear();
             this._session.SetString("SessionId", System.Guid.NewGuid().ToString());
 
-            var model = new LoginViewModel();
-            if (TempData.Peek("GeneratedOrgId") is string generatedOrgId && !string.IsNullOrWhiteSpace(generatedOrgId))
-            {
-                model.UserId = generatedOrgId;
-            }
-
-            return this.View(model);
+            return this.View(new LoginViewModel());
         }
 
         [HttpPost]
@@ -71,13 +65,6 @@ namespace ASI.Basecode.WebApp.Controllers
         public async Task<IActionResult> Login(LoginViewModel model, string returnUrl)
         {
             this._session.SetString("HasSession", "Exist");
-
-            if (!string.IsNullOrWhiteSpace(model?.UserId) && model.UserId.Contains("@"))
-            {
-                ModelState.AddModelError(nameof(model.UserId), "Email login is disabled. Please sign in using your Student ID Number or Organization ID.");
-                TempData["ErrorMessage"] = "Email login is disabled. Use your Student ID or Organization ID.";
-                return View(model);
-            }
 
             if (!ModelState.IsValid)
             {
@@ -114,7 +101,7 @@ namespace ASI.Basecode.WebApp.Controllers
 
                 if (string.Equals(accountRole, "Organizer", StringComparison.OrdinalIgnoreCase))
                 {
-                    TempData["SuccessMessage"] = $"Signed in as Organizer Account ({organizationName ?? displayName}).";
+                    TempData["OrganizerSignInMessage"] = $"Signed in as {organizationName ?? displayName}. Your organization ID is {user.StudentNumber}.";
                     return RedirectToAction("Index", "Organizer");
                 }
 
@@ -142,7 +129,7 @@ namespace ASI.Basecode.WebApp.Controllers
             else
             {
                 var blockReason = _userService.GetLoginBlockReason(model.UserId, model.Password);
-                TempData["ErrorMessage"] = blockReason ?? "Incorrect Student ID / Organization ID or Password.";
+                TempData["ErrorMessage"] = blockReason ?? "The sign-in details did not match an account.";
                 _audit.Record("Security", "Sign-in failed", 0,
                     $"Failed sign-in attempt for '{model.UserId}'. Reason: {blockReason ?? "Incorrect credentials"}.", null);
                 return View(model);
@@ -204,7 +191,6 @@ namespace ASI.Basecode.WebApp.Controllers
         {
             var model = new OrganizationRegisterViewModel
             {
-                GeneratedOrganizationId = _userService.GenerateOrganizationId("Bachelor of Science in Computer Science"),
                 TakenCourses = _userService.GetTakenCourses()
             };
             return View(model);
@@ -216,7 +202,6 @@ namespace ASI.Basecode.WebApp.Controllers
         public IActionResult RegisterOrganization(OrganizationRegisterViewModel model)
         {
             model.TakenCourses = _userService.GetTakenCourses();
-            model.GeneratedOrganizationId = _userService.GenerateOrganizationId(model.Course);
 
             if (!ModelState.IsValid)
             {
@@ -225,10 +210,8 @@ namespace ASI.Basecode.WebApp.Controllers
 
             try
             {
-                var generatedOrgId = _userService.AddOrganizationAccount(model);
-                TempData["GeneratedOrgId"] = generatedOrgId;
-                TempData["GeneratedOrgName"] = model.OrganizationName;
-                TempData["SuccessMessage"] = $"Organization registration submitted! Your Organization ID is {generatedOrgId}. Your account is pending approval by the System Administrator before you can sign in.";
+                _userService.AddOrganizationAccount(model);
+                TempData["SuccessMessage"] = "Organization registration submitted. Once approved, sign in with your organization contact email and password.";
                 return RedirectToAction("Login", "Account");
             }
             catch (InvalidDataException ex)

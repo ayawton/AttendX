@@ -57,45 +57,47 @@
 </form>
 
 <div class="sx-card ox-table-card">
-    <table class="ox-table">
-        <thead>
-            <tr>
-                <th>Student ID</th>
-                <th>Student</th>
-                <th>Academic program</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.Students == null || Model.Students.Count == 0)
-            {
+    <div class="sx-table-scroll" role="region" aria-label="Walk-in registration candidates" tabindex="0">
+        <table class="ox-table">
+            <thead>
                 <tr>
-                    <td colspan="4" style="text-align: center; padding: 28px; color: #64748b;">
-                        No registered student accounts found.
-                    </td>
+                    <th>Student ID</th>
+                    <th>Student</th>
+                    <th>Academic program</th>
+                    <th>Action</th>
                 </tr>
-            }
-            else
-            {
-                @foreach (var student in Model.Students)
+            </thead>
+            <tbody>
+                @if (Model.Students == null || Model.Students.Count == 0)
                 {
                     <tr>
-                        <td class="sx-mono">@student.StudentNumber</td>
-                        <td>@student.FullName</td>
-                        <td>@student.Program</td>
-                        <td>
-                            <form method="post" asp-controller="Organizer" asp-action="RegisterWalkInStudent" style="display:inline;">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="eventId" value="@Model.CurrentEvent.Id" />
-                                <input type="hidden" name="studentNumber" value="@student.StudentNumber" />
-                                <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm" @(Model.CurrentEvent.Id == 0 || Model.CurrentEvent.AvailableCapacity <= 0 ? "disabled" : null)>Register student</button>
-                            </form>
+                        <td colspan="4" style="text-align: center; padding: 28px; color: #64748b;">
+                            No registered student accounts found.
                         </td>
                     </tr>
                 }
-            }
-        </tbody>
-    </table>
+                else
+                {
+                    @foreach (var student in Model.Students)
+                    {
+                        <tr>
+                            <td class="sx-mono">@student.StudentNumber</td>
+                            <td>@student.FullName</td>
+                            <td>@student.Program</td>
+                            <td>
+                                <form method="post" asp-controller="Organizer" asp-action="RegisterWalkInStudent" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="eventId" value="@Model.CurrentEvent.Id" />
+                                    <input type="hidden" name="studentNumber" value="@student.StudentNumber" />
+                                    <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm" @(Model.CurrentEvent.Id == 0 || Model.CurrentEvent.AvailableCapacity <= 0 ? "disabled" : null)>Register student</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
 
     <div class="ox-table-footer">
         <span class="ox-table-count">@(Model.TotalRecords == 0 ? "0" : $"1–{Model.TotalRecords}") of @Model.TotalRecords records</span>

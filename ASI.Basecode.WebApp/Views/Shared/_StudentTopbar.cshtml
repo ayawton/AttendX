@@ -3,7 +3,10 @@
     var shell = ViewData["Shell"] as ShellViewModel ?? new ShellViewModel { FullName = "Student", Initials = "?", Role = "Student" };
 }
 <header class="sx-topbar">
-    <span class="sx-topbar-title">Student workspace</span>
+    <div class="sx-topbar-start">
+        <partial name="_WorkspaceMenuButton" />
+        <span class="sx-topbar-title">Student workspace</span>
+    </div>
     <div class="sx-topbar-right">
         <a class="sx-bell" asp-controller="Notifications" asp-action="Index" aria-label="Notifications@(shell.UnreadNotifications > 0 ? " (" + shell.UnreadNotifications + " unread)" : "")">
             <partial name="_Icon" model='"bell"' />

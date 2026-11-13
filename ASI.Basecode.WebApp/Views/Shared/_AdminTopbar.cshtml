@@ -11,7 +11,10 @@
         : (fullName.Length >= 2 ? fullName.Substring(0, 2).ToUpperInvariant() : "SA");
 }
 <header class="sx-topbar">
-    <span class="sx-topbar-title">System administration</span>
+    <div class="sx-topbar-start">
+        <partial name="_WorkspaceMenuButton" />
+        <span class="sx-topbar-title">System administration</span>
+    </div>
     <div class="sx-topbar-right">
         <div class="sx-user-menu">
             <button type="button" class="sx-user sx-user-toggle" id="userMenuToggle" aria-haspopup="true" aria-expanded="false">

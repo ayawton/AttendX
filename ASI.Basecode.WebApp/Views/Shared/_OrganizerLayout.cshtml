@@ -13,14 +13,18 @@
 </head>
 <body class="sx-body">
     <div class="sx-shell">
+        <partial name="_OrganizerTopbar" />
         <partial name="_OrganizerSidebar" />
 
         <div class="sx-main">
-            <partial name="_OrganizerTopbar" />
-
             @RenderSection("Banner", required: false)
 
             <main class="sx-content" role="main">
+                @if (TempData["OrganizerSignInMessage"] is string signInMessage)
+                {
+                    <p class="sx-notice sx-notice-success ox-sign-in-message" role="status">@signInMessage</p>
+                }
+
                 @RenderBody()
 
                 <p class="sx-footnote">All event times are shown in Philippine time (PHT, UTC+8). Sample organizations and records are illustrative.</p>
@@ -28,6 +32,8 @@
         </div>
     </div>
 
+    <partial name="_WorkspaceMenuDialog" />
+    <script src="~/js/workspace.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>

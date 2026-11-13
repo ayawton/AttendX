@@ -12,14 +12,13 @@ body.login-page-body {
     background-color: #ffffff;
     color: #0f172a;
     min-height: 100vh;
-    overflow-x: hidden;
 }
 
 /* Two-column Landing Layout */
 .auth-landing-wrapper {
     display: flex;
     min-height: 100vh;
-    width: 100vw;
+    width: 100%;
     background-color: #ffffff;
 }
 
@@ -39,6 +38,8 @@ body.login-page-body {
 .brand-logo-container {
     display: inline-flex;
     align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
     text-decoration: none;
     user-select: none;
 }
@@ -243,6 +244,7 @@ body.login-page-body {
 
 .auth-text-input {
     flex: 1;
+    min-width: 0;
     border: none;
     outline: none;
     background: transparent;
@@ -296,9 +298,17 @@ body.login-page-body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 12px;
     margin-top: 2px;
     margin-bottom: 28px;
     font-size: 13.5px;
+}
+
+.auth-options-row .auth-remember-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
 }
 
 .auth-trouble-link {
@@ -421,38 +431,30 @@ body.login-page-body {
     }
 
     .auth-brand-panel {
-        padding: 40px 32px;
+        padding: 20px clamp(16px, 5vw, 32px);
         min-height: auto;
     }
 
-    .brand-main-content {
-        margin: 28px 0;
-        max-width: 100%;
-    }
-
-    .brand-hero-title {
-        font-size: 32px;
+    .brand-main-content, .brand-footer {
+        display: none;
     }
 
     .auth-form-panel {
-        padding: 40px 24px 60px 24px;
+        padding: 32px clamp(16px, 5vw, 24px) 48px;
         min-height: auto;
     }
+
+    .auth-text-input { min-height: 36px; font-size: 16px; }
+    .auth-password-toggle-btn { min-width: 44px; min-height: 44px; }
 }
 
 @media (max-width: 480px) {
-    .brand-hero-title {
-        font-size: 28px;
-    }
-
     .auth-header-title {
         font-size: 28px;
     }
 
     .auth-options-row {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
+        margin-bottom: 18px;
     }
 }
 
@@ -461,16 +463,17 @@ body.login-page-body {
    ========================================================================== */
 .reg-page-wrapper {
     min-height: 100vh;
-    width: 100vw;
+    min-height: 100dvh;
+    width: 100%;
     background-color: #eaf4f1;
     position: relative;
     overflow-x: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     box-sizing: border-box;
-    padding: 90px 20px 48px 20px;
+    padding: clamp(12px, 3vw, 32px) clamp(12px, 4vw, 32px) 40px;
+    gap: clamp(12px, 2vw, 24px);
 }
 
 /* Background Decorative Ripple Pattern (Green Hue) */
@@ -524,22 +527,22 @@ body.login-page-body {
 
 /* Top Bar: Brand Logo & Back to Home */
 .reg-top-bar {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    position: relative;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    padding: 28px 48px;
-    box-sizing: border-box;
-    z-index: 10;
+    gap: 4px 12px;
+    width: 100%;
+    max-width: 660px;
+    z-index: 2;
 }
 
 .reg-back-link {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
     font-size: 14px;
     font-weight: 600;
     color: #1e293b;
@@ -566,7 +569,7 @@ body.login-page-body {
     box-shadow: 0 16px 40px -12px rgba(15, 118, 110, 0.09), 0 0 1px rgba(0, 0, 0, 0.05);
     width: 100%;
     max-width: 660px;
-    padding: 44px 50px 38px 50px;
+    padding: clamp(18px, 5vw, 42px);
     box-sizing: border-box;
     position: relative;
     z-index: 5;
@@ -575,7 +578,7 @@ body.login-page-body {
 /* Card Header */
 .reg-title {
     font-family: 'Inter', sans-serif;
-    font-size: 32px;
+    font-size: clamp(1.5rem, 4.4vw, 2rem);
     font-weight: 800;
     color: #0b131f;
     margin: 0 0 6px 0;
@@ -586,7 +589,7 @@ body.login-page-body {
     font-size: 14px;
     color: #4b5563;
     line-height: 1.45;
-    margin: 0 0 26px 0;
+    margin: 0 0 20px;
     font-weight: 400;
 }
 
@@ -594,19 +597,19 @@ body.login-page-body {
 .reg-form {
     display: flex;
     flex-direction: column;
+    gap: 16px;
 }
 
 .reg-form-grid-2 {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-    margin-bottom: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
 }
 
 .reg-form-group {
     display: flex;
     flex-direction: column;
-    margin-bottom: 14px;
+    min-width: 0;
     position: relative;
 }
 
@@ -804,7 +807,9 @@ body.login-page-body {
 
 .reg-submit-btn {
     width: 250px;
-    height: 44px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
     background-color: #0f766e;
     color: #ffffff;
     border: none;
@@ -817,12 +822,15 @@ body.login-page-body {
     display: flex;
     align-items: center;
     justify-content: center;
+    text-align: center;
+    text-decoration: none;
     transition: background-color 0.18s ease, transform 0.08s ease, box-shadow 0.18s ease;
     box-shadow: 0 1px 2px rgba(15, 118, 110, 0.15);
 }
 
 .reg-submit-btn:hover {
     background-color: #0d665f;
+    color: #fff;
     box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
 }
 
@@ -863,30 +871,10 @@ body.login-page-body {
 
 /* Responsive Styles for Registration */
 @media (max-width: 680px) {
-    .reg-page-wrapper {
-        padding: 20px 16px 36px 16px;
-        justify-content: flex-start;
-    }
-
-    .reg-top-bar {
-        position: static;
-        padding: 0 0 20px 0;
-        width: 100%;
-        max-width: 660px;
-    }
-
-    .reg-card {
-        padding: 30px 20px 28px 20px;
-        border-radius: 20px;
-    }
+    .reg-card { border-radius: 16px; }
 
     .reg-form-grid-2 {
-        grid-template-columns: 1fr;
-        gap: 14px;
-    }
-
-    .reg-title {
-        font-size: 26px;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .reg-submit-btn {
@@ -894,114 +882,6 @@ body.login-page-body {
     }
 }
 
-
-/* ==========================================================================
-   Account Type Identification, Organization ID Banner & Registration Tabs
-   ========================================================================== */
-.auth-label-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 7px;
-}
-
-.auth-label-row .auth-field-label {
-    margin-bottom: 0;
-}
-
-.auth-role-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 9px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: -0.1px;
-    line-height: 1.2;
-}
-
-.auth-role-student {
-    background-color: #e6f4f1;
-    color: #0f766e;
-}
-
-.auth-role-staff {
-    background-color: #fef3c7;
-    color: #b45309;
-}
-
-.auth-role-admin {
-    background-color: #ede9fe;
-    color: #5b21b6;
-}
-
-.auth-role-organizer {
-    background-color: #dbeafe;
-    color: #1d4ed8;
-}
-
-.auth-role-invalidemail {
-    background-color: #fee2e2;
-    color: #dc2626;
-}
-
-.auth-org-id-banner {
-    background-color: #ecfdf5;
-    border: 1.5px solid #0f766e;
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 22px;
-}
-
-.auth-org-id-banner-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 13.5px;
-    color: #065f46;
-    margin-bottom: 4px;
-}
-
-.auth-org-id-banner-desc {
-    font-size: 12.5px;
-    color: #047857;
-    margin: 0 0 10px 0;
-}
-
-.auth-org-id-box {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background-color: #ffffff;
-    border: 1px solid #a7f3d0;
-    border-radius: 8px;
-    padding: 8px 12px;
-}
-
-.auth-org-id-box code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 15px;
-    font-weight: 800;
-    color: #0f766e;
-    letter-spacing: 0.4px;
-}
-
-.auth-copy-btn {
-    background-color: #0f766e;
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    padding: 5px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.auth-copy-btn:hover {
-    background-color: #0d665f;
-}
 
 .auth-registration-choices {
     margin-top: 20px;
@@ -1039,12 +919,12 @@ body.login-page-body {
 /* Registration Account Type Switcher Tabs */
 .reg-type-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     background-color: #f1f5f9;
     padding: 5px;
     border-radius: 12px;
-    margin-bottom: 22px;
+    margin-bottom: 20px;
 }
 
 .reg-type-tab {
@@ -1052,6 +932,8 @@ body.login-page-body {
     align-items: center;
     justify-content: center;
     padding: 10px 14px;
+    min-height: 44px;
+    text-align: center;
     border-radius: 8px;
     font-size: 13.5px;
     font-weight: 700;
@@ -1064,54 +946,10 @@ body.login-page-body {
     color: #0f172a;
 }
 
-.reg-type-tab.is-active {
+.reg-type-tab[aria-current="page"] {
     background-color: #ffffff;
     color: #0f766e;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-}
-
-/* Organization ID Preview Box on Organization Registration */
-.reg-org-id-preview {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background-color: #f0fdf9;
-    border: 1px dashed #0f766e;
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 18px;
-}
-
-.reg-org-id-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.reg-org-id-label {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-.reg-org-id-value {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 16px;
-    font-weight: 800;
-    color: #0f766e;
-}
-
-.reg-org-id-badge {
-    font-size: 12px;
-    font-weight: 600;
-    color: #0f766e;
-    background-color: #ccfbf1;
-    padding: 4px 10px;
-    border-radius: 999px;
-    white-space: nowrap;
 }
 
 .reg-textarea {
@@ -1132,4 +970,43 @@ body.login-page-body {
     outline: none;
     border-color: #0f766e;
     box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+@media (max-width: 680px) {
+    .reg-type-tab { padding-inline: 6px; }
+    .reg-input, .reg-select, .reg-textarea { font-size: 16px; }
+    .reg-input, .reg-select, .reg-pwd-toggle { min-height: 44px; }
+    .reg-input-with-icon .reg-input { padding-inline-end: 48px; }
+    .reg-pwd-toggle { right: 2px; min-width: 44px; }
+}
+
+.account-message {
+    margin-block: 0 16px;
+    padding: 10px 12px;
+    border: 1px solid;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.account-message-error { color: #9f2424; background: #fff2f2; border-color: #f6c6c6; }
+.account-message-success { color: #145b47; background: #e6f4ee; border-color: #b8e2d2; }
+
+.reg-recovery-card {
+    overflow-wrap: anywhere;
+}
+
+.reg-recovery-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 16px;
+}
+
+.reg-recovery-links .reg-login-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-inline-start: 0;
 }

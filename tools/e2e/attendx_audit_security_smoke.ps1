@@ -122,7 +122,7 @@ DELETE FROM events WHERE title = 'Smoke Foreign Event';
         $anonymous = New-WebSession
         try {
             $response = Invoke-Page $anonymous $path
-            Add-Result ($response.Content -match 'name="Password"' -and $response.Content -match 'Student ID / Organization ID') "Anonymous $path redirects to sign-in"
+            Add-Result ($response.Content -match 'name="Password"' -and $response.Content -match 'name="UserId"') "Anonymous $path redirects to sign-in"
         } catch {
             Add-Result $false "Anonymous $path failed: $($_.Exception.Message)"
         }

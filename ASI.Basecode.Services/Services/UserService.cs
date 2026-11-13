@@ -28,8 +28,7 @@ namespace ASI.Basecode.Services.Services
         }
 
         /// <summary>
-        /// Authenticates a user strictly by Student ID Number (in dbo.users) or
-        /// generated Organization ID (in dbo.organizations). Email login is disabled.
+        /// Authenticates individuals by student ID and organizations by contact email or organization ID.
         /// </summary>
         public LoginResult AuthenticateUser(string userId, string password, ref User user)
         {
@@ -41,29 +40,19 @@ namespace ASI.Basecode.Services.Services
 
             var cleanUserId = userId.Trim();
 
-            if (cleanUserId.Contains("@"))
-            {
-                return LoginResult.Failed;
-            }
-
             var passwordKey = PasswordManager.EncryptPassword(password);
             var normalizedId = cleanUserId.ToUpperInvariant();
+            var isEmail = cleanUserId.Contains("@");
 
-            // 1. Check Organization accounts in dbo.organizations
-            var org = _repository.GetOrganizations().FirstOrDefault(o =>
-                o.OrganizationId != null &&
-                o.OrganizationId.ToUpper() == normalizedId &&
-                o.PasswordHash == passwordKey &&
-                o.Status == "Active");
+            var org = FindOrganizationLogin(normalizedId, passwordKey, isEmail);
 
-            if (org != null)
+            if (org != null && string.Equals(org.Status, "Active", StringComparison.OrdinalIgnoreCase))
             {
                 user = new User
                 {
                     Id = org.Id,
                     UserId = "Organizer",
                     StudentNumber = org.OrganizationId,
-                    // The account belongs to the organization, not to a person, so it is named after the organization.
                     FirstName = org.Name,
                     LastName = string.Empty,
                     Email = org.ContactEmail ?? string.Empty,
@@ -73,7 +62,11 @@ namespace ASI.Basecode.Services.Services
                 return LoginResult.Success;
             }
 
-            // 2. Check Student / Staff / Admin accounts in dbo.users
+            if (isEmail)
+            {
+                return LoginResult.Failed;
+            }
+
             user = _repository.GetUsers().FirstOrDefault(x =>
                 x.StudentNumber != null &&
                 x.StudentNumber.ToUpper() == normalizedId &&
@@ -84,7 +77,7 @@ namespace ASI.Basecode.Services.Services
         }
 
         /// <summary>
-        /// Returns a user-facing reason when a valid account exists for the supplied ID/password
+        /// Returns a user-facing reason when a valid account exists for the supplied credentials
         /// but cannot sign in because its registration is Pending, Rejected, or Inactive.
         /// </summary>
         public string GetLoginBlockReason(string userId, string password)
@@ -95,30 +88,28 @@ namespace ASI.Basecode.Services.Services
             }
 
             var cleanUserId = userId.Trim();
-            if (cleanUserId.Contains("@"))
-            {
-                return null;
-            }
-
             var passwordKey = PasswordManager.EncryptPassword(password);
             var normalizedId = cleanUserId.ToUpperInvariant();
+            var isEmail = cleanUserId.Contains("@");
 
-            var org = _repository.GetOrganizations().FirstOrDefault(o =>
-                o.OrganizationId != null &&
-                o.OrganizationId.ToUpper() == normalizedId &&
-                o.PasswordHash == passwordKey);
+            var org = FindOrganizationLogin(normalizedId, passwordKey, isEmail);
 
             if (org != null && !string.Equals(org.Status, "Active", StringComparison.OrdinalIgnoreCase))
             {
                 if (string.Equals(org.Status, "Pending", StringComparison.OrdinalIgnoreCase))
                 {
-                    return $"Organization registration for '{org.Name}' ({org.OrganizationId}) is currently pending approval by the System Administrator.";
+                    return $"Organization registration for '{org.Name}' is currently pending approval by the System Administrator.";
                 }
                 if (string.Equals(org.Status, "Rejected", StringComparison.OrdinalIgnoreCase))
                 {
-                    return $"Organization registration for '{org.Name}' ({org.OrganizationId}) was rejected by the System Administrator.";
+                    return $"Organization registration for '{org.Name}' was rejected by the System Administrator.";
                 }
-                return $"Organization account '{org.Name}' ({org.OrganizationId}) is currently inactive.";
+                return $"Organization account '{org.Name}' is currently inactive.";
+            }
+
+            if (isEmail)
+            {
+                return null;
             }
 
             var user = _repository.GetUsers().FirstOrDefault(x =>
@@ -140,6 +131,23 @@ namespace ASI.Basecode.Services.Services
             }
 
             return null;
+        }
+
+        private Organization FindOrganizationLogin(string normalizedLogin, string passwordKey, bool isEmail)
+        {
+            var organizations = _repository.GetOrganizations()
+                .Where(org => org.OrganizationId != null && org.PasswordHash == passwordKey);
+
+            if (!isEmail)
+            {
+                return organizations.FirstOrDefault(org => org.OrganizationId.ToUpper() == normalizedLogin);
+            }
+
+            var matches = organizations
+                .Where(org => org.ContactEmail != null && org.ContactEmail.ToUpper() == normalizedLogin)
+                .Take(2)
+                .ToList();
+            return matches.Count == 1 ? matches[0] : null;
         }
 
         /// <summary>
@@ -422,6 +430,13 @@ namespace ASI.Basecode.Services.Services
             }
 
             var generatedOrgId = GenerateOrganizationId(course);
+            var passwordKey = PasswordManager.EncryptPassword(model.Password);
+            var normalizedEmail = contactEmail.ToUpperInvariant();
+            if (_repository.GetOrganizations().Any(org => org.ContactEmail != null
+                && org.ContactEmail.ToUpper() == normalizedEmail && org.PasswordHash == passwordKey))
+            {
+                throw new InvalidDataException("This contact email and password already belong to an organization account. Use a different contact email or password.");
+            }
 
             var organization = new Organization
             {
@@ -430,7 +445,7 @@ namespace ASI.Basecode.Services.Services
                 Course = course,
                 Description = model.Description?.Trim(),
                 ContactEmail = contactEmail,
-                PasswordHash = PasswordManager.EncryptPassword(model.Password),
+                PasswordHash = passwordKey,
                 AdminFirstName = model.FirstName?.Trim(),
                 AdminLastName = model.LastName?.Trim(),
                 Status = "Pending",

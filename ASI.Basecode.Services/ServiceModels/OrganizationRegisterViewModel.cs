@@ -5,11 +5,6 @@ namespace ASI.Basecode.Services.ServiceModels
 {
     public class OrganizationRegisterViewModel
     {
-        /// <summary>
-        /// Auto-generated Organization ID (used for login).
-        /// </summary>
-        public string GeneratedOrganizationId { get; set; }
-
         [Required(ErrorMessage = "Organization name is required.")]
         [StringLength(150, ErrorMessage = "Organization name cannot exceed 150 characters.")]
         public string OrganizationName { get; set; }
