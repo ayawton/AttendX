@@ -12,21 +12,30 @@
                 <span class="sx-bell-dot"></span>
             }
         </a>
-        <a class="sx-user" asp-controller="Profile" asp-action="Index">
-            <span class="sx-avatar">
-                @if (!string.IsNullOrWhiteSpace(shell.AvatarUrl))
-                {
-                    <img src="@Url.Content("~/" + shell.AvatarUrl.TrimStart('/'))" alt="" />
-                }
-                else
-                {
-                    @shell.Initials
-                }
-            </span>
-            <span class="sx-user-text">
-                <strong>@shell.FullName</strong>
-                <small>@shell.Role</small>
-            </span>
-        </a>
+        <div class="sx-user-menu">
+            <button type="button" class="sx-user sx-user-toggle" id="userMenuToggle" aria-haspopup="true" aria-expanded="false">
+                <span class="sx-avatar">
+                    @if (!string.IsNullOrWhiteSpace(shell.AvatarUrl))
+                    {
+                        <img src="@Url.Content("~/" + shell.AvatarUrl.TrimStart('/'))" alt="" />
+                    }
+                    else
+                    {
+                        @shell.Initials
+                    }
+                </span>
+                <span class="sx-user-text">
+                    <strong>@shell.FullName</strong>
+                    <small>@shell.Role</small>
+                </span>
+                <span class="sx-user-caret"><partial name="_Icon" model='"chevron-down"' /></span>
+            </button>
+            <div class="sx-user-dropdown" id="userMenuDropdown" hidden>
+                <a asp-controller="Profile" asp-action="Index">My Profile</a>
+                <a asp-controller="Account" asp-action="SignOutUser">Logout</a>
+            </div>
+        </div>
     </div>
 </header>
+
+<script src="~/js/topbar-menu.js" asp-append-version="true"></script>
