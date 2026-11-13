@@ -813,6 +813,8 @@ namespace ASI.Basecode.Services.Services
         /// </summary>
         private void SyncNotifications(int studentId, DateTime now)
         {
+            SyncDeadlineNotifications(studentId, now);
+
             var until = now.AddHours(EventRules.ReminderHours);
             var regs = _registrations.GetRegistrations()
                 .Where(r => r.StudentId == studentId
@@ -850,6 +852,44 @@ namespace ASI.Basecode.Services.Services
                         ev.Title + " starts on " + ev.StartTime.ToString("MMM d 'at' h:mm tt", CultureInfo.InvariantCulture)
                         + " at " + ev.Venue + ".", now);
                 }
+            }
+        }
+        /// <summary>
+        /// Notifies a student, once per event, that registration closes within a day
+        /// for an event they have not registered for.
+        /// </summary>
+        private void SyncDeadlineNotifications(int studentId, DateTime now)
+        {
+            var until = now.AddHours(EventRules.ReminderHours);
+
+            var registeredEventIds = _registrations.GetRegistrations()
+                .Where(r => r.StudentId == studentId && r.Status != RegistrationStatuses.Cancelled)
+                .Select(r => r.EventId)
+                .ToList();
+
+            var closing = _events.GetEventsWithOrganization()
+                .Where(e => (e.Status == EventStatuses.Published || e.Status == EventStatuses.RegistrationOpen)
+                            && e.RegistrationDeadline > now && e.RegistrationDeadline <= until
+                            && e.StartTime > now
+                            && !registeredEventIds.Contains(e.Id))
+                .ToList();
+            if (closing.Count == 0)
+            {
+                return;
+            }
+
+            var closingIds = closing.Select(e => e.Id).ToList();
+            var already = _notifications.GetNotifications()
+                .Where(n => n.UserId == studentId && n.Type == "Deadline"
+                            && n.EventId != null && closingIds.Contains(n.EventId.Value))
+                .Select(n => n.EventId.Value)
+                .ToList();
+
+            foreach (var ev in closing.Where(e => !already.Contains(e.Id)))
+            {
+                Notify(studentId, ev.Id, "Deadline", "Registration closing soon",
+                    "Registration for " + ev.Title + " closes on "
+                    + ev.RegistrationDeadline.ToString("MMM d 'at' h:mm tt", CultureInfo.InvariantCulture) + ".", now);
             }
         }
     }
