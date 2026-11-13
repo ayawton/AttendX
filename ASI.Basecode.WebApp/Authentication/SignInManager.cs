@@ -20,6 +20,13 @@ namespace ASI.Basecode.WebApp.Authentication
     /// </summary>
     public class SignInManager
     {
+        /// <summary>
+        /// Identifies this run of the application. It is stamped into every sign-in cookie, so a cookie
+        /// left over from a previous run (or an old browser session) is rejected and the user must log in again.
+        /// </summary>
+        public static readonly string BootId = Guid.NewGuid().ToString("N");
+        public const string BootClaimType = "BootId";
+
         private readonly IConfiguration _configuration;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -98,6 +105,7 @@ namespace ASI.Basecode.WebApp.Authentication
                 new Claim("UserName", fullName, ClaimValueTypes.String, Const.Issuer),
                 new Claim("Email", user.Email ?? string.Empty, ClaimValueTypes.String, Const.Issuer),
                 new Claim("Role", user.UserId ?? "Student", ClaimValueTypes.String, Const.Issuer),
+                new Claim(BootClaimType, BootId, ClaimValueTypes.String, Const.Issuer),
             };
             return new ClaimsIdentity(claims, Const.AuthenticationScheme);
         }
