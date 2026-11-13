@@ -181,7 +181,7 @@
                             }
                             @if (!string.IsNullOrWhiteSpace(o.AdminName))
                             {
-                                <div class="sx-muted-sm">Admin: <strong>@o.AdminName</strong></div>
+                                <div class="sx-muted-sm">Contact: <strong>@o.AdminName</strong></div>
                             }
                             @if (!string.IsNullOrWhiteSpace(o.Description))
                             {
@@ -207,7 +207,7 @@
                                     <button type="submit" class="ux-row-btn ux-row-btn-ok">Approve</button>
                                 </form>
                                 <form method="post" asp-controller="Admin" asp-action="RejectOrganization" class="ux-inline-form"
-                                      onsubmit="return confirm('Reject organization registration for @o.Name (@o.Code)?');">
+                                      data-confirm="This will reject the registration request for @o.Name (@o.Code)." data-confirm-title="Reject registration?" data-confirm-ok="Reject" data-confirm-tone="danger">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@o.Id" />
                                     <button type="submit" class="ux-row-btn ux-row-btn-danger">Reject</button>
@@ -224,7 +224,7 @@
                             else
                             {
                                 <form method="post" asp-controller="Admin" asp-action="SetOrganizationStatus" class="ux-inline-form"
-                                      onsubmit="return confirm('@(o.IsActive ? "Deactivate" : "Reactivate") this organization?');">
+                                      data-confirm="@(o.IsActive ? "This organization will not be able to sign in until it is reactivated." : "This organization will be able to sign in again.")" data-confirm-title="@(o.IsActive ? "Deactivate" : "Reactivate") @o.Name?" data-confirm-ok="@(o.IsActive ? "Deactivate" : "Reactivate")" data-confirm-tone="@(o.IsActive ? "danger" : "primary")">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@o.Id" />
                                     <input type="hidden" name="active" value="@(o.IsActive ? "false" : "true")" />
@@ -314,7 +314,7 @@
                                             <button type="submit" class="ux-row-btn ux-row-btn-ok">Approve</button>
                                         </form>
                                         <form method="post" asp-controller="Admin" asp-action="RejectOrganization" class="ux-inline-form"
-                                              onsubmit="return confirm('Reject organization registration for @o.Name (@o.Code)?');">
+                                              data-confirm="This will reject the registration request for @o.Name (@o.Code)." data-confirm-title="Reject registration?" data-confirm-ok="Reject" data-confirm-tone="danger">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@o.Id" />
                                             <button type="submit" class="ux-row-btn ux-row-btn-danger">Reject</button>
@@ -331,7 +331,7 @@
                                     else
                                     {
                                         <form method="post" asp-controller="Admin" asp-action="SetOrganizationStatus" class="ux-inline-form"
-                                              onsubmit="return confirm('@(o.IsActive ? "Deactivate" : "Reactivate") this organization?');">
+                                              data-confirm="@(o.IsActive ? "This organization will not be able to sign in until it is reactivated." : "This organization will be able to sign in again.")" data-confirm-title="@(o.IsActive ? "Deactivate" : "Reactivate") @o.Name?" data-confirm-ok="@(o.IsActive ? "Deactivate" : "Reactivate")" data-confirm-tone="@(o.IsActive ? "danger" : "primary")">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@o.Id" />
                                             <input type="hidden" name="active" value="@(o.IsActive ? "false" : "true")" />
@@ -386,11 +386,11 @@
                         <input type="email" name="ContactEmail" maxlength="150" class="ux-form-input" />
                     </div>
                     <div class="ux-form-group">
-                        <label class="ux-form-label">Admin first name</label>
+                        <label class="ux-form-label">Contact person first name <small class="sx-muted-sm">(optional)</small></label>
                         <input type="text" name="AdminFirstName" maxlength="100" class="ux-form-input" />
                     </div>
                     <div class="ux-form-group">
-                        <label class="ux-form-label">Admin last name</label>
+                        <label class="ux-form-label">Contact person last name <small class="sx-muted-sm">(optional)</small></label>
                         <input type="text" name="AdminLastName" maxlength="100" class="ux-form-input" />
                     </div>
                     <div class="ux-form-group ux-modal-full">

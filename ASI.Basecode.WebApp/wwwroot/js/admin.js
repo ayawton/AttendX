@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initAdminEventFilters();
     initUserAdmin();
     initOrgAdmin();
+    initConfirmDialogs();
 });
 
 /**
@@ -329,3 +330,70 @@ window.fillEditOrgForm = function (d) {
     var code = document.getElementById('editOrgCode');
     if (code) code.textContent = d.code || '';
 };
+
+/**
+ * Custom confirm dialog (replaces the browser's "localhost says" confirm box).
+ * Any <form data-confirm="message"> asks first. Optional attributes:
+ *   data-confirm-title, data-confirm-ok (button text), data-confirm-tone ("danger" or "primary").
+ */
+function initConfirmDialogs() {
+    var overlay = document.createElement('div');
+    overlay.id = 'adminConfirmDialog';
+    overlay.className = 'ux-modal-overlay';
+    overlay.innerHTML =
+        '<div class="ux-modal-dialog ux-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmTitle" aria-describedby="adminConfirmMessage">' +
+        '  <div class="ux-confirm-body">' +
+        '    <div class="ux-confirm-icon" id="adminConfirmIcon" aria-hidden="true">!</div>' +
+        '    <div>' +
+        '      <h2 class="ux-modal-title" id="adminConfirmTitle">Are you sure?</h2>' +
+        '      <p class="ux-modal-subtitle ux-confirm-message" id="adminConfirmMessage"></p>' +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="ux-modal-footer">' +
+        '    <button type="button" class="sx-btn sx-btn-outline" id="adminConfirmCancel">Cancel</button>' +
+        '    <button type="button" class="sx-btn ux-confirm-ok" id="adminConfirmOk">Confirm</button>' +
+        '  </div>' +
+        '</div>';
+    document.body.appendChild(overlay);
+
+    var titleEl = document.getElementById('adminConfirmTitle');
+    var messageEl = document.getElementById('adminConfirmMessage');
+    var okBtn = document.getElementById('adminConfirmOk');
+    var cancelBtn = document.getElementById('adminConfirmCancel');
+    var iconEl = document.getElementById('adminConfirmIcon');
+    var pendingForm = null;
+
+    function close() {
+        pendingForm = null;
+        window.closeAdminModal('adminConfirmDialog');
+    }
+
+    function open(form) {
+        pendingForm = form;
+        var tone = form.getAttribute('data-confirm-tone') === 'primary' ? 'primary' : 'danger';
+        titleEl.textContent = form.getAttribute('data-confirm-title') || 'Are you sure?';
+        messageEl.textContent = form.getAttribute('data-confirm');
+        okBtn.textContent = form.getAttribute('data-confirm-ok') || 'Confirm';
+        okBtn.className = 'sx-btn ux-confirm-ok ux-confirm-ok-' + tone;
+        iconEl.className = 'ux-confirm-icon ux-confirm-icon-' + tone;
+        window.openAdminModal('adminConfirmDialog');
+        cancelBtn.focus();
+    }
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !form.hasAttribute || !form.hasAttribute('data-confirm')) return;
+        e.preventDefault();
+        open(form);
+    }, true);
+
+    okBtn.addEventListener('click', function () {
+        var form = pendingForm;
+        close();
+        if (form) form.submit();
+    });
+    cancelBtn.addEventListener('click', close);
+    overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) close();
+    });
+}

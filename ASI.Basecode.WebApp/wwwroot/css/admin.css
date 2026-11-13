@@ -287,6 +287,14 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
+}
+
+.ux-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .ux-copy-btn {
@@ -1749,3 +1757,26 @@ a.log-filter-btn {
 /* Events oversight: category chips are links */
 .sx-chips a.sx-chip { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
 .sx-chips a.sx-chip.is-active { color: #0F5F58; }
+
+/* Custom confirm dialog (CR-006) */
+.ux-confirm-dialog { max-width: 440px; }
+.ux-confirm-body { display: flex; gap: 14px; align-items: flex-start; padding: 22px 24px; }
+.ux-confirm-message { margin-top: 6px; font-size: 0.875rem; line-height: 1.5; }
+.ux-confirm-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1rem; }
+.ux-confirm-icon-danger { background: #FEE2E2; color: #B91C1C; }
+.ux-confirm-icon-primary { background: #D1FAE5; color: #0D5C52; }
+.ux-confirm-ok { color: #FFFFFF !important; border-color: transparent; }
+.ux-confirm-ok-danger { background-color: #DC2626; }
+.ux-confirm-ok-danger:hover { background-color: #B91C1C; }
+.ux-confirm-ok-primary { background-color: #0D5C52; }
+.ux-confirm-ok-primary:hover { background-color: #09473F; }
+
+/* Numbered pager (CR-007, CR-008, CR-009) */
+.ux-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-top: 1px solid #E2E8F0; }
+.ux-pager-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ux-pager-btn { min-width: 34px; height: 34px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; color: #0F172A; font-size: 0.82rem; font-weight: 600; text-decoration: none; }
+a.ux-pager-btn:hover { background: #F1F5F9; }
+.ux-pager-btn.is-active { background: #0D5C52; border-color: #0D5C52; color: #FFFFFF; }
+.ux-pager-btn.is-disabled { color: #94A3B8; background: #F8FAFC; cursor: default; }
+.ux-pager-gap { color: #94A3B8; padding: 0 2px; }
+.ux-pager-standalone { border-top: 0; margin-top: 12px; padding: 0; }

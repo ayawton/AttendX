@@ -70,7 +70,7 @@
     </div>
 </form>
 
-<p class="ux-count-line">Showing <strong>@Model.Users.Count</strong> of @Model.TotalUsers users &middot; @Model.ActiveUsers active</p>
+<p class="ux-count-line">Showing <strong>@Model.Users.Count</strong> of @Model.FilteredTotal users &middot; @Model.ActiveUsers active</p>
 
 <!-- Table -->
 <div class="ux-table-card">
@@ -103,7 +103,16 @@
                 <tr class="ux-row" style="@(u.IsActive ? "" : "opacity: 0.75;")">
                     <td>
                         <div class="ux-user-cell">
-                            <div class="ux-avatar" style="@(u.Role == "Admin" ? "background-color: #D1FAE5; color: #0D5C52;" : "")">@u.Initials</div>
+                            <div class="ux-avatar" style="@(u.Role == "Admin" ? "background-color: #D1FAE5; color: #0D5C52;" : "")">
+                                @if (!string.IsNullOrWhiteSpace(u.AvatarUrl))
+                                {
+                                    <img src="@Url.Content("~/" + u.AvatarUrl.TrimStart('/'))" alt="" />
+                                }
+                                else
+                                {
+                                    @u.Initials
+                                }
+                            </div>
                             <div class="ux-user-info">
                                 <strong>
                                     @u.FullName
@@ -151,7 +160,7 @@
                                     data-email="@u.Email" data-login="@u.LoginId" data-program="@u.Program"
                                     data-role="@u.Role" data-org="@u.OrganizationId">Edit</button>
                             <form method="post" asp-controller="Admin" asp-action="SetUserStatus" class="ux-inline-form"
-                                  onsubmit="return confirm('@(u.IsActive ? "Deactivate" : "Reactivate") this account?');">
+                                  data-confirm="@(u.IsActive ? "This account will not be able to sign in until it is reactivated." : "This account will be able to sign in again.")" data-confirm-title="@(u.IsActive ? "Deactivate" : "Reactivate") @u.FullName?" data-confirm-ok="@(u.IsActive ? "Deactivate" : "Reactivate")" data-confirm-tone="@(u.IsActive ? "danger" : "primary")">
                                 <input type="hidden" name="id" value="@u.Id" />
                                 <input type="hidden" name="active" value="@(u.IsActive ? "false" : "true")" />
                                 @if (u.IsActive)
@@ -169,6 +178,23 @@
             }
         </tbody>
     </table>
+    @{
+        var pager = new AdminPagerViewModel
+        {
+            Page = Model.Page,
+            TotalPages = Model.TotalPages,
+            Total = Model.FilteredTotal,
+            PageSize = Model.PageSize,
+            Action = nameof(ASI.Basecode.WebApp.Controllers.AdminController.Users),
+            Query = new System.Collections.Generic.Dictionary<string, string>
+            {
+                ["q"] = Model.Query,
+                ["role"] = Model.RoleFilter,
+                ["status"] = Model.StatusFilter
+            }
+        };
+    }
+    <partial name="_Pager" model="pager" />
 </div>
 
 @functions {

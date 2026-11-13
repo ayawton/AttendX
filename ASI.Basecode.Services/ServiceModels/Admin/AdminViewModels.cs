@@ -28,6 +28,9 @@ namespace ASI.Basecode.Services.ServiceModels.Admin
         public string LastName { get; set; }
         public string FullName { get; set; }
         public string Initials { get; set; }
+
+        /// <summary>Profile picture path relative to wwwroot (users.avatar_url); empty when the user has none.</summary>
+        public string AvatarUrl { get; set; }
         public string LoginId { get; set; }
         public string Email { get; set; }
         public string Program { get; set; }
@@ -56,6 +59,12 @@ namespace ASI.Basecode.Services.ServiceModels.Admin
         public string StatusFilter { get; set; }
         public int TotalUsers { get; set; }
         public int ActiveUsers { get; set; }
+
+        /// <summary>Users matching the current search and filters, across all pages.</summary>
+        public int FilteredTotal { get; set; }
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 100;
+        public int TotalPages { get; set; } = 1;
     }
 
     /// <summary>Posted by the Add user and Edit user forms.</summary>
@@ -157,6 +166,22 @@ namespace ASI.Basecode.Services.ServiceModels.Admin
         public IList<string> Modules { get; set; } = new List<string>();
     }
 
+    // ------------------------------------------------------------------ Pager
+
+    /// <summary>Everything the shared numbered pager needs: where it is, and the filters to keep in each link.</summary>
+    public class AdminPagerViewModel
+    {
+        public int Page { get; set; } = 1;
+        public int TotalPages { get; set; } = 1;
+        public int Total { get; set; }
+        public int PageSize { get; set; }
+        public string Controller { get; set; } = "Admin";
+        public string Action { get; set; }
+
+        /// <summary>Current search and filter values, repeated in every page link ("page" is added per link).</summary>
+        public IDictionary<string, string> Query { get; set; } = new Dictionary<string, string>();
+    }
+
     // -------------------------------------------------------------- Dashboard
 
     public class AdminDashboardViewModel
@@ -208,6 +233,12 @@ namespace ASI.Basecode.Services.ServiceModels.Admin
         public IList<string> Categories { get; set; } = new List<string>();
 
         public int TotalEvents { get; set; }
+
+        /// <summary>Events matching the current search and filters, across all pages.</summary>
+        public int FilteredTotal { get; set; }
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 12;
+        public int TotalPages { get; set; } = 1;
         public int OrganizationCount { get; set; }
         public int OngoingNow { get; set; }
 
