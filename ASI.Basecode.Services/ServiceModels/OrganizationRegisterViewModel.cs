@@ -1,3 +1,4 @@
+using ASI.Basecode.Services.ServiceModels.Security;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
@@ -5,11 +6,6 @@ namespace ASI.Basecode.Services.ServiceModels
 {
     public class OrganizationRegisterViewModel
     {
-        /// <summary>
-        /// Auto-generated Organization ID (used for login).
-        /// </summary>
-        public string GeneratedOrganizationId { get; set; }
-
         [Required(ErrorMessage = "Organization name is required.")]
         [StringLength(150, ErrorMessage = "Organization name cannot exceed 150 characters.")]
         public string OrganizationName { get; set; }
@@ -48,6 +44,12 @@ namespace ASI.Basecode.Services.ServiceModels
         /// List of courses that already have an organization registered.
         /// </summary>
         public List<string> TakenCourses { get; set; } = new List<string>();
+
+        /// <summary>Three to five recovery questions and hashed answers, collected at registration.</summary>
+        public List<SecurityAnswerInput> SecurityAnswers { get; set; } = new List<SecurityAnswerInput>();
+
+        /// <summary>Curated questions shown in the recovery-question dropdowns.</summary>
+        public List<SecurityQuestionOption> SecurityQuestionOptions { get; set; } = new List<SecurityQuestionOption>();
 
         public static readonly IReadOnlyList<string> AvailableCourses = new List<string>
         {

@@ -148,3 +148,36 @@ dotnet test ASI.Basecode.Tests/ASI.Basecode.Tests.csproj
 - [ ] Cancel an event: registrations and attendance remain visible in history.
 - [ ] Admin → Activity Log shows Events, Registrations, Attendance, Staff, Members, and Security entries.
 - [ ] Export CSV includes all rows matching the filters, not only the visible page.
+
+## 8. Account Recovery & Password Resets
+
+- New student and organization registrations choose **3–5 curated security questions**. Answers are
+  normalized (trimmed, lower-cased, whitespace collapsed) and stored as **BCrypt hashes**; the answers
+  themselves are never stored or logged.
+- **Students** who answer their real questions correctly reset their password immediately.
+- **Organization accounts** always go through **Admin → Password reset requests**, because the account is
+  shared and high-privilege. The queue shows the requester, account ID, time, and whether the questions
+  passed; it never shows the proposed password.
+- **Fallback**: an account with no questions, a locked-out account, or a user who fails the answers can
+  submit an administrator-assisted request. The admin verifies identity before approving.
+- Requests expire after **48 hours**; five wrong answer attempts lock resets for **30 minutes** (then the
+  fallback remains available). A new request supersedes an older pending one.
+- Users track an organization/fallback request at **Account → Check reset request status** with the
+  reference code and their student/organization ID.
+- Admins can also reset a password manually from Users/Organizations; any pending request for that account
+  is marked **Superseded**.
+
+### Existing accounts (temporary "TEST" answers)
+
+Accounts created before security questions existed are backfilled with the first three curated questions and
+the temporary answer **TEST** (BCrypt-hashed). The backfill is idempotent, marks those rows
+`is_temporary = 1`, and is gated by:
+
+```json
+"Security": { "BackfillLegacyRecoveryAnswers": true }
+```
+
+It is **enabled only in `appsettings.Development.json`** and disabled by default in production. Temporary
+answers trigger the administrator queue even for students, and the profile/organization page shows a warning
+asking them to replace the temporary answers. Never enable this backfill in a real deployment: TEST is a
+known answer.

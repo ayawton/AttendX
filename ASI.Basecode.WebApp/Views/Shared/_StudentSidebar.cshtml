@@ -3,7 +3,7 @@
     var active = ViewData["ActiveNav"] as string ?? "";
     var unread = (ViewData["Shell"] as ShellViewModel)?.UnreadNotifications ?? 0;
 }
-<aside class="sx-sidebar" aria-label="Student navigation">
+<aside class="sx-sidebar" id="workspace-navigation" aria-label="Student navigation">
     <div class="sx-sidebar-brand">
         <a class="sx-logo" asp-controller="Student" asp-action="Index" aria-label="AttendX home"><span class="sx-logo-attend">Attend</span><span class="sx-logo-x">X</span></a>
     </div>

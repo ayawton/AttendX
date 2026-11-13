@@ -32,12 +32,15 @@ namespace ASI.Basecode.Services.Services
         private readonly IAdminRepository _repo;
         private readonly IActivityLogRepository _activityLogs;
         private readonly IAuditService _audit;
+        private readonly IPasswordResetService _passwordReset;
 
-        public AdminService(IAdminRepository repo, IActivityLogRepository activityLogs, IAuditService audit)
+        public AdminService(IAdminRepository repo, IActivityLogRepository activityLogs, IAuditService audit,
+            IPasswordResetService passwordReset = null)
         {
             _repo = repo;
             _activityLogs = activityLogs;
             _audit = audit;
+            _passwordReset = passwordReset;
         }
 
         // ================================================================ Dashboard
@@ -334,6 +337,7 @@ namespace ASI.Basecode.Services.Services
             {
                 user.PasswordHash = PasswordManager.EncryptPassword(model.Password);
                 changes.Add("password reset");
+                _passwordReset?.SupersedePendingFor("User", user.Id);
             }
 
             _repo.UpdateUser(user);
@@ -542,6 +546,7 @@ namespace ASI.Basecode.Services.Services
             {
                 org.PasswordHash = PasswordManager.EncryptPassword(model.NewPassword);
                 changes.Add("login password reset");
+                _passwordReset?.SupersedePendingFor("Organization", org.Id);
             }
 
             _repo.UpdateOrganization(org);

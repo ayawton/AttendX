@@ -1,0 +1,86 @@
+@model ASI.Basecode.Services.ServiceModels.Security.ResetChallengeModel
+@using ASI.Basecode.Services.ServiceModels.Security
+@{
+    ViewBag.LoginView = true;
+    ViewData["Title"] = "Recovery questions - AttendX";
+}
+@section styles {
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+}
+
+<div class="reg-page-wrapper">
+    <div class="reg-bg-decorations" aria-hidden="true">
+        <div class="reg-bg-circle-1"></div>
+        <div class="reg-bg-circle-2"></div>
+        <div class="reg-bg-circle-3"></div>
+        <div class="reg-bg-organic-top"></div>
+    </div>
+
+    <partial name="_RegistrationHeader" />
+
+    <div class="reg-card" style="max-width: 680px; margin: 24px auto 60px;">
+        <div class="reg-header">
+            <h1 class="reg-title">Answer your recovery questions</h1>
+            <p class="reg-subtitle">
+                @Model.DisplayName
+                @if (!string.IsNullOrWhiteSpace(Model.LoginId))
+                {
+                    <span> · <span style="font-family: monospace;">@Model.LoginId</span></span>
+                }
+            </p>
+        </div>
+
+        @if (ViewBag.ErrorMessage is string error)
+        {
+            <p class="account-message account-message-error" role="alert">@error</p>
+        }
+
+        <form method="post" asp-controller="Account" asp-action="SecurityQuestions" class="reg-form">
+            @Html.AntiForgeryToken()
+
+            @for (var i = 0; i < Model.Questions.Count; i++)
+            {
+                var question = Model.Questions[i];
+                var answer = Model.Answers.Count > i ? Model.Answers[i].Answer : null;
+                <input type="hidden" name="Answers[@i].QuestionId" value="@question.QuestionId" />
+                <div class="reg-form-group">
+                    <label class="reg-label" for="Answer_@i">@(i + 1). @question.QuestionText</label>
+                    <input type="password"
+                           id="Answer_@i"
+                           name="Answers[@i].Answer"
+                           class="reg-input"
+                           value="@answer"
+                           autocomplete="off"
+                           placeholder="Your answer" />
+                </div>
+            }
+
+            <p style="font-size: 0.82rem; color: #64748B; margin: 0 0 10px;">
+                Answers are not case-sensitive. All three answers must match.
+            </p>
+
+            <div class="reg-form-grid-2">
+                <div class="reg-form-group">
+                    <label class="reg-label" for="NewPassword">New password</label>
+                    <input type="password" id="NewPassword" class="reg-input" asp-for="NewPassword" autocomplete="new-password" placeholder="At least 8 characters" />
+                    <span asp-validation-for="NewPassword" class="reg-val-error"></span>
+                </div>
+                <div class="reg-form-group">
+                    <label class="reg-label" for="ConfirmPassword">Confirm new password</label>
+                    <input type="password" id="ConfirmPassword" class="reg-input" asp-for="ConfirmPassword" autocomplete="new-password" placeholder="Repeat the password" />
+                    <span asp-validation-for="ConfirmPassword" class="reg-val-error"></span>
+                </div>
+            </div>
+
+            <div class="reg-action-row">
+                <button type="submit" class="reg-submit-btn">Reset password</button>
+            </div>
+        </form>
+
+        <div class="reg-login-prompt" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <a asp-controller="Account" asp-action="Login" class="reg-login-link">Back to sign in</a>
+            <span>·</span>
+            <a asp-controller="Account" asp-action="ResetFallback" class="reg-login-link">I cannot answer these questions</a>
+        </div>
+    </div>
+</div>

@@ -1,3 +1,4 @@
+using ASI.Basecode.Services.ServiceModels.Security;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
@@ -52,5 +53,11 @@ namespace ASI.Basecode.Services.ServiceModels
         /// Registered course organizations shown in the Student Registration Course dropdown.
         /// </summary>
         public List<RegisteredCourseOrgItem> RegisteredCourseOrganizations { get; set; } = new List<RegisteredCourseOrgItem>();
+
+        /// <summary>Three to five recovery questions and hashed answers, collected at registration.</summary>
+        public List<SecurityAnswerInput> SecurityAnswers { get; set; } = new List<SecurityAnswerInput>();
+
+        /// <summary>Curated questions shown in the recovery-question dropdowns.</summary>
+        public List<SecurityQuestionOption> SecurityQuestionOptions { get; set; } = new List<SecurityQuestionOption>();
     }
 }

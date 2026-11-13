@@ -128,109 +128,111 @@
 
 <!-- TAB 1: PARTICIPANT LIST -->
 <div id="panelParticipants" class="sx-card ox-table-card" style="display: @(!isHistoryTab ? "block" : "none");">
-    <table class="ox-table">
-        <thead>
-            <tr>
-                <th>Student ID</th>
-                <th>Participant</th>
-                <th>Program</th>
-                <th>Pass code</th>
-                <th>Registration</th>
-                <th>Attendance</th>
-                <th>Check-in</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.Participants == null || Model.Participants.Count == 0)
-            {
+    <div class="sx-table-scroll" role="region" aria-label="Participant list" tabindex="0">
+        <table class="ox-table">
+            <thead>
                 <tr>
-                    <td colspan="8" style="text-align: center; padding: 32px; color: #64748b;">
-                        No participants match your current search or filter criteria.
-                    </td>
+                    <th>Student ID</th>
+                    <th>Participant</th>
+                    <th>Program</th>
+                    <th>Pass code</th>
+                    <th>Registration</th>
+                    <th>Attendance</th>
+                    <th>Check-in</th>
+                    <th>Actions</th>
                 </tr>
-            }
-            else
-            {
-                @foreach (var p in Model.Participants)
+            </thead>
+            <tbody>
+                @if (Model.Participants == null || Model.Participants.Count == 0)
                 {
-                    var regPillClass = p.RegistrationStatus == "Registered"
-                        ? "sx-pill sx-pill-success"
-                        : (p.RegistrationStatus == "Waitlisted" ? "sx-pill sx-pill-warning" : "sx-pill");
-
-                    var attPillClass = p.AttendanceStatus == "Present"
-                        ? "sx-pill sx-pill-success"
-                        : (p.AttendanceStatus == "Late" || p.AttendanceStatus == "Excused" ? "sx-pill sx-pill-warning" : "sx-pill");
-
-                    var historyJson = JsonSerializer.Serialize(p.StudentAttendanceHistory);
-
                     <tr>
-                        <td class="sx-mono">@p.StudentNumber</td>
-                        <td>
-                            <div style="font-weight: 600; color: #0f172a;">@p.FullName</div>
-                            <div style="font-size: 12px; color: #64748b;">@p.Email</div>
-                        </td>
-                        <td>@p.Program</td>
-                        <td class="sx-mono" style="font-size: 12px;">@p.IndividualQrCode</td>
-                        <td>
-                            <span class="@regPillClass">@p.RegistrationStatus</span>
-                            <div style="font-size: 11px; color: #64748b; margin-top: 2px;">@p.RegistrationDateText</div>
-                            @if (!string.IsNullOrWhiteSpace(p.CancellationReason))
-                            {
-                                <div style="font-size: 11px; color: #b91c1c; margin-top: 2px;">Reason: @p.CancellationReason</div>
-                            }
-                        </td>
-                        <td>
-                            <span class="@attPillClass">@p.AttendanceStatus</span>
-                        </td>
-                        <td>
-                            <div style="font-size: 12px; color: #0f172a;">@p.CheckInTimeText</div>
-                            @if (p.AttendanceMethod != "—")
-                            {
-                                <div style="font-size: 11px; color: #64748b;">Method: @p.AttendanceMethod</div>
-                            }
-                        </td>
-                        <td>
-                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                                @if (p.RegistrationStatus != "Cancelled" && p.RegistrationStatus != "Waitlisted")
-                                {
-                                    <button type="button"
-                                            class="sx-btn sx-btn-outline sx-btn-sm js-open-attendance"
-                                            data-reg-id="@p.RegistrationId"
-                                            data-student-id="@p.StudentNumber"
-                                            data-student-name="@p.FullName"
-                                            data-current-status="@p.AttendanceStatus"
-                                            data-has-attendance="@(p.HasAttendance ? "true" : "false")"
-                                            data-current-notes="@p.AttendanceNotes">
-                                        Attendance
-                                    </button>
-                                }
-                                <button type="button"
-                                        class="sx-btn sx-btn-outline sx-btn-sm js-open-history"
-                                        data-student-id="@p.StudentNumber"
-                                        data-student-name="@p.FullName"
-                                        data-student-program="@p.Program"
-                                        data-history="@historyJson">
-                                    History
-                                </button>
-                                @if (p.RegistrationStatus != "Cancelled")
-                                {
-                                    <button type="button"
-                                            class="sx-link-danger js-open-cancel"
-                                            style="font-size: 13px;"
-                                            data-reg-id="@p.RegistrationId"
-                                            data-student-id="@p.StudentNumber"
-                                            data-student-name="@p.FullName">
-                                        Cancel
-                                    </button>
-                                }
-                            </div>
+                        <td colspan="8" style="text-align: center; padding: 32px; color: #64748b;">
+                            No participants match your current search or filter criteria.
                         </td>
                     </tr>
                 }
-            }
-        </tbody>
-    </table>
+                else
+                {
+                    @foreach (var p in Model.Participants)
+                    {
+                        var regPillClass = p.RegistrationStatus == "Registered"
+                            ? "sx-pill sx-pill-success"
+                            : (p.RegistrationStatus == "Waitlisted" ? "sx-pill sx-pill-warning" : "sx-pill");
+
+                        var attPillClass = p.AttendanceStatus == "Present"
+                            ? "sx-pill sx-pill-success"
+                            : (p.AttendanceStatus == "Late" || p.AttendanceStatus == "Excused" ? "sx-pill sx-pill-warning" : "sx-pill");
+
+                        var historyJson = JsonSerializer.Serialize(p.StudentAttendanceHistory);
+
+                        <tr>
+                            <td class="sx-mono sx-table-value">@p.StudentNumber</td>
+                            <td class="sx-table-description">
+                                <div style="font-weight: 600; color: #0f172a;">@p.FullName</div>
+                                <div style="font-size: 12px; color: #64748b;">@p.Email</div>
+                            </td>
+                            <td class="sx-table-description">@p.Program</td>
+                            <td class="sx-mono sx-table-value" style="font-size: 12px;">@p.IndividualQrCode</td>
+                            <td>
+                                <span class="@regPillClass">@p.RegistrationStatus</span>
+                                <div class="sx-table-value" style="font-size: 11px; color: #64748b; margin-top: 2px;">@p.RegistrationDateText</div>
+                                @if (!string.IsNullOrWhiteSpace(p.CancellationReason))
+                                {
+                                    <div style="font-size: 11px; color: #b91c1c; margin-top: 2px;">Reason: @p.CancellationReason</div>
+                                }
+                            </td>
+                            <td>
+                                <span class="@attPillClass">@p.AttendanceStatus</span>
+                            </td>
+                            <td>
+                                <div class="sx-table-value" style="font-size: 12px; color: #0f172a;">@p.CheckInTimeText</div>
+                                @if (p.AttendanceMethod != "—")
+                                {
+                                    <div style="font-size: 11px; color: #64748b;">Method: @p.AttendanceMethod</div>
+                                }
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                    @if (p.RegistrationStatus != "Cancelled" && p.RegistrationStatus != "Waitlisted")
+                                    {
+                                        <button type="button"
+                                                class="sx-btn sx-btn-outline sx-btn-sm js-open-attendance"
+                                                data-reg-id="@p.RegistrationId"
+                                                data-student-id="@p.StudentNumber"
+                                                data-student-name="@p.FullName"
+                                                data-current-status="@p.AttendanceStatus"
+                                                data-has-attendance="@(p.HasAttendance ? "true" : "false")"
+                                                data-current-notes="@p.AttendanceNotes">
+                                            Attendance
+                                        </button>
+                                    }
+                                    <button type="button"
+                                            class="sx-btn sx-btn-outline sx-btn-sm js-open-history"
+                                            data-student-id="@p.StudentNumber"
+                                            data-student-name="@p.FullName"
+                                            data-student-program="@p.Program"
+                                            data-history="@historyJson">
+                                        History
+                                    </button>
+                                    @if (p.RegistrationStatus != "Cancelled")
+                                    {
+                                        <button type="button"
+                                                class="sx-link-danger js-open-cancel"
+                                                style="font-size: 13px;"
+                                                data-reg-id="@p.RegistrationId"
+                                                data-student-id="@p.StudentNumber"
+                                                data-student-name="@p.FullName">
+                                            Cancel
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
 
     <div class="ox-table-footer">
         <span class="ox-table-count">@(Model.TotalRecords == 0 ? "0" : $"1–{Model.TotalRecords}") of @Model.TotalRecords participants</span>
@@ -239,55 +241,57 @@
 
 <!-- TAB 2: ATTENDANCE HISTORY -->
 <div id="panelHistory" class="sx-card ox-table-card" style="display: @(isHistoryTab ? "block" : "none");">
-    <table class="ox-table">
-        <thead>
-            <tr>
-                <th>Student ID</th>
-                <th>Participant</th>
-                <th>Event</th>
-                <th>Event date</th>
-                <th>Registration</th>
-                <th>Attendance status</th>
-                <th>Check-in method</th>
-                <th>Check-in timestamp</th>
-                <th>Remarks / Notes</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.AttendanceHistory == null || Model.AttendanceHistory.Count == 0)
-            {
+    <div class="sx-table-scroll" role="region" aria-label="Attendance history" tabindex="0">
+        <table class="ox-table">
+            <thead>
                 <tr>
-                    <td colspan="9" style="text-align: center; padding: 32px; color: #64748b;">
-                        No attendance history records found for this event.
-                    </td>
+                    <th>Student ID</th>
+                    <th>Participant</th>
+                    <th>Event</th>
+                    <th>Event date</th>
+                    <th>Registration</th>
+                    <th>Attendance status</th>
+                    <th>Check-in method</th>
+                    <th>Check-in timestamp</th>
+                    <th>Remarks / Notes</th>
                 </tr>
-            }
-            else
-            {
-                @foreach (var h in Model.AttendanceHistory)
+            </thead>
+            <tbody>
+                @if (Model.AttendanceHistory == null || Model.AttendanceHistory.Count == 0)
                 {
-                    var attClass = h.AttendanceStatus == "Present"
-                        ? "sx-pill sx-pill-success"
-                        : (h.AttendanceStatus == "Late" || h.AttendanceStatus == "Excused" ? "sx-pill sx-pill-warning" : "sx-pill");
-
                     <tr>
-                        <td class="sx-mono">@h.StudentNumber</td>
-                        <td>
-                            <div style="font-weight: 600;">@h.StudentName</div>
-                            <div style="font-size: 12px; color: #64748b;">@h.Program</div>
+                        <td colspan="9" style="text-align: center; padding: 32px; color: #64748b;">
+                            No attendance history records found for this event.
                         </td>
-                        <td>@h.EventTitle</td>
-                        <td>@h.EventDateText</td>
-                        <td>@h.RegistrationStatus</td>
-                        <td><span class="@attClass">@h.AttendanceStatus</span></td>
-                        <td>@h.CheckInMethod</td>
-                        <td>@h.CheckInTimeText</td>
-                        <td style="font-size: 12px; color: #475569;">@(string.IsNullOrWhiteSpace(h.Notes) ? "—" : h.Notes)</td>
                     </tr>
                 }
-            }
-        </tbody>
-    </table>
+                else
+                {
+                    @foreach (var h in Model.AttendanceHistory)
+                    {
+                        var attClass = h.AttendanceStatus == "Present"
+                            ? "sx-pill sx-pill-success"
+                            : (h.AttendanceStatus == "Late" || h.AttendanceStatus == "Excused" ? "sx-pill sx-pill-warning" : "sx-pill");
+
+                        <tr>
+                            <td class="sx-mono">@h.StudentNumber</td>
+                            <td>
+                                <div style="font-weight: 600;">@h.StudentName</div>
+                                <div style="font-size: 12px; color: #64748b;">@h.Program</div>
+                            </td>
+                            <td>@h.EventTitle</td>
+                            <td>@h.EventDateText</td>
+                            <td>@h.RegistrationStatus</td>
+                            <td><span class="@attClass">@h.AttendanceStatus</span></td>
+                            <td>@h.CheckInMethod</td>
+                            <td>@h.CheckInTimeText</td>
+                            <td style="font-size: 12px; color: #475569;">@(string.IsNullOrWhiteSpace(h.Notes) ? "—" : h.Notes)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
 
     <div class="ox-table-footer">
         <span class="ox-table-count">@(Model.AttendanceHistory?.Count ?? 0) attendance history records</span>
@@ -295,8 +299,8 @@
 </div>
 
 <!-- MODAL 1: MANUAL REGISTRATION -->
-<div id="manualRegModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
-    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 580px; max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 12px;">
+<div id="manualRegModal" class="ox-participant-modal">
+    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 580px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <h2 class="sx-card-title" style="margin: 0;">Manual participant registration</h2>
             <button type="button" id="closeManualRegModalBtn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
@@ -309,8 +313,8 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="eventId" value="@ev.Id" />
             <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Enter Student ID Number</label>
-            <div style="display: flex; gap: 8px;">
-                <input type="text" name="studentNumber" id="manualStudentIdInput" class="ox-search-input" style="flex: 1;" required placeholder="e.g. 2024-00123 or 18972141" />
+            <div class="ox-manual-registration-row">
+                <input type="text" name="studentNumber" id="manualStudentIdInput" class="ox-search-input" required placeholder="e.g. 2024-00123 or 18972141" />
                 <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Register participant</button>
             </div>
         </form>
@@ -321,51 +325,53 @@
             <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 8px;">Or select from student directory</label>
             <input type="search" id="candidateFilterInput" class="ox-search-input" style="width: 100%; margin-bottom: 10px;" placeholder="Filter student list by ID or name..." />
             <div style="max-height: 240px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
-                <table class="ox-table" id="candidateTable">
-                    <thead>
-                        <tr>
-                            <th>Student ID</th>
-                            <th>Name</th>
-                            <th>Program</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.CandidateStudents != null && Model.CandidateStudents.Count > 0)
-                        {
-                            @foreach (var s in Model.CandidateStudents)
+                <div class="sx-table-scroll" role="region" aria-label="Students available for registration" tabindex="0">
+                    <table class="ox-table" id="candidateTable">
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Program</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.CandidateStudents != null && Model.CandidateStudents.Count > 0)
                             {
-                                <tr class="js-candidate-row">
-                                    <td class="sx-mono">@s.StudentNumber</td>
-                                    <td>@s.FullName</td>
-                                    <td style="font-size: 12px;">@s.Program</td>
-                                    <td style="text-align: right;">
-                                        <form method="post" asp-controller="Organizer" asp-action="ManualRegisterParticipant" style="display: inline;">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="eventId" value="@ev.Id" />
-                                            <input type="hidden" name="studentNumber" value="@s.StudentNumber" />
-                                            <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Select &amp; Register</button>
-                                        </form>
-                                    </td>
+                                @foreach (var s in Model.CandidateStudents)
+                                {
+                                    <tr class="js-candidate-row">
+                                        <td class="sx-mono">@s.StudentNumber</td>
+                                        <td>@s.FullName</td>
+                                        <td style="font-size: 12px;">@s.Program</td>
+                                        <td style="text-align: right;">
+                                            <form method="post" asp-controller="Organizer" asp-action="ManualRegisterParticipant" style="display: inline;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="eventId" value="@ev.Id" />
+                                                <input type="hidden" name="studentNumber" value="@s.StudentNumber" />
+                                                <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Select &amp; Register</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" style="text-align: center; padding: 16px; color: #64748b;">No students found.</td>
                                 </tr>
                             }
-                        }
-                        else
-                        {
-                            <tr>
-                                <td colspan="4" style="text-align: center; padding: 16px; color: #64748b;">No students found.</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 <!-- MODAL 2: CANCEL PARTICIPANT REGISTRATION -->
-<div id="cancelRegModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
-    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 480px; background: #fff; border-radius: 12px; border: 1.5px solid #fca5a5;">
+<div id="cancelRegModal" class="ox-participant-modal">
+    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 480px; border: 1.5px solid #fca5a5;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <h2 class="sx-card-title" style="margin: 0; color: #991b1b;">Cancel participant registration</h2>
             <button type="button" id="closeCancelRegModalBtn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
@@ -383,7 +389,7 @@
             <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Reason for cancellation *</label>
             <textarea name="cancellationReason" class="ox-textarea" rows="3" required placeholder="State why this participant's registration is being cancelled..." style="width: 100%; margin-bottom: 14px;"></textarea>
 
-            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <div class="ox-participant-modal-actions">
                 <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" id="cancelModalKeepBtn">Keep registration</button>
                 <button type="submit" class="sx-btn sx-btn-sm" style="background: #dc2626; color: #fff; border: none;">Confirm cancellation</button>
             </div>
@@ -392,8 +398,8 @@
 </div>
 
 <!-- MODAL 3: RECORD / UPDATE MANUAL ATTENDANCE -->
-<div id="attendanceModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
-    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 460px; background: #fff; border-radius: 12px;">
+<div id="attendanceModal" class="ox-participant-modal">
+    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 460px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <h2 class="sx-card-title" style="margin: 0;">Record participant attendance</h2>
             <button type="button" id="closeAttendanceModalBtn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">&times;</button>
@@ -422,7 +428,7 @@
             <label style="display: block; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px;">Notes / Remarks</label>
             <textarea name="notes" id="attModalNotesInput" class="ox-textarea" rows="2" placeholder="Optional check-in notes or excuse reason..." style="width: 100%; margin-bottom: 14px;"></textarea>
 
-            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <div class="ox-participant-modal-actions">
                 <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" id="attModalCloseBtn">Cancel</button>
                 <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Save attendance</button>
             </div>
@@ -431,8 +437,8 @@
 </div>
 
 <!-- MODAL 4: STUDENT ATTENDANCE HISTORY -->
-<div id="studentHistoryModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
-    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 680px; max-height: 85vh; overflow-y: auto; background: #fff; border-radius: 12px;">
+<div id="studentHistoryModal" class="ox-participant-modal">
+    <div class="sx-card sx-card-pad" style="width: 100%; max-width: 680px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <div>
                 <h2 class="sx-card-title" style="margin: 0;" id="histModalStudentName">Participant Attendance History</h2>
@@ -444,20 +450,22 @@
         </div>
 
         <div style="margin-top: 14px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-            <table class="ox-table">
-                <thead>
-                    <tr>
-                        <th>Event</th>
-                        <th>Date</th>
-                        <th>Registration</th>
-                        <th>Attendance</th>
-                        <th>Method</th>
-                        <th>Check-in time</th>
-                    </tr>
-                </thead>
-                <tbody id="histModalTableBody">
-                </tbody>
-            </table>
+            <div class="sx-table-scroll" role="region" aria-label="Participant attendance history" tabindex="0">
+                <table class="ox-table">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Date</th>
+                            <th>Registration</th>
+                            <th>Attendance</th>
+                            <th>Method</th>
+                            <th>Check-in time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="histModalTableBody">
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

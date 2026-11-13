@@ -10,6 +10,10 @@
     color: #4B5663;
 }
 
+.sx-body .ox-sign-in-message {
+    margin-block-end: 16px;
+}
+
 /* ---------- Event context / selector bar ---------- */
 
 .ox-event-bar {
@@ -33,7 +37,7 @@
 }
 
 .ox-event-select {
-    min-width: 240px;
+    min-width: min(240px, 100%);
     height: 38px;
 }
 
@@ -44,6 +48,10 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 16px;
+}
+
+.ox-stats-grid-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .ox-stat-card {
@@ -445,6 +453,7 @@
 
 .ox-form-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     margin-top: 4px;
@@ -466,11 +475,7 @@
 }
 
 .ox-profile-name {
-    max-width: 5.5rem;
-}
-
-.ox-profile-name small {
-    white-space: nowrap;
+    min-width: 0;
 }
 
 /* ---------- Tables (Walk-in, Events, History, Staff, Members) ---------- */
@@ -576,8 +581,10 @@
 
 .ox-table-footer {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     padding: 14px 20px;
     font-size: 12px;
     color: var(--sx-text);
@@ -654,7 +661,7 @@
 }
 
 .ox-meta-list dt {
-    width: 150px;
+    width: min(40%, 150px);
     flex: none;
     color: var(--sx-muted);
 }
@@ -798,11 +805,45 @@
     color: var(--sx-teal);
 }
 
+.ox-participant-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(12px, 3vw, 20px);
+    background: rgba(15, 23, 42, .55);
+}
+
+.ox-participant-modal > .sx-card {
+    max-height: 100%;
+    overflow-y: auto;
+}
+
+.ox-participant-modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.ox-manual-registration-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ox-manual-registration-row .ox-search-input {
+    min-width: 0;
+    flex: 1 1 12rem;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1100px) {
     .ox-stats-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
     }
     .ox-main-grid, .ox-report-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -813,6 +854,17 @@
 }
 
 @media (max-width: 860px) {
+    .ox-dashboard-actions {
+        flex-wrap: nowrap;
+        align-items: stretch;
+        max-width: 100%;
+    }
+    .ox-dashboard-actions .sx-btn {
+        min-width: 0;
+        padding-inline: 10px;
+        overflow-wrap: normal;
+    }
+
     .ox-event-bar {
         flex-direction: column;
         align-items: flex-start;
@@ -820,27 +872,33 @@
     .ox-event-bar-right, .ox-event-select {
         width: 100%;
     }
-    .ox-stats-grid, .ox-form-grid-2 {
+    .ox-form-grid-2 {
         grid-template-columns: minmax(0, 1fr);
     }
     .ox-summary-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .ox-shortcut-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-    .ox-table-card {
-        overflow-x: auto;
-    }
     .ox-subnav {
         width: 100%;
     }
+    .ox-subnav-item, .ox-search-input, .ox-checkbox-row { min-height: 44px; }
+    .sx-body .ox-search-input { font-size: 16px; }
+    .ox-page-btn { width: 44px; height: 44px; }
+    .ox-table :is(thead th, tbody td) { padding-inline: 12px; }
+    .ox-participant-modal button[id^="close"] { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 540px) {
+    .ox-shortcut-grid { grid-template-columns: minmax(0, 1fr); }
+    .ox-scan-result, .sx-scan-code { width: 100%; }
+    .ox-breakdown-row { gap: 8px; }
 }
 
 @media print {
     .ox-subnav {
         display: none !important;
     }
+    .ox-table-card { overflow: visible; }
 }
 
 /* ---------- QR pass scanner result ---------- */

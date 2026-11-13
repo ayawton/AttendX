@@ -1,3 +1,4 @@
+using ASI.Basecode.Services.ServiceModels.Security;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -49,6 +50,12 @@ namespace ASI.Basecode.Services.ServiceModels.Organizer
         public string SocialLink { get; set; }
 
         public bool CanEdit { get; set; } = true;
+
+        /// <summary>Current recovery questions and the curated choices, shown in the Account recovery card.</summary>
+        public SecurityQuestionsFormViewModel SecurityRecovery { get; set; } = new SecurityQuestionsFormViewModel();
+
+        /// <summary>Posted by the Account recovery form.</summary>
+        public SecurityQuestionSetupModel SecurityRecoveryForm { get; set; } = new SecurityQuestionSetupModel();
     }
 
     public class OrganizationMemberItemViewModel

@@ -74,101 +74,103 @@
 
 <!-- Table -->
 <div class="ux-table-card">
-    <table class="ux-table">
-        <thead>
-            <tr style="border-bottom: 1px solid #E2E8F0; color: #475569; font-size: 0.8rem;">
-                <th style="padding: 12px 18px; text-align: left;">User</th>
-                <th style="padding: 12px 18px; text-align: left;">Joined Date</th>
-                <th style="padding: 12px 18px; text-align: left;">Email Address</th>
-                <th style="padding: 12px 18px; text-align: left;">Permission / Role</th>
-                <th style="padding: 12px 18px; text-align: left;">Status</th>
-                <th style="padding: 12px 18px; text-align: right;">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.Users.Count == 0)
-            {
-                <tr><td colspan="6" class="ux-empty">No users match your search.</td></tr>
-            }
-            @foreach (var u in Model.Users)
-            {
-                var group = GroupOf(u.Role);
-                if (group != lastGroup)
+    <div class="sx-table-scroll" role="region" aria-label="Users" tabindex="0">
+        <table class="ux-table">
+            <thead>
+                <tr style="border-bottom: 1px solid #E2E8F0; color: #475569; font-size: 0.8rem;">
+                    <th style="padding: 12px 18px; text-align: left;">User</th>
+                    <th style="padding: 12px 18px; text-align: left;">Joined Date</th>
+                    <th style="padding: 12px 18px; text-align: left;">Email Address</th>
+                    <th style="padding: 12px 18px; text-align: left;">Permission / Role</th>
+                    <th style="padding: 12px 18px; text-align: left;">Status</th>
+                    <th style="padding: 12px 18px; text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Users.Count == 0)
                 {
-                    lastGroup = group;
-                    <tr class="ux-group-row">
-                        <td colspan="6">@group</td>
+                    <tr><td colspan="6" class="ux-empty">No users match your search.</td></tr>
+                }
+                @foreach (var u in Model.Users)
+                {
+                    var group = GroupOf(u.Role);
+                    if (group != lastGroup)
+                    {
+                        lastGroup = group;
+                        <tr class="ux-group-row">
+                            <td colspan="6">@group</td>
+                        </tr>
+                    }
+                    <tr class="ux-row" style="@(u.IsActive ? "" : "opacity: 0.75;")">
+                        <td>
+                            <div class="ux-user-cell">
+                                <div class="ux-avatar" style="@(u.Role == "Admin" ? "background-color: #D1FAE5; color: #0D5C52;" : "")">@u.Initials</div>
+                                <div class="ux-user-info">
+                                    <strong>
+                                        @u.FullName
+                                        @if (u.IsSelf)
+                                        {
+                                            <span class="ux-self-tag">You</span>
+                                        }
+                                    </strong>
+                                    <small class="sx-mono">ID: @u.LoginId</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="sx-muted-sm">@u.JoinedDate.ToString("MMM d, yyyy")</td>
+                        <td>
+                            <div class="sx-mono">@u.Email</div>
+                            <button type="button" class="ux-copy-btn" onclick="navigator.clipboard.writeText(this.getAttribute('data-copy'))" data-copy="@u.Email">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                                Copy
+                            </button>
+                        </td>
+                        <td>
+                            <span class="sx-muted-sm">@u.RoleLabel</span>
+                            @if (!string.IsNullOrWhiteSpace(u.OrganizationName) && u.Role != "Student")
+                            {
+                                <small class="ux-hint">@u.OrganizationName</small>
+                            }
+                        </td>
+                        <td>
+                            @if (u.IsActive)
+                            {
+                                <span class="ux-pill-active">Active</span>
+                            }
+                            else
+                            {
+                                <span class="ux-pill-inactive">Inactive</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="ux-row-actions">
+                                <button type="button" class="ux-row-btn" data-edit-user
+                                        data-id="@u.Id" data-first="@u.FirstName" data-last="@u.LastName"
+                                        data-email="@u.Email" data-login="@u.LoginId" data-program="@u.Program"
+                                        data-role="@u.Role" data-org="@u.OrganizationId">Edit</button>
+                                <form method="post" asp-controller="Admin" asp-action="SetUserStatus" class="ux-inline-form"
+                                      onsubmit="return confirm('@(u.IsActive ? "Deactivate" : "Reactivate") this account?');">
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <input type="hidden" name="active" value="@(u.IsActive ? "false" : "true")" />
+                                    @if (u.IsActive)
+                                    {
+                                        <button type="submit" class="ux-row-btn ux-row-btn-danger" disabled="@u.IsSelf" title="@(u.IsSelf ? "You cannot deactivate your own account" : "Deactivate account")">Deactivate</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" class="ux-row-btn ux-row-btn-ok">Activate</button>
+                                    }
+                                </form>
+                            </div>
+                        </td>
                     </tr>
                 }
-                <tr class="ux-row" style="@(u.IsActive ? "" : "opacity: 0.75;")">
-                    <td>
-                        <div class="ux-user-cell">
-                            <div class="ux-avatar" style="@(u.Role == "Admin" ? "background-color: #D1FAE5; color: #0D5C52;" : "")">@u.Initials</div>
-                            <div class="ux-user-info">
-                                <strong>
-                                    @u.FullName
-                                    @if (u.IsSelf)
-                                    {
-                                        <span class="ux-self-tag">You</span>
-                                    }
-                                </strong>
-                                <small class="sx-mono">ID: @u.LoginId</small>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="sx-muted-sm">@u.JoinedDate.ToString("MMM d, yyyy")</td>
-                    <td>
-                        <div class="sx-mono">@u.Email</div>
-                        <button type="button" class="ux-copy-btn" onclick="navigator.clipboard.writeText(this.getAttribute('data-copy'))" data-copy="@u.Email">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                            </svg>
-                            Copy
-                        </button>
-                    </td>
-                    <td>
-                        <span class="sx-muted-sm">@u.RoleLabel</span>
-                        @if (!string.IsNullOrWhiteSpace(u.OrganizationName) && u.Role != "Student")
-                        {
-                            <small class="ux-hint">@u.OrganizationName</small>
-                        }
-                    </td>
-                    <td>
-                        @if (u.IsActive)
-                        {
-                            <span class="ux-pill-active">Active</span>
-                        }
-                        else
-                        {
-                            <span class="ux-pill-inactive">Inactive</span>
-                        }
-                    </td>
-                    <td>
-                        <div class="ux-row-actions">
-                            <button type="button" class="ux-row-btn" data-edit-user
-                                    data-id="@u.Id" data-first="@u.FirstName" data-last="@u.LastName"
-                                    data-email="@u.Email" data-login="@u.LoginId" data-program="@u.Program"
-                                    data-role="@u.Role" data-org="@u.OrganizationId">Edit</button>
-                            <form method="post" asp-controller="Admin" asp-action="SetUserStatus" class="ux-inline-form"
-                                  onsubmit="return confirm('@(u.IsActive ? "Deactivate" : "Reactivate") this account?');">
-                                <input type="hidden" name="id" value="@u.Id" />
-                                <input type="hidden" name="active" value="@(u.IsActive ? "false" : "true")" />
-                                @if (u.IsActive)
-                                {
-                                    <button type="submit" class="ux-row-btn ux-row-btn-danger" disabled="@u.IsSelf" title="@(u.IsSelf ? "You cannot deactivate your own account" : "Deactivate account")">Deactivate</button>
-                                }
-                                else
-                                {
-                                    <button type="submit" class="ux-row-btn ux-row-btn-ok">Activate</button>
-                                }
-                            </form>
-                        </div>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+            </tbody>
+        </table>
+    </div>
 </div>
 
 @functions {

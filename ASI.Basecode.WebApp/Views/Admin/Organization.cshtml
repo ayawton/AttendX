@@ -247,104 +247,106 @@
 <!-- ========================================================= -->
 <div id="orgTableView" style="display: none;">
     <div class="org-table-card">
-        <table class="org-table">
-            <thead>
-                <tr>
-                    <th style="width: 150px;"># ID</th>
-                    <th>Organization Name</th>
-                    <th>Department / Program</th>
-                    <th>Status</th>
-                    <th>Admin Contact</th>
-                    <th>Registered</th>
-                    <th style="text-align: right;">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var group in groups)
-                {
-                    if (group.Items.Count == 0) { continue; }
-                    var isActiveGroup = group.Key == "Active";
-                    var isPendingGroup = group.Key == "Pending";
-                    var pillStyle = isPendingGroup
-                        ? "background: #FEF3C7; color: #92400E;"
-                        : group.Key == "Rejected"
-                            ? "background: #FEE2E2; color: #991B1B;"
-                            : "";
-
-                    <tr class="org-table-group-header">
-                        <td colspan="7">@group.Title (@group.Items.Count)</td>
+        <div class="sx-table-scroll" role="region" aria-label="Organizations" tabindex="0">
+            <table class="org-table">
+                <thead>
+                    <tr>
+                        <th style="width: 150px;"># ID</th>
+                        <th>Organization Name</th>
+                        <th>Department / Program</th>
+                        <th>Status</th>
+                        <th>Admin Contact</th>
+                        <th>Registered</th>
+                        <th style="text-align: right;">Actions</th>
                     </tr>
-                    foreach (var o in group.Items)
+                </thead>
+                <tbody>
+                    @foreach (var group in groups)
                     {
-                        <tr style="@(isActiveGroup || isPendingGroup ? "" : "opacity: 0.85;")">
-                            <td><span class="sx-mono">#@CodeOf(o)</span></td>
-                            <td>
-                                <div class="org-cell-name">
-                                    <div class="org-table-avatar" style="@(isActiveGroup ? "" : "background:#F1F5F9; color:#64748B;")">@o.Initials</div>
-                                    <div>
-                                        <strong>@o.Name</strong>
-                                        <div class="sx-muted-sm">@o.MemberCount member@(o.MemberCount == 1 ? "" : "s") &middot; @o.EventCount event@(o.EventCount == 1 ? "" : "s")</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td><span>@ProgramOf(o)</span></td>
-                            <td><span class="org-pill @(isActiveGroup ? "pill-active" : "pill-inactive")" style="@pillStyle">@o.Status</span></td>
-                            <td>
-                                @if (!string.IsNullOrWhiteSpace(o.ContactEmail))
-                                {
-                                    <div class="org-contact-table-pill"><span>@o.ContactEmail</span></div>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(o.AdminName))
-                                {
-                                    <div class="sx-muted-sm">@o.AdminName</div>
-                                }
-                            </td>
-                            <td class="sx-muted-sm">@o.RegisteredOn.ToString("MMM d, yyyy")</td>
-                            <td>
-                                <div class="ux-row-actions">
-                                    <button type="button" class="ux-row-btn" data-edit-org
-                                            data-id="@o.Id" data-name="@o.Name" data-description="@o.Description" data-program="@o.Program"
-                                            data-email="@o.ContactEmail" data-first="@o.AdminFirstName" data-last="@o.AdminLastName" data-code="@o.Code">Edit</button>
+                        if (group.Items.Count == 0) { continue; }
+                        var isActiveGroup = group.Key == "Active";
+                        var isPendingGroup = group.Key == "Pending";
+                        var pillStyle = isPendingGroup
+                            ? "background: #FEF3C7; color: #92400E;"
+                            : group.Key == "Rejected"
+                                ? "background: #FEE2E2; color: #991B1B;"
+                                : "";
 
-                                    @if (o.IsPending)
-                                    {
-                                        <form method="post" asp-controller="Admin" asp-action="ApproveOrganization" class="ux-inline-form">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@o.Id" />
-                                            <button type="submit" class="ux-row-btn ux-row-btn-ok">Approve</button>
-                                        </form>
-                                        <form method="post" asp-controller="Admin" asp-action="RejectOrganization" class="ux-inline-form"
-                                              onsubmit="return confirm('Reject organization registration for @o.Name (@o.Code)?');">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@o.Id" />
-                                            <button type="submit" class="ux-row-btn ux-row-btn-danger">Reject</button>
-                                        </form>
-                                    }
-                                    else if (o.IsRejected)
-                                    {
-                                        <form method="post" asp-controller="Admin" asp-action="ApproveOrganization" class="ux-inline-form">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@o.Id" />
-                                            <button type="submit" class="ux-row-btn ux-row-btn-ok">Approve</button>
-                                        </form>
-                                    }
-                                    else
-                                    {
-                                        <form method="post" asp-controller="Admin" asp-action="SetOrganizationStatus" class="ux-inline-form"
-                                              onsubmit="return confirm('@(o.IsActive ? "Deactivate" : "Reactivate") this organization?');">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@o.Id" />
-                                            <input type="hidden" name="active" value="@(o.IsActive ? "false" : "true")" />
-                                            <button type="submit" class="ux-row-btn @(o.IsActive ? "ux-row-btn-danger" : "ux-row-btn-ok")">@(o.IsActive ? "Deactivate" : "Activate")</button>
-                                        </form>
-                                    }
-                                </div>
-                            </td>
+                        <tr class="org-table-group-header">
+                            <td colspan="7">@group.Title (@group.Items.Count)</td>
                         </tr>
+                        foreach (var o in group.Items)
+                        {
+                            <tr style="@(isActiveGroup || isPendingGroup ? "" : "opacity: 0.85;")">
+                                <td><span class="sx-mono">#@CodeOf(o)</span></td>
+                                <td>
+                                    <div class="org-cell-name">
+                                        <div class="org-table-avatar" style="@(isActiveGroup ? "" : "background:#F1F5F9; color:#64748B;")">@o.Initials</div>
+                                        <div>
+                                            <strong>@o.Name</strong>
+                                            <div class="sx-muted-sm">@o.MemberCount member@(o.MemberCount == 1 ? "" : "s") &middot; @o.EventCount event@(o.EventCount == 1 ? "" : "s")</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span>@ProgramOf(o)</span></td>
+                                <td><span class="org-pill @(isActiveGroup ? "pill-active" : "pill-inactive")" style="@pillStyle">@o.Status</span></td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(o.ContactEmail))
+                                    {
+                                        <div class="org-contact-table-pill"><span>@o.ContactEmail</span></div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(o.AdminName))
+                                    {
+                                        <div class="sx-muted-sm">@o.AdminName</div>
+                                    }
+                                </td>
+                                <td class="sx-muted-sm">@o.RegisteredOn.ToString("MMM d, yyyy")</td>
+                                <td>
+                                    <div class="ux-row-actions">
+                                        <button type="button" class="ux-row-btn" data-edit-org
+                                                data-id="@o.Id" data-name="@o.Name" data-description="@o.Description" data-program="@o.Program"
+                                                data-email="@o.ContactEmail" data-first="@o.AdminFirstName" data-last="@o.AdminLastName" data-code="@o.Code">Edit</button>
+
+                                        @if (o.IsPending)
+                                        {
+                                            <form method="post" asp-controller="Admin" asp-action="ApproveOrganization" class="ux-inline-form">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@o.Id" />
+                                                <button type="submit" class="ux-row-btn ux-row-btn-ok">Approve</button>
+                                            </form>
+                                            <form method="post" asp-controller="Admin" asp-action="RejectOrganization" class="ux-inline-form"
+                                                  onsubmit="return confirm('Reject organization registration for @o.Name (@o.Code)?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@o.Id" />
+                                                <button type="submit" class="ux-row-btn ux-row-btn-danger">Reject</button>
+                                            </form>
+                                        }
+                                        else if (o.IsRejected)
+                                        {
+                                            <form method="post" asp-controller="Admin" asp-action="ApproveOrganization" class="ux-inline-form">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@o.Id" />
+                                                <button type="submit" class="ux-row-btn ux-row-btn-ok">Approve</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form method="post" asp-controller="Admin" asp-action="SetOrganizationStatus" class="ux-inline-form"
+                                                  onsubmit="return confirm('@(o.IsActive ? "Deactivate" : "Reactivate") this organization?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@o.Id" />
+                                                <input type="hidden" name="active" value="@(o.IsActive ? "false" : "true")" />
+                                                <button type="submit" class="ux-row-btn @(o.IsActive ? "ux-row-btn-danger" : "ux-row-btn-ok")">@(o.IsActive ? "Deactivate" : "Activate")</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
                     }
-                }
-            </tbody>
-        </table>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 

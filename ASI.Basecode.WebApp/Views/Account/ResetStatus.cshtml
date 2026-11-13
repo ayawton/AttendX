@@ -1,0 +1,95 @@
+@model ASI.Basecode.Services.ServiceModels.Security.ResetStatusLookupModel
+@using ASI.Basecode.Services.ServiceModels.Security
+@{
+    ViewBag.LoginView = true;
+    ViewData["Title"] = "Reset request status - AttendX";
+    var status = ViewBag.Status as ResetStatusResult;
+}
+@section styles {
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+}
+
+<div class="reg-page-wrapper">
+    <div class="reg-bg-decorations" aria-hidden="true">
+        <div class="reg-bg-circle-1"></div>
+        <div class="reg-bg-circle-2"></div>
+        <div class="reg-bg-circle-3"></div>
+        <div class="reg-bg-organic-top"></div>
+    </div>
+
+    <partial name="_RegistrationHeader" />
+
+    <div class="reg-card" style="max-width: 620px; margin: 24px auto 60px;">
+        <div class="reg-header">
+            <h1 class="reg-title">Reset request status</h1>
+            <p class="reg-subtitle">Enter the reference from your request and your student or organization ID.</p>
+        </div>
+
+        @if (status != null && status.Found)
+        {
+            var statusText = (status.Status ?? "").ToLowerInvariant();
+            var statusColor = statusText == "approved" || statusText == "completed"
+                ? "#145b47"
+                : statusText == "rejected" || statusText == "expired"
+                    ? "#9f2424"
+                    : "#8a5a00";
+            var statusBackground = statusText == "approved" || statusText == "completed"
+                ? "#e6f4ee"
+                : statusText == "rejected" || statusText == "expired"
+                    ? "#fff2f2"
+                    : "#fff8e6";
+
+            <div style="border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; margin-bottom: 18px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                    <strong style="font-size: 1.05rem;">@status.Message</strong>
+                    <span style="background:@statusBackground; color:@statusColor; border-radius:999px; padding:4px 10px; font-size:0.75rem; font-weight:600;">@status.Status</span>
+                </div>
+                <div style="margin-top: 10px; font-size: 0.85rem; color: #475569; display:grid; gap:4px;">
+                    <span>Reference: <span style="font-family:monospace;">@status.ReferenceCode</span></span>
+                    <span>Account: @status.AccountType</span>
+                    <span>Submitted: @status.RequestedTime.ToString("MMM d, yyyy h:mm tt")</span>
+                    @if (status.ReviewedTime.HasValue)
+                    {
+                        <span>Reviewed: @status.ReviewedTime.Value.ToString("MMM d, yyyy h:mm tt")</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(status.ReviewNote))
+                    {
+                        <span>Reason: @status.ReviewNote</span>
+                    }
+                </div>
+            </div>
+        }
+        else if (status != null && !status.Found)
+        {
+            <p class="account-message account-message-error" role="alert">We could not find a request with those details.</p>
+        }
+
+        <form method="post" asp-controller="Account" asp-action="ResetStatus" class="reg-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="reg-val-error"></div>
+
+            <div class="reg-form-grid-2">
+                <div class="reg-form-group">
+                    <label class="reg-label" for="ReferenceCode">Reference code</label>
+                    <input type="text" id="ReferenceCode" class="reg-input" asp-for="ReferenceCode" placeholder="e.g. PR7K2M9QAB" autocomplete="off" />
+                    <span asp-validation-for="ReferenceCode" class="reg-val-error"></span>
+                </div>
+                <div class="reg-form-group">
+                    <label class="reg-label" for="LoginId">Student ID or Organization ID</label>
+                    <input type="text" id="LoginId" class="reg-input" asp-for="LoginId" autocomplete="username" />
+                    <span asp-validation-for="LoginId" class="reg-val-error"></span>
+                </div>
+            </div>
+
+            <div class="reg-action-row">
+                <button type="submit" class="reg-submit-btn">Check status</button>
+            </div>
+        </form>
+
+        <div class="reg-login-prompt" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <a asp-controller="Account" asp-action="ForgotPassword" class="reg-login-link">Start a new reset</a>
+            <span>·</span>
+            <a asp-controller="Account" asp-action="Login" class="reg-login-link">Back to sign in</a>
+        </div>
+    </div>
+</div>

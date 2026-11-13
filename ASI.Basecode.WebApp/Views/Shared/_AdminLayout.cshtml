@@ -1,5 +1,8 @@
+@inject ASI.Basecode.Services.Interfaces.IPasswordResetService PasswordResetService
 @{
     var active = ViewData["ActiveNav"] as string ?? "";
+    var pendingResetCount = 0;
+    try { pendingResetCount = PasswordResetService.GetPendingCount(); } catch { }
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -18,8 +21,9 @@
 </head>
 <body class="sx-body">
     <div class="sx-shell">
+        <partial name="_AdminTopbar" />
         <!-- Native Admin Sidebar -->
-        <aside class="sx-sidebar" aria-label="Admin navigation">
+        <aside class="sx-sidebar" id="workspace-navigation" aria-label="Admin navigation">
             <div class="sx-sidebar-brand">
                 <a class="sx-logo" asp-controller="Admin" asp-action="Dashboard" aria-label="AttendX home">
                     <span class="sx-logo-attend">Attend</span><span class="sx-logo-x">X</span>
@@ -47,15 +51,19 @@
                 <a class="sx-nav-item @(active == "events" ? "is-active" : "")" asp-controller="Admin" asp-action="Events" aria-current="@(active == "events" ? "page" : null)">
                     <partial name="_Icon" model='"calendar"' /><span>Events oversight</span>
                 </a>
+                <a class="sx-nav-item @(active == "password-requests" ? "is-active" : "")" asp-controller="Admin" asp-action="PasswordRequests" aria-current="@(active == "password-requests" ? "page" : null)">
+                    <partial name="_Icon" model='"lock"' /><span>Password requests</span>
+                    @if (pendingResetCount > 0)
+                    {
+                        <span style="margin-left: auto; background: #DC2626; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700;">@pendingResetCount</span>
+                    }
+                </a>
                 <a class="sx-nav-item @(active == "logs" || active == "history" ? "is-active" : "")" asp-controller="Admin" asp-action="Logs" aria-current="@(active == "logs" || active == "history" ? "page" : null)">
                     <partial name="_Icon" model='"history"' /><span>Activity logs</span>
                 </a>
             </nav>
 
             <div class="sx-sidebar-bottom">
-                <a class="sx-nav-item sx-nav-item-small @(active == "profile" ? "is-active" : "")" asp-controller="Admin" asp-action="Dashboard" aria-current="@(active == "profile" ? "page" : null)">
-                    <partial name="_Icon" model='"gear"' /><span>My profile</span>
-                </a>
                 <a class="sx-nav-item sx-nav-item-small" asp-controller="Account" asp-action="SignOutUser">
                     <partial name="_Icon" model='"logout"' /><span>Logout</span>
                 </a>
@@ -63,8 +71,6 @@
         </aside>
 
         <div class="sx-main">
-            <partial name="_AdminTopbar" />
-
             @RenderSection("Banner", required: false)
 
             <main class="sx-content" role="main">
@@ -88,6 +94,8 @@
         </div>
     </div>
 
+    <partial name="_WorkspaceMenuDialog" />
+    <script src="~/js/workspace.js" asp-append-version="true"></script>
     <script src="~/js/admin.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>

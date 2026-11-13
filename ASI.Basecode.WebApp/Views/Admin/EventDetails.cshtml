@@ -22,7 +22,7 @@
 <!-- Header -->
 <div class="sx-page-head">
     <div>
-        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+        <div class="adm-event-head-meta">
             <span class="sx-event-category">@Model.Category</span>
             @if (Model.Status == "Ongoing")
             {
@@ -48,7 +48,7 @@
         <p class="sx-subtitle">Administrative oversight, capacity verification, and live attendance metrics.</p>
     </div>
 
-    <div style="display: flex; gap: 8px;">
+    <div class="adm-event-head-actions">
         <button type="button" class="sx-btn sx-btn-outline" onclick="window.print()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -76,7 +76,7 @@
         <!-- Capacity & Registration Card -->
         <section class="sx-card sx-card-pad">
             <h2 class="sx-card-title" style="margin-bottom: 16px;">Venue Capacity & Registration Status</h2>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px;">
+            <div class="adm-capacity-grid">
                 <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px;">
                     <span class="sx-muted-sm" style="display: block;">Confirmed Attendees</span>
                     <strong style="font-size: 1.25rem; color: #0F172A;">@Model.Registered</strong>

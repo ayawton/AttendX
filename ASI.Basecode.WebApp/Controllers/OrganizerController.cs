@@ -1,5 +1,6 @@
 using ASI.Basecode.Services.Interfaces;
 using ASI.Basecode.Services.ServiceModels.Organizer;
+using ASI.Basecode.Services.ServiceModels.Security;
 using ASI.Basecode.Services.ServiceModels.Student;
 using ASI.Basecode.WebApp.Mvc;
 using AutoMapper;
@@ -27,6 +28,7 @@ namespace ASI.Basecode.WebApp.Controllers
         private readonly IEventService _eventService;
         private readonly IOrganizationStaffService _staffService;
         private readonly IStudentService _studentService;
+        private readonly ISecurityQuestionService _securityQuestions;
         private readonly IWebHostEnvironment _env;
 
         public OrganizerController(IHttpContextAccessor httpContextAccessor,
@@ -36,6 +38,7 @@ namespace ASI.Basecode.WebApp.Controllers
                               IEventService eventService,
                               IOrganizationStaffService staffService,
                               IStudentService studentService,
+                              ISecurityQuestionService securityQuestions,
                               IWebHostEnvironment env,
                               IMapper mapper = null) : base(httpContextAccessor, loggerFactory, configuration, mapper)
         {
@@ -43,6 +46,7 @@ namespace ASI.Basecode.WebApp.Controllers
             _eventService = eventService;
             _staffService = staffService;
             _studentService = studentService;
+            _securityQuestions = securityQuestions;
             _env = env;
         }
 
@@ -542,6 +546,7 @@ namespace ASI.Basecode.WebApp.Controllers
                 this._session?.SetString("OrganizationName", model.Name ?? string.Empty);
                 this._session?.SetString("OrganizationLogoUrl", model.LogoUrl ?? string.Empty);
             }
+            LoadRecovery(model);
             return View(model);
         }
 
@@ -565,6 +570,7 @@ namespace ASI.Basecode.WebApp.Controllers
 
             if (!ModelState.IsValid)
             {
+                LoadRecovery(model);
                 return View(model);
             }
 
@@ -594,7 +600,59 @@ namespace ASI.Basecode.WebApp.Controllers
                 TempData["ErrorMessage"] = "An unexpected error occurred while updating the organization profile.";
             }
 
+            LoadRecovery(model);
             return View(model);
+        }
+
+        /// <summary>Saves or replaces the organization's account-recovery questions.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult SaveSecurityQuestions([Bind(Prefix = "SecurityRecoveryForm")] SecurityQuestionSetupModel model)
+        {
+            if (string.Equals(this._session?.GetString("UserRole"), "Staff", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["ErrorMessage"] = "Organization staff cannot change the organization's recovery questions.";
+                return RedirectToAction(nameof(Organization));
+            }
+
+            var profile = _userService.GetOrganizationProfile(CurrentLoginId, CurrentOrgName);
+            if (profile.Id <= 0)
+            {
+                return NoOrganizationAccess();
+            }
+
+            model ??= new SecurityQuestionSetupModel();
+            if (ModelState.IsValid)
+            {
+                var result = _securityQuestions.SaveQuestions(RecoveryAccountTypes.Organization, profile.Id, model.Answers, model.CurrentPassword);
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError("SecurityRecoveryForm." + error.Key, error.Value);
+                }
+
+                if (result.Success)
+                {
+                    TempData["SuccessMessage"] = result.Message;
+                    return RedirectToAction(nameof(Organization));
+                }
+            }
+
+            LoadRecovery(profile);
+            profile.SecurityRecoveryForm = model;
+            return View("Organization", profile);
+        }
+
+        private void LoadRecovery(OrganizationProfileViewModel model)
+        {
+            if (model == null || model.Id <= 0 || !model.CanEdit)
+            {
+                return;
+            }
+
+            model.SecurityRecovery = _securityQuestions.GetForm(RecoveryAccountTypes.Organization, model.Id);
+            model.SecurityRecoveryForm.Answers = model.SecurityRecovery.Questions
+                .Select(question => new SecurityAnswerInput { QuestionId = question.QuestionId })
+                .ToList();
         }
 
         public IActionResult Staff(string search = null, string role = "All", string status = "All", int page = 1)

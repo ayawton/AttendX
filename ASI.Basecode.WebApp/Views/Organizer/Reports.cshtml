@@ -154,62 +154,64 @@
 else
 {
     <div class="sx-card ox-table-card" id="reportTableCard">
-        <table class="ox-table" id="reportRosterTable">
-            <thead>
-                <tr>
-                    <th>Student ID</th>
-                    <th>Participant</th>
-                    <th>Academic program</th>
-                    <th>Pass code</th>
-                    <th>Registration</th>
-                    <th>Attendance</th>
-                    <th>Check-in</th>
-                    <th>Remarks</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var p in participants)
-                {
-                    var isAttended = p.AttendanceStatus == "Present" || p.AttendanceStatus == "Late" || p.AttendanceStatus == "Excused";
-                    var isAbsentee = p.RegistrationStatus == "Registered" && (p.AttendanceStatus == "Not checked in" || p.AttendanceStatus == "Absent");
-
-                    var regPillClass = p.RegistrationStatus == "Registered"
-                        ? "sx-pill sx-pill-success"
-                        : (p.RegistrationStatus == "Waitlisted" ? "sx-pill sx-pill-warning" : "sx-pill");
-
-                    var attPillClass = p.AttendanceStatus == "Present"
-                        ? "sx-pill sx-pill-success"
-                        : (p.AttendanceStatus == "Late" || p.AttendanceStatus == "Excused" ? "sx-pill sx-pill-warning" : "sx-pill");
-
-                    <tr class="js-report-row"
-                        data-reg="@p.RegistrationStatus"
-                        data-attended="@(isAttended ? "true" : "false")"
-                        data-absentee="@(isAbsentee ? "true" : "false")">
-                        <td class="sx-mono">@p.StudentNumber</td>
-                        <td>
-                            <div style="font-weight: 600; color: #0f172a;">@p.FullName</div>
-                            <div style="font-size: 12px; color: #64748b;">@p.Email</div>
-                        </td>
-                        <td>@p.Program</td>
-                        <td class="sx-mono" style="font-size: 12px;">@p.IndividualQrCode</td>
-                        <td><span class="@regPillClass">@p.RegistrationStatus</span></td>
-                        <td><span class="@attPillClass">@p.AttendanceStatus</span></td>
-                        <td>
-                            <div style="font-size: 12px;">@p.CheckInTimeText</div>
-                            @if (p.AttendanceMethod != "—")
-                            {
-                                <div style="font-size: 11px; color: #64748b;">@p.AttendanceMethod</div>
-                            }
-                        </td>
-                        <td style="font-size: 12px; color: #475569;">
-                            @(!string.IsNullOrWhiteSpace(p.AttendanceNotes)
-                                ? p.AttendanceNotes
-                                : (!string.IsNullOrWhiteSpace(p.CancellationReason) ? $"Cancelled: {p.CancellationReason}" : "—"))
-                        </td>
+        <div class="sx-table-scroll" role="region" aria-label="Event report roster" tabindex="0">
+            <table class="ox-table" id="reportRosterTable">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Participant</th>
+                        <th>Academic program</th>
+                        <th>Pass code</th>
+                        <th>Registration</th>
+                        <th>Attendance</th>
+                        <th>Check-in</th>
+                        <th>Remarks</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var p in participants)
+                    {
+                        var isAttended = p.AttendanceStatus == "Present" || p.AttendanceStatus == "Late" || p.AttendanceStatus == "Excused";
+                        var isAbsentee = p.RegistrationStatus == "Registered" && (p.AttendanceStatus == "Not checked in" || p.AttendanceStatus == "Absent");
+
+                        var regPillClass = p.RegistrationStatus == "Registered"
+                            ? "sx-pill sx-pill-success"
+                            : (p.RegistrationStatus == "Waitlisted" ? "sx-pill sx-pill-warning" : "sx-pill");
+
+                        var attPillClass = p.AttendanceStatus == "Present"
+                            ? "sx-pill sx-pill-success"
+                            : (p.AttendanceStatus == "Late" || p.AttendanceStatus == "Excused" ? "sx-pill sx-pill-warning" : "sx-pill");
+
+                        <tr class="js-report-row"
+                            data-reg="@p.RegistrationStatus"
+                            data-attended="@(isAttended ? "true" : "false")"
+                            data-absentee="@(isAbsentee ? "true" : "false")">
+                            <td class="sx-mono">@p.StudentNumber</td>
+                            <td>
+                                <div style="font-weight: 600; color: #0f172a;">@p.FullName</div>
+                                <div style="font-size: 12px; color: #64748b;">@p.Email</div>
+                            </td>
+                            <td>@p.Program</td>
+                            <td class="sx-mono" style="font-size: 12px;">@p.IndividualQrCode</td>
+                            <td><span class="@regPillClass">@p.RegistrationStatus</span></td>
+                            <td><span class="@attPillClass">@p.AttendanceStatus</span></td>
+                            <td>
+                                <div style="font-size: 12px;">@p.CheckInTimeText</div>
+                                @if (p.AttendanceMethod != "—")
+                                {
+                                    <div style="font-size: 11px; color: #64748b;">@p.AttendanceMethod</div>
+                                }
+                            </td>
+                            <td style="font-size: 12px; color: #475569;">
+                                @(!string.IsNullOrWhiteSpace(p.AttendanceNotes)
+                                    ? p.AttendanceNotes
+                                    : (!string.IsNullOrWhiteSpace(p.CancellationReason) ? $"Cancelled: {p.CancellationReason}" : "—"))
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
 
         <div class="ox-table-footer">
             <span class="ox-table-count" id="reportVisibleCount">Showing @participants.Count of @participants.Count records</span>

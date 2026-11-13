@@ -1,0 +1,39 @@
+@{
+    ViewBag.LoginView = true;
+    ViewData["Title"] = "Password reset - AttendX";
+    var reference = ViewBag.Reference as string;
+}
+@section styles {
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+}
+
+<div class="reg-page-wrapper">
+    <div class="reg-bg-decorations" aria-hidden="true">
+        <div class="reg-bg-circle-1"></div>
+        <div class="reg-bg-circle-2"></div>
+        <div class="reg-bg-circle-3"></div>
+        <div class="reg-bg-organic-top"></div>
+    </div>
+
+    <partial name="_RegistrationHeader" />
+
+    <div class="reg-card" style="max-width: 560px; margin: 24px auto 60px;">
+        <div class="reg-header">
+            <h1 class="reg-title">Password changed</h1>
+            <p class="reg-subtitle">
+                Your new password is active. Sign in with it now.
+            </p>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(reference))
+        {
+            <p style="font-size: 0.85rem; color: #64748B; text-align:center;">
+                Reference: <span style="font-family: monospace;">@reference</span>
+            </p>
+        }
+
+        <div class="reg-action-row">
+            <a class="reg-submit-btn" style="display:inline-flex; justify-content:center; text-decoration:none;" asp-controller="Account" asp-action="Login">Go to sign in</a>
+        </div>
+    </div>
+</div>

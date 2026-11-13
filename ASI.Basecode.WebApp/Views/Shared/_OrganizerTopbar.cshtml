@@ -23,7 +23,10 @@
         : (fullName.Length >= 2 ? fullName.Substring(0, 2).ToUpperInvariant() : "OR");
 }
 <header class="sx-topbar">
-    <span class="sx-topbar-title">Organization workspace</span>
+    <div class="sx-topbar-start">
+        <partial name="_WorkspaceMenuButton" />
+        <span class="sx-topbar-title">Organization workspace</span>
+    </div>
     <div class="sx-topbar-right">
         <a class="sx-user" asp-controller="Organizer" asp-action="@profileAction">
             <span class="sx-avatar">@initials</span>

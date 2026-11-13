@@ -1,0 +1,8 @@
+@if (TempData["ErrorMessage"] is string error)
+{
+    <p class="account-message account-message-error" role="alert">@error</p>
+}
+@if (TempData["SuccessMessage"] is string success)
+{
+    <p class="account-message account-message-success" role="status">@success</p>
+}
