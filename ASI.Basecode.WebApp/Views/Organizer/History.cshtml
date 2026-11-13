@@ -1,14 +1,14 @@
 @model ASI.Basecode.Services.ServiceModels.Organizer.OrganizerEventsListViewModel
 @{
     Layout = "_OrganizerLayout";
-    ViewData["Title"] = "Event history - AttendX";
+    ViewData["Title"] = "Events - AttendX";
     ViewData["ActiveNav"] = "history";
     var statuses = new[] { "All", "Draft", "Published", "Registration Open", "Registration Closed", "Ongoing", "Completed", "Cancelled" };
 }
 
 <div class="sx-page-head">
     <div>
-        <h1 class="sx-h1">Event history</h1>
+        <h1 class="sx-h1">Events</h1>
         <p class="sx-subtitle">Create, publish, and manage your organization&rsquo;s upcoming, ongoing, and archived events.</p>
     </div>
     <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="CreateEvent"><partial name="_Icon" model='"plus"' />Create event</a>

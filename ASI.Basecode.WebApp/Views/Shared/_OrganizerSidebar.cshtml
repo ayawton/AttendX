@@ -42,7 +42,7 @@
             <partial name="_Icon" model='"dashboard"' /><span>Dashboard</span>
         </a>
         <a class="sx-nav-item @(active == "events" ? "is-active" : "")" asp-controller="Organizer" asp-action="ScanPass" aria-current="@(active == "events" ? "page" : null)">
-            <partial name="_Icon" model='"calendar"' /><span>Events</span>
+            <partial name="_Icon" model='"calendar"' /><span>Attendance</span>
         </a>
         <a class="sx-nav-item @(active == "participants" ? "is-active" : "")" asp-controller="Organizer" asp-action="Participants" aria-current="@(active == "participants" ? "page" : null)">
             <partial name="_Icon" model='"attendance"' /><span>Participants</span>
@@ -51,7 +51,7 @@
             <partial name="_Icon" model='"document"' /><span>Reports</span>
         </a>
         <a class="sx-nav-item @(active == "history" ? "is-active" : "")" asp-controller="Organizer" asp-action="History" aria-current="@(active == "history" ? "page" : null)">
-            <partial name="_Icon" model='"history"' /><span>Event history</span>
+            <partial name="_Icon" model='"history"' /><span>Events</span>
         </a>
         <a class="sx-nav-item @(active == "organization" ? "is-active" : "")" asp-controller="Organizer" asp-action="Organization" aria-current="@(active == "organization" ? "page" : null)">
             <partial name="_Icon" model='"campus"' /><span>Organization</span>
