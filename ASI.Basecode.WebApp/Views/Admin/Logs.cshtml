@@ -136,26 +136,22 @@
         }
     </div>
 
-    @if (Model.TotalPages > 1)
-    {
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-top: 1px solid #e2e8f0;">
-            <span class="sx-muted-sm">Page @Model.Page of @Model.TotalPages</span>
-            <div style="display: flex; gap: 8px;">
-                @if (Model.Page > 1)
-                {
-                    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Admin" asp-action="Logs"
-                       asp-route-q="@Model.Query" asp-route-module="@Model.ModuleFilter"
-                       asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))"
-                       asp-route-page="@(Model.Page - 1)">Previous</a>
-                }
-                @if (Model.Page < Model.TotalPages)
-                {
-                    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Admin" asp-action="Logs"
-                       asp-route-q="@Model.Query" asp-route-module="@Model.ModuleFilter"
-                       asp-route-from="@(Model.From?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.To?.ToString("yyyy-MM-dd"))"
-                       asp-route-page="@(Model.Page + 1)">Next</a>
-                }
-            </div>
-        </div>
+    @{
+        var pager = new ASI.Basecode.Services.ServiceModels.Admin.AdminPagerViewModel
+        {
+            Page = Model.Page,
+            TotalPages = Model.TotalPages,
+            Total = Model.Total,
+            PageSize = Model.PageSize,
+            Action = nameof(ASI.Basecode.WebApp.Controllers.AdminController.Logs),
+            Query = new System.Collections.Generic.Dictionary<string, string>
+            {
+                ["q"] = Model.Query,
+                ["module"] = Model.ModuleFilter,
+                ["from"] = Model.From?.ToString("yyyy-MM-dd"),
+                ["to"] = Model.To?.ToString("yyyy-MM-dd")
+            }
+        };
     }
+    <partial name="_Pager" model="pager" />
 </div>

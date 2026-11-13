@@ -1,0 +1,71 @@
+@model ASI.Basecode.Services.ServiceModels.Admin.AdminPagerViewModel
+@using Microsoft.AspNetCore.Routing
+@{
+    // Numbered pager: Previous, 1 ... (page - 2) to (page + 2) ... last, Next.
+    // Every link keeps the current search / filter values from Model.Query.
+    string Href(int target)
+    {
+        var values = new RouteValueDictionary();
+        foreach (var kv in Model.Query)
+        {
+            if (!string.IsNullOrWhiteSpace(kv.Value))
+            {
+                values[kv.Key] = kv.Value;
+            }
+        }
+        values["page"] = target;
+        return Url.Action(Model.Action, Model.Controller, values);
+    }
+
+    var numbers = new System.Collections.Generic.List<int>();
+    for (var n = 1; n <= Model.TotalPages; n++)
+    {
+        if (n == 1 || n == Model.TotalPages || (n >= Model.Page - 2 && n <= Model.Page + 2))
+        {
+            numbers.Add(n);
+        }
+    }
+}
+@if (Model.TotalPages > 1)
+{
+    <nav class="ux-pager" aria-label="Pagination">
+        <span class="sx-muted-sm">Page @Model.Page of @Model.TotalPages</span>
+        <div class="ux-pager-links">
+            @if (Model.Page > 1)
+            {
+                <a class="ux-pager-btn" href="@Href(Model.Page - 1)" rel="prev">Previous</a>
+            }
+            else
+            {
+                <span class="ux-pager-btn is-disabled" aria-disabled="true">Previous</span>
+            }
+
+            @{ var previous = 0; }
+            @foreach (var n in numbers)
+            {
+                if (previous != 0 && n - previous > 1)
+                {
+                    <span class="ux-pager-gap" aria-hidden="true">&hellip;</span>
+                }
+                if (n == Model.Page)
+                {
+                    <span class="ux-pager-btn is-active" aria-current="page">@n</span>
+                }
+                else
+                {
+                    <a class="ux-pager-btn" href="@Href(n)">@n</a>
+                }
+                previous = n;
+            }
+
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="ux-pager-btn" href="@Href(Model.Page + 1)" rel="next">Next</a>
+            }
+            else
+            {
+                <span class="ux-pager-btn is-disabled" aria-disabled="true">Next</span>
+            }
+        </div>
+    </nav>
+}

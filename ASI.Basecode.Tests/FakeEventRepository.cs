@@ -24,6 +24,8 @@ namespace ASI.Basecode.Tests
 
         public IQueryable<Event> GetEvents() => Events.AsQueryable();
 
+        public IQueryable<Event> GetEventsWithOrganization() => Events.AsQueryable();
+
         public IQueryable<EventRegistration> GetEventRegistrations() => Registrations.AsQueryable();
 
         public IQueryable<Attendance> GetAttendances() => Attendances.AsQueryable();

@@ -578,8 +578,7 @@ namespace ASI.Basecode.WebApp.Controllers
 
                 if (!string.Equals(this._session?.GetString("UserRole"), "Staff", StringComparison.OrdinalIgnoreCase))
                 {
-                    var adminDisplay = $"{updated.AdminFirstName} {updated.AdminLastName}".Trim();
-                    this._session?.SetString("UserName", !string.IsNullOrWhiteSpace(adminDisplay) ? adminDisplay : (updated.Name ?? string.Empty));
+                    this._session?.SetString("UserName", updated.Name ?? string.Empty);
                 }
 
                 TempData["SuccessMessage"] = $"Organization profile for '{updated.Name}' has been updated.";

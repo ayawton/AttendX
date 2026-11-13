@@ -29,7 +29,9 @@ namespace ASI.Basecode.Data.Repositories
 
         public IQueryable<Event> GetEvents()
         {
-            return this.GetDbSet<Event>().Include(e => e.Organization).Include(e => e.EventRegistrations);
+            // Organization only: registration counts are taken in SQL (a subquery or a grouped query),
+            // so the registrations themselves are never loaded.
+            return this.GetDbSet<Event>().Include(e => e.Organization);
         }
 
         public IQueryable<EventRegistration> GetEventRegistrations()

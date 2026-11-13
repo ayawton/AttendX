@@ -99,7 +99,7 @@
     }
 </div>
 
-<p class="sx-muted-sm sx-count">Showing <strong>@Model.Events.Count</strong> of @Model.TotalEvents campus events under administration</p>
+<p class="sx-muted-sm sx-count">Showing <strong>@Model.Events.Count</strong> of @Model.FilteredTotal campus events under administration</p>
 
 <!-- Event Cards Grid (Browse Events Style with Admin Oversight Data) -->
 <div class="sx-event-grid" id="adminEventsGrid">
@@ -186,3 +186,22 @@
 {
     <div class="ux-empty">No events match these filters.</div>
 }
+
+@{
+    var pager = new ASI.Basecode.Services.ServiceModels.Admin.AdminPagerViewModel
+    {
+        Page = Model.Page,
+        TotalPages = Model.TotalPages,
+        Total = Model.FilteredTotal,
+        PageSize = Model.PageSize,
+        Action = nameof(ASI.Basecode.WebApp.Controllers.AdminController.Events),
+        Query = new System.Collections.Generic.Dictionary<string, string>
+        {
+            ["q"] = Model.Query,
+            ["status"] = Model.Status,
+            ["category"] = Model.Category,
+            ["sort"] = Model.Sort
+        }
+    };
+}
+<partial name="_Pager" model="pager" />

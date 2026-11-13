@@ -14,7 +14,7 @@
     var roleText = isStaffAccount
         ? "Organization staff"
         : (string.Equals(sessionRole, "Organizer", System.StringComparison.OrdinalIgnoreCase)
-            ? "Organization admin"
+            ? "Organization account"
             : organizer.Role);
 
     var parts = fullName.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);

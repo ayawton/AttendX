@@ -49,9 +49,9 @@ namespace ASI.Basecode.WebApp.Controllers
         // --------------------------------------------------------------- Users
 
         [HttpGet("Users")]
-        public IActionResult Users(string q, string role, string status)
+        public IActionResult Users(string q, string role, string status, int page = 1)
         {
-            return View("~/Views/Admin/Users.cshtml", _adminService.GetUsersPage(q, role, status, CurrentAdminId));
+            return View("~/Views/Admin/Users.cshtml", _adminService.GetUsersPage(q, role, status, CurrentAdminId, page));
         }
 
         [HttpPost("Users/Create")]
@@ -156,9 +156,9 @@ namespace ASI.Basecode.WebApp.Controllers
         // -------------------------------------------------------------- Events
 
         [HttpGet("Events")]
-        public IActionResult Events(string q, string status, string category, string sort)
+        public IActionResult Events(string q, string status, string category, string sort, int page = 1)
         {
-            return View("~/Views/Admin/Events.cshtml", _adminService.GetEventsPage(q, status, category, sort));
+            return View("~/Views/Admin/Events.cshtml", _adminService.GetEventsPage(q, status, category, sort, page));
         }
 
         [HttpGet("Events/Details/{id?}")]

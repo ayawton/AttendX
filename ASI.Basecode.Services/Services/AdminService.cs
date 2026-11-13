@@ -74,58 +74,50 @@ namespace ASI.Basecode.Services.Services
         // ================================================================ Events
         private static readonly string[] UsualCategories = { "Tech", "Academic", "Leadership", "Cultural", "Sports" };
 
-        public AdminEventsPageViewModel GetEventsPage(string query, string status, string category, string sort)
+        public const int EventsPageSize = 12;
+
+        public AdminEventsPageViewModel GetEventsPage(string query, string status, string category, string sort, int page = 1)
         {
             var now = DateTime.Now;
-            var all = _repo.GetEvents().ToList();
-
-            var cards = all.Select(e =>
-            {
-                var registered = e.EventRegistrations == null
-                    ? 0
-                    : e.EventRegistrations.Count(r => RegistrationStatuses.IsConfirmed(r.Status));
-                var window = new ASI.Basecode.Services.ServiceModels.Student.EventCardViewModel { Start = e.StartTime, End = e.EndTime };
-                return new AdminEventCardViewModel
-                {
-                    Id = e.Id,
-                    Title = e.Title,
-                    Organization = e.Organization != null && !string.IsNullOrWhiteSpace(e.Organization.Name) ? e.Organization.Name : "Student Organization",
-                    Category = string.IsNullOrWhiteSpace(e.Category) ? "General" : e.Category,
-                    Status = EventRules.EffectiveStatus(e.Status, e.StartTime, e.EndTime, now),
-                    Start = e.StartTime,
-                    End = e.EndTime,
-                    Venue = e.Venue,
-                    Schedule = window.Schedule,
-                    Registered = registered,
-                    Capacity = e.Capacity,
-                    AvailabilityText = EventRules.AvailabilityText(e.Capacity, registered),
-                    CoverTone = EventRules.CoverTone(e.Id),
-                    CoverTitleLines = EventRules.CoverLines(e.Title)
-                };
-            }).ToList();
+            var allEvents = _repo.GetEvents();
 
             var model = new AdminEventsPageViewModel
             {
                 Query = (query ?? "").Trim(),
                 Status = (status ?? "").Trim(),
                 Category = (category ?? "").Trim(),
-                Sort = string.IsNullOrWhiteSpace(sort) ? "soonest" : sort.Trim().ToLowerInvariant()
+                Sort = string.IsNullOrWhiteSpace(sort) ? "soonest" : sort.Trim().ToLowerInvariant(),
+                PageSize = EventsPageSize
             };
 
-            // Numbers at the top are for all events, whatever the filters are.
-            model.TotalEvents = cards.Count;
-            model.OrganizationCount = all.Select(e => e.OrganizationId).Distinct().Count();
-            model.OngoingNow = cards.Count(c => c.Status == EventStatuses.Ongoing);
-            var sized = cards.Where(c => c.Capacity > 0).ToList();
-            model.AvgCapacityBooked = sized.Count > 0
-                ? Math.Round(sized.Average(c => Math.Min(100.0, c.Registered * 100.0 / c.Capacity)), 1)
+            // Numbers at the top are for all events, whatever the filters are. All of them are calculated in SQL.
+            model.TotalEvents = allEvents.Count();
+            model.OrganizationCount = allEvents.Select(ev => ev.OrganizationId).Distinct().Count();
+            model.OngoingNow = ApplyEffectiveStatus(allEvents, EventStatuses.Ongoing, now).Count();
+
+            var bookings = allEvents
+                .Where(ev => ev.Capacity > 0)
+                .Select(ev => new
+                {
+                    ev.Capacity,
+                    Registered = ev.EventRegistrations.Count(r => r.Status == "Registered" || r.Status == "Confirmed")
+                })
+                .ToList();
+            model.AvgCapacityBooked = bookings.Count > 0
+                ? Math.Round(bookings.Average(b => Math.Min(100.0, b.Registered * 100.0 / b.Capacity)), 1)
                 : 0;
+
             var confirmed = _repo.GetEventRegistrations().Count(r => r.Status == "Registered" || r.Status == "Confirmed");
             var checkedIn = _repo.GetAttendances().Count();
             model.CheckInRate = confirmed > 0 ? Math.Min(100.0, Math.Round(checkedIn * 100.0 / confirmed, 1)) : 0;
 
+            var foundCategories = allEvents
+                .Select(ev => ev.Category)
+                .Distinct()
+                .ToList()
+                .Select(c => string.IsNullOrWhiteSpace(c) ? "General" : c);
             model.Categories = UsualCategories
-                .Concat(cards.Select(c => c.Category))
+                .Concat(foundCategories)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Select((c, i) => new { c, i })
                 .OrderBy(x => x.i < UsualCategories.Length ? 0 : 1)
@@ -134,57 +126,148 @@ namespace ASI.Basecode.Services.Services
                 .Select(x => x.c)
                 .ToList();
 
-            IEnumerable<AdminEventCardViewModel> result = cards;
+            // Search and filters run in the database.
+            var events = allEvents;
             if (model.Query.Length > 0)
             {
-                result = result.Where(c => Contains(c.Title, model.Query) || Contains(c.Venue, model.Query)
-                    || Contains(c.Organization, model.Query) || Contains(c.Category, model.Query));
+                var q = model.Query;
+                events = events.Where(ev =>
+                    ev.Title.Contains(q) ||
+                    ev.Venue.Contains(q) ||
+                    (ev.Organization != null && ev.Organization.Name.Contains(q)) ||
+                    (ev.Category != null && ev.Category.Contains(q)));
             }
             if (model.Status.Length > 0)
             {
-                result = result.Where(c => string.Equals(c.Status, model.Status, StringComparison.OrdinalIgnoreCase));
+                events = ApplyEffectiveStatus(events, model.Status, now);
             }
             if (model.Category.Length > 0)
             {
-                result = result.Where(c => string.Equals(c.Category, model.Category, StringComparison.OrdinalIgnoreCase));
+                var cat = model.Category;
+                events = string.Equals(cat, "General", StringComparison.OrdinalIgnoreCase)
+                    ? events.Where(ev => ev.Category == null || ev.Category == "" || ev.Category == "General")
+                    : events.Where(ev => ev.Category == cat);
             }
 
+            IOrderedQueryable<Event> ordered;
             switch (model.Sort)
             {
                 case "capacity":
-                    result = result.OrderByDescending(c => c.Capacity).ThenBy(c => c.Start);
+                    ordered = events.OrderByDescending(ev => ev.Capacity).ThenBy(ev => ev.StartTime);
                     break;
                 case "registrations":
-                    result = result.OrderByDescending(c => c.Registered).ThenBy(c => c.Start);
+                    ordered = events
+                        .OrderByDescending(ev => ev.EventRegistrations.Count(r => r.Status == "Registered" || r.Status == "Confirmed"))
+                        .ThenBy(ev => ev.StartTime);
                     break;
                 default:
                     model.Sort = "soonest";
-                    result = result.OrderBy(c => c.Start);
+                    ordered = events.OrderBy(ev => ev.StartTime);
                     break;
             }
 
-            model.Events = result.ToList();
+            // Only the 12 events of the requested page are read.
+            model.FilteredTotal = events.Count();
+            model.TotalPages = Math.Max(1, (int)Math.Ceiling(model.FilteredTotal / (double)EventsPageSize));
+            model.Page = Math.Min(Math.Max(1, page), model.TotalPages);
+
+            var pageEvents = ordered
+                .ThenBy(ev => ev.Id)
+                .Skip((model.Page - 1) * EventsPageSize)
+                .Take(EventsPageSize)
+                .ToList();
+
+            var pageIds = pageEvents.Select(ev => ev.Id).ToList();
+            var registeredByEvent = _repo.GetEventRegistrations()
+                .Where(r => pageIds.Contains(r.EventId) && (r.Status == "Registered" || r.Status == "Confirmed"))
+                .GroupBy(r => r.EventId)
+                .Select(g => new { EventId = g.Key, Count = g.Count() })
+                .ToList()
+                .ToDictionary(x => x.EventId, x => x.Count);
+
+            model.Events = pageEvents.Select(ev =>
+            {
+                var registered = registeredByEvent.ContainsKey(ev.Id) ? registeredByEvent[ev.Id] : 0;
+                var window = new ASI.Basecode.Services.ServiceModels.Student.EventCardViewModel { Start = ev.StartTime, End = ev.EndTime };
+                return new AdminEventCardViewModel
+                {
+                    Id = ev.Id,
+                    Title = ev.Title,
+                    Organization = ev.Organization != null && !string.IsNullOrWhiteSpace(ev.Organization.Name) ? ev.Organization.Name : "Student Organization",
+                    Category = string.IsNullOrWhiteSpace(ev.Category) ? "General" : ev.Category,
+                    Status = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, now),
+                    Start = ev.StartTime,
+                    End = ev.EndTime,
+                    Venue = ev.Venue,
+                    Schedule = window.Schedule,
+                    Registered = registered,
+                    Capacity = ev.Capacity,
+                    AvailabilityText = EventRules.AvailabilityText(ev.Capacity, registered),
+                    CoverTone = EventRules.CoverTone(ev.Id),
+                    CoverTitleLines = EventRules.CoverLines(ev.Title)
+                };
+            }).ToList();
+
             return model;
+        }
+
+        /// <summary>
+        /// Same rule as EventRules.EffectiveStatus, written so the database can run it:
+        /// Draft, Cancelled and Completed keep their stored status; an event past its end is Completed;
+        /// an event past its start (or stored as Ongoing) is Ongoing; anything else keeps its stored status.
+        /// </summary>
+        private static IQueryable<Event> ApplyEffectiveStatus(IQueryable<Event> events, string wanted, DateTime now)
+        {
+            var w = (wanted ?? "").Trim();
+
+            if (string.Equals(w, EventStatuses.Draft, StringComparison.OrdinalIgnoreCase))
+            {
+                return events.Where(ev => ev.Status == EventStatuses.Draft);
+            }
+            if (string.Equals(w, EventStatuses.Cancelled, StringComparison.OrdinalIgnoreCase))
+            {
+                return events.Where(ev => ev.Status == EventStatuses.Cancelled);
+            }
+            if (string.Equals(w, EventStatuses.Completed, StringComparison.OrdinalIgnoreCase))
+            {
+                return events.Where(ev => ev.Status == EventStatuses.Completed
+                    || (ev.Status != EventStatuses.Draft && ev.Status != EventStatuses.Cancelled && ev.EndTime <= now));
+            }
+            if (string.Equals(w, EventStatuses.Ongoing, StringComparison.OrdinalIgnoreCase))
+            {
+                return events.Where(ev => ev.Status != EventStatuses.Draft
+                    && ev.Status != EventStatuses.Cancelled
+                    && ev.Status != EventStatuses.Completed
+                    && ev.EndTime > now
+                    && (ev.Status == EventStatuses.Ongoing || ev.StartTime <= now));
+            }
+            foreach (var stored in new[] { EventStatuses.Published, EventStatuses.RegistrationOpen, EventStatuses.RegistrationClosed })
+            {
+                if (string.Equals(w, stored, StringComparison.OrdinalIgnoreCase))
+                {
+                    var match = stored;
+                    return events.Where(ev => ev.Status == match && ev.StartTime > now && ev.EndTime > now);
+                }
+            }
+            return events.Where(ev => false);
         }
 
         // ================================================================ Users
 
-        public AdminUsersPageViewModel GetUsersPage(string query, string role, string status, int currentAdminId)
-        {
-            var memberships = _repo.GetOrganizationMembers()
-                .Where(m => m.Status == "Active")
-                .ToList();
-            var allUsers = _repo.GetUsers().ToList();
+        public const int UsersPageSize = 100;
 
-            IEnumerable<User> filtered = allUsers;
+        public AdminUsersPageViewModel GetUsersPage(string query, string role, string status, int currentAdminId, int page = 1)
+        {
+            // Search, filters, ordering and paging all run in the database; only one page of users is read.
+            var users = _repo.GetUsers();
 
             if (!string.IsNullOrWhiteSpace(query))
             {
                 var q = query.Trim();
-                filtered = filtered.Where(u =>
-                    Contains($"{u.FirstName} {u.LastName}", q) ||
-                    Contains(u.StudentNumber, q) ||
-                    Contains(u.Email, q));
+                users = users.Where(u =>
+                    (u.FirstName + " " + u.LastName).Contains(q) ||
+                    u.StudentNumber.Contains(q) ||
+                    u.Email.Contains(q));
             }
 
             if (!string.IsNullOrWhiteSpace(role))
@@ -192,13 +275,13 @@ namespace ASI.Basecode.Services.Services
                 switch (role.Trim().ToLowerInvariant())
                 {
                     case "student":
-                        filtered = filtered.Where(u => u.UserId == RoleStudent);
+                        users = users.Where(u => u.UserId == RoleStudent);
                         break;
                     case "staff":
-                        filtered = filtered.Where(u => u.UserId == RoleStaff || u.UserId == "Officer" || u.UserId == "Organizer");
+                        users = users.Where(u => u.UserId == RoleStaff || u.UserId == "Officer" || u.UserId == "Organizer");
                         break;
                     case "admin":
-                        filtered = filtered.Where(u => u.UserId == RoleAdmin);
+                        users = users.Where(u => u.UserId == RoleAdmin);
                         break;
                 }
             }
@@ -206,13 +289,35 @@ namespace ASI.Basecode.Services.Services
             if (!string.IsNullOrWhiteSpace(status))
             {
                 var wantActive = string.Equals(status.Trim(), "active", StringComparison.OrdinalIgnoreCase);
-                filtered = filtered.Where(u => IsActive(u.Status) == wantActive);
+                users = wantActive
+                    ? users.Where(u => u.Status == "Active")
+                    : users.Where(u => u.Status != "Active");
             }
 
-            var rows = filtered
-                .OrderBy(u => RoleOrder(u.UserId))
+            var totalUsers = _repo.GetUsers().Count();
+            var activeUsers = _repo.GetUsers().Count(u => u.Status == "Active");
+            var filteredTotal = users.Count();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(filteredTotal / (double)UsersPageSize));
+            var currentPage = Math.Min(Math.Max(1, page), totalPages);
+
+            // Administrators first, then organizers, then staff and officers, then everyone else.
+            var pageUsers = users
+                .OrderBy(u => u.UserId == RoleAdmin ? 0
+                    : (u.UserId == "Organizer" ? 1
+                    : ((u.UserId == RoleStaff || u.UserId == "Officer") ? 2 : 3)))
                 .ThenBy(u => u.FirstName)
                 .ThenBy(u => u.LastName)
+                .ThenBy(u => u.Id)
+                .Skip((currentPage - 1) * UsersPageSize)
+                .Take(UsersPageSize)
+                .ToList();
+
+            var pageUserIds = pageUsers.Select(u => u.Id).ToList();
+            var memberships = _repo.GetOrganizationMembers()
+                .Where(m => m.Status == "Active" && pageUserIds.Contains(m.UserId))
+                .ToList();
+
+            var rows = pageUsers
                 .Select(u =>
                 {
                     var membership = memberships.FirstOrDefault(m => m.UserId == u.Id);
@@ -223,6 +328,7 @@ namespace ASI.Basecode.Services.Services
                         LastName = u.LastName,
                         FullName = $"{u.FirstName} {u.LastName}".Trim(),
                         Initials = Initials(u.FirstName, u.LastName),
+                        AvatarUrl = u.AvatarUrl,
                         LoginId = u.StudentNumber,
                         Email = u.Email,
                         Program = u.Program,
@@ -245,8 +351,12 @@ namespace ASI.Basecode.Services.Services
                 Query = query,
                 RoleFilter = role,
                 StatusFilter = status,
-                TotalUsers = allUsers.Count,
-                ActiveUsers = allUsers.Count(u => IsActive(u.Status))
+                TotalUsers = totalUsers,
+                ActiveUsers = activeUsers,
+                FilteredTotal = filteredTotal,
+                Page = currentPage,
+                PageSize = UsersPageSize,
+                TotalPages = totalPages
             };
         }
 
@@ -939,18 +1049,6 @@ namespace ASI.Basecode.Services.Services
         private static bool Contains(string source, string term)
         {
             return !string.IsNullOrEmpty(source) && source.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
-        private static int RoleOrder(string role)
-        {
-            switch (role)
-            {
-                case RoleAdmin: return 0;
-                case "Organizer": return 1;
-                case RoleStaff: return 2;
-                case "Officer": return 2;
-                default: return 3;
-            }
         }
 
         private static string RoleLabel(string role)

@@ -1276,19 +1276,16 @@ namespace ASI.Basecode.Services.Services
 
             if (org != null)
             {
-                var adminFull = $"{org.AdminFirstName} {org.AdminLastName}".Trim();
-                if (string.IsNullOrWhiteSpace(adminFull))
-                {
-                    adminFull = org.Name;
-                }
-                var fInit = !string.IsNullOrWhiteSpace(org.AdminFirstName) ? org.AdminFirstName[0].ToString() : (org.Name?.Length > 0 ? org.Name[0].ToString() : "O");
-                var lInit = !string.IsNullOrWhiteSpace(org.AdminLastName) ? org.AdminLastName[0].ToString() : "A";
+                // The organization account is named after the organization, not a person.
+                var orgWords = (org.Name ?? string.Empty).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                var fInit = orgWords.Length > 0 ? orgWords[0][0].ToString() : "O";
+                var lInit = orgWords.Length > 1 ? orgWords[1][0].ToString() : (orgWords.Length == 1 && orgWords[0].Length > 1 ? orgWords[0][1].ToString() : "G");
 
                 return new OrganizerSummaryViewModel
                 {
-                    FullName = adminFull,
+                    FullName = org.Name,
                     Initials = (fInit + lInit).ToUpperInvariant(),
-                    Role = "Organization admin",
+                    Role = "Organization account",
                     OrganizationName = org.Name,
                     Email = org.ContactEmail ?? string.Empty,
                     Phone = string.Empty,

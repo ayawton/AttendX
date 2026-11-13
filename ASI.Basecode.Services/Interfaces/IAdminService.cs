@@ -8,7 +8,7 @@ namespace ASI.Basecode.Services.Interfaces
     {
         AdminDashboardViewModel GetDashboard();
 
-        AdminUsersPageViewModel GetUsersPage(string query, string role, string status, int currentAdminId);
+        AdminUsersPageViewModel GetUsersPage(string query, string role, string status, int currentAdminId, int page = 1);
         AdminResult CreateUser(AdminUserFormModel model, int adminId);
         AdminResult UpdateUser(AdminUserFormModel model, int adminId);
         AdminResult SetUserStatus(int userId, bool active, int adminId);
@@ -19,7 +19,7 @@ namespace ASI.Basecode.Services.Interfaces
         AdminResult ApproveOrganization(int organizationId, int adminId);
         AdminResult RejectOrganization(int organizationId, int adminId);
 
-        AdminEventsPageViewModel GetEventsPage(string query, string status, string category, string sort);
+        AdminEventsPageViewModel GetEventsPage(string query, string status, string category, string sort, int page = 1);
 
         AdminLogsPageViewModel GetLogsPage(string query, string module, DateTime? from, DateTime? to, int page = 1, int pageSize = 50);
     }
