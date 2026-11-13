@@ -18,7 +18,7 @@
 
     <partial name="_RegistrationHeader" />
 
-    <div class="reg-card" style="max-width: 680px; margin: 24px auto 60px;">
+    <div class="reg-card reg-recovery-card">
         <div class="reg-header">
             <h1 class="reg-title">Answer your recovery questions</h1>
             <p class="reg-subtitle">
@@ -77,9 +77,8 @@
             </div>
         </form>
 
-        <div class="reg-login-prompt" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <div class="reg-login-prompt reg-recovery-links">
             <a asp-controller="Account" asp-action="Login" class="reg-login-link">Back to sign in</a>
-            <span>·</span>
             <a asp-controller="Account" asp-action="ResetFallback" class="reg-login-link">I cannot answer these questions</a>
         </div>
     </div>

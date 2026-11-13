@@ -471,6 +471,11 @@ html, body { margin: 0; padding: 0; }
 .sx-dropzone { min-height: 118px; display: flex; align-items: flex-end; padding: 12px; background: #EEF1F3; border: 1px solid var(--sx-border); border-radius: 6px; font-size: 12px; color: var(--sx-muted); }
 .sx-form .sx-btn { align-self: flex-start; }
 
+.sx-password-card { margin-top: 20px; }
+.sx-body .sx-password-card .sx-card-title { margin-bottom: 16px; }
+.sx-body .sx-password-card .sx-card-title + .sx-muted-sm { margin-bottom: 12px; }
+.sx-body .sx-password-card .sx-field-error { color: var(--sx-danger); font-size: 12px; }
+
 /* ---------- Footnote ---------- */
 
 .sx-footnote { margin-top: 48px !important; font-size: 11px; color: var(--sx-muted); }
@@ -514,6 +519,7 @@ html, body { margin: 0; padding: 0; }
 }
 
 @media (max-width: 480px) {
+    .sx-password-card .sx-form button[type="submit"] { width: 100%; }
     .sx-topbar .sx-user-text {
         position: absolute;
         width: 1px;

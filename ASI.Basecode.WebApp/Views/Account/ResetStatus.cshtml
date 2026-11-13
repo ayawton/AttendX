@@ -19,7 +19,7 @@
 
     <partial name="_RegistrationHeader" />
 
-    <div class="reg-card" style="max-width: 620px; margin: 24px auto 60px;">
+    <div class="reg-card reg-recovery-card">
         <div class="reg-header">
             <h1 class="reg-title">Reset request status</h1>
             <p class="reg-subtitle">Enter the reference from your request and your student or organization ID.</p>
@@ -86,9 +86,8 @@
             </div>
         </form>
 
-        <div class="reg-login-prompt" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <div class="reg-login-prompt reg-recovery-links">
             <a asp-controller="Account" asp-action="ForgotPassword" class="reg-login-link">Start a new reset</a>
-            <span>·</span>
             <a asp-controller="Account" asp-action="Login" class="reg-login-link">Back to sign in</a>
         </div>
     </div>

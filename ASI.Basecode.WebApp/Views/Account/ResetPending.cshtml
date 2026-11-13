@@ -17,7 +17,7 @@
 
     <partial name="_RegistrationHeader" />
 
-    <div class="reg-card" style="max-width: 600px; margin: 24px auto 60px;">
+    <div class="reg-card reg-recovery-card">
         <div class="reg-header">
             <h1 class="reg-title">Request submitted</h1>
             <p class="reg-subtitle">
@@ -35,10 +35,10 @@
         </p>
 
         <div class="reg-action-row">
-            <a class="reg-submit-btn" style="display:inline-flex; justify-content:center; text-decoration:none;" asp-controller="Account" asp-action="ResetStatus">Check request status</a>
+            <a class="reg-submit-btn" asp-controller="Account" asp-action="ResetStatus">Check request status</a>
         </div>
 
-        <div class="reg-login-prompt">
+        <div class="reg-login-prompt reg-recovery-links">
             <a asp-controller="Account" asp-action="Login" class="reg-login-link">Back to sign in</a>
         </div>
     </div>

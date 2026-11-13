@@ -52,6 +52,4 @@ a.sx-chip { display: inline-flex; align-items: center; text-decoration: none; co
 .sx-dropzone { cursor: pointer; }
 .sx-field:focus-within .sx-dropzone { border-color: var(--sx-teal); box-shadow: 0 0 0 3px rgba(15, 118, 110, .12); }
 .sx-field.has-error .sx-dropzone { border-color: var(--sx-danger); }
-.sx-password-card { margin-top: 20px; }
-.sx-password-card .sx-card-title { margin-bottom: 16px; }
 .sx-scan-code input::placeholder { text-transform: none; letter-spacing: 0; }

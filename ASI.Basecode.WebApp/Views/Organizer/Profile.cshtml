@@ -94,7 +94,7 @@
     </form>
 </section>
 
-<section class="sx-card sx-card-pad sx-profile-card sx-password-card" style="margin-top: 20px;">
+<section class="sx-card sx-card-pad sx-profile-card sx-password-card">
     <h2 class="sx-card-title">Change password</h2>
     <form class="sx-form" method="post" asp-controller="Organizer" asp-action="ChangePassword" novalidate>
         @Html.AntiForgeryToken()
@@ -102,19 +102,19 @@
         <label class="sx-field @(ViewData.ModelState.ContainsKey("Password.CurrentPassword") && ViewData.ModelState["Password.CurrentPassword"].Errors.Count > 0 ? "has-error" : "")">
             <span>Current password</span>
             <input type="password" asp-for="Password.CurrentPassword" autocomplete="current-password" />
-            <span class="sx-field-error" asp-validation-for="Password.CurrentPassword" style="color: #dc2626; font-size: 0.8rem;"></span>
+            <span class="sx-field-error" asp-validation-for="Password.CurrentPassword"></span>
         </label>
 
         <label class="sx-field @(ViewData.ModelState.ContainsKey("Password.NewPassword") && ViewData.ModelState["Password.NewPassword"].Errors.Count > 0 ? "has-error" : "")">
             <span>New password</span>
             <input type="password" asp-for="Password.NewPassword" autocomplete="new-password" />
-            <span class="sx-field-error" asp-validation-for="Password.NewPassword" style="color: #dc2626; font-size: 0.8rem;"></span>
+            <span class="sx-field-error" asp-validation-for="Password.NewPassword"></span>
         </label>
 
         <label class="sx-field @(ViewData.ModelState.ContainsKey("Password.ConfirmPassword") && ViewData.ModelState["Password.ConfirmPassword"].Errors.Count > 0 ? "has-error" : "")">
             <span>Confirm new password</span>
             <input type="password" asp-for="Password.ConfirmPassword" autocomplete="new-password" />
-            <span class="sx-field-error" asp-validation-for="Password.ConfirmPassword" style="color: #dc2626; font-size: 0.8rem;"></span>
+            <span class="sx-field-error" asp-validation-for="Password.ConfirmPassword"></span>
         </label>
 
         <p class="sx-muted-sm">Use at least 8 characters.</p>

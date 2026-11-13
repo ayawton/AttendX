@@ -132,11 +132,10 @@
                 </div>
 
                 <div class="auth-options-row">
-                    <span style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <div class="auth-recovery-links">
                         <a asp-controller="Account" asp-action="ForgotPassword" class="auth-trouble-link">Forgot password?</a>
-                        <span style="color:#9ca3af;">·</span>
                         <a asp-controller="Account" asp-action="ResetStatus" class="auth-trouble-link">Check reset status</a>
-                    </span>
+                    </div>
                     <label class="auth-remember-label">
                         <input type="checkbox"
                                class="auth-remember-checkbox"
