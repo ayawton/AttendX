@@ -92,7 +92,7 @@ namespace ASI.Basecode.Services.Services
             var waitlisted = mine.Count(r => r.Status == RegistrationStatuses.Waitlisted);
 
             var registeredEventIds = mine.Select(r => r.EventId).ToList();
-            var discover = _events.GetEvents()
+            var discover = _events.GetEventsWithOrganization()
                 .Where(e => EventStatuses.Browsable.Contains(e.Status) && e.EndTime > now && !registeredEventIds.Contains(e.Id))
                 .OrderBy(e => e.StartTime)
                 .Take(3)
@@ -117,7 +117,7 @@ namespace ASI.Basecode.Services.Services
         public EventListViewModel SearchEvents(int studentId, string search, string status, string category, string sort)
         {
             var now = Clock();
-            var query = _events.GetEvents()
+            var query = _events.GetEventsWithOrganization()
                 .Where(e => EventStatuses.Browsable.Contains(e.Status) && e.EndTime > now);
 
             var term = (search ?? string.Empty).Trim();
@@ -162,7 +162,7 @@ namespace ASI.Basecode.Services.Services
         public EventDetailViewModel GetEventDetail(int studentId, int eventId)
         {
             var now = Clock();
-            var ev = _events.GetEvents().FirstOrDefault(e => e.Id == eventId);
+            var ev = _events.GetEventsWithOrganization().FirstOrDefault(e => e.Id == eventId);
             if (ev == null)
             {
                 return null;
@@ -196,6 +196,7 @@ namespace ASI.Basecode.Services.Services
                 Start = card.Start,
                 End = card.End,
                 Venue = card.Venue,
+                PosterUrl = card.PosterUrl,
                 AvailabilityText = card.AvailabilityText,
                 CoverTone = card.CoverTone,
                 CoverTitleLines = card.CoverTitleLines,
@@ -227,7 +228,7 @@ namespace ASI.Basecode.Services.Services
 
             using (var tx = _uow.BeginTransaction())
             {
-                var ev = _events.GetEvents().FirstOrDefault(e => e.Id == eventId);
+                var ev = _events.GetEventsWithOrganization().FirstOrDefault(e => e.Id == eventId);
                 if (ev == null)
                 {
                     return ServiceResult.Fail("We could not find that event.");
@@ -754,6 +755,7 @@ namespace ASI.Basecode.Services.Services
                 Start = e.StartTime,
                 End = e.EndTime,
                 Venue = e.Venue,
+                PosterUrl = e.PosterUrl,
                 AvailabilityText = EventRules.AvailabilityText(e.Capacity, taken),
                 CoverTone = EventRules.CoverTone(e.Id),
                 CoverTitleLines = EventRules.CoverLines(e.Title)

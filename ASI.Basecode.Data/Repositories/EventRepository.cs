@@ -12,12 +12,28 @@ namespace ASI.Basecode.Data.Repositories
         {
         }
 
+        /// <summary>
+        /// Events with their organization, registrations and attendances.
+        /// Two collections are included, so the query is split: one query per collection instead of a single
+        /// join that repeats every event once per (registration x attendance) pair.
+        /// </summary>
         public IQueryable<Event> GetEvents()
         {
             return this.GetDbSet<Event>()
                 .Include(e => e.Organization)
                 .Include(e => e.EventRegistrations)
-                .Include(e => e.Attendances);
+                .Include(e => e.Attendances)
+                .AsSplitQuery();
+        }
+
+        /// <summary>
+        /// Events with their organization only. Use this when you only need the event itself
+        /// (counts are taken with a separate grouped query), so no registration or attendance rows are loaded.
+        /// </summary>
+        public IQueryable<Event> GetEventsWithOrganization()
+        {
+            return this.GetDbSet<Event>()
+                .Include(e => e.Organization);
         }
 
         public IQueryable<EventRegistration> GetEventRegistrations()

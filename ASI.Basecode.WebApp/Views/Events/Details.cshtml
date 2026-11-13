@@ -15,10 +15,20 @@
     <span class="sx-badge">@Model.Status</span>
 </div>
 
-<div class="sx-event-hero sx-cover-grey">
-    <h2 class="sx-event-hero-title">@Model.Title</h2>
-    <span class="sx-event-cover-org">@Model.Organization</span>
-</div>
+@if (!string.IsNullOrWhiteSpace(Model.PosterUrl))
+{
+    <div class="sx-event-hero sx-cover-grey" style="background-image: linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.65)), url('@Model.PosterUrl'); background-size: cover; background-position: center; color: #ffffff;">
+        <h2 class="sx-event-hero-title" style="color: #ffffff;">@Model.Title</h2>
+        <span class="sx-event-cover-org" style="color: rgba(255, 255, 255, 0.9);">@Model.Organization</span>
+    </div>
+}
+else
+{
+    <div class="sx-event-hero sx-cover-grey">
+        <h2 class="sx-event-hero-title">@Model.Title</h2>
+        <span class="sx-event-cover-org">@Model.Organization</span>
+    </div>
+}
 
 <div class="sx-details-grid">
     <section class="sx-card sx-card-pad">

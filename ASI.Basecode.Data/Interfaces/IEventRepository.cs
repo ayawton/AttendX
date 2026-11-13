@@ -6,6 +6,7 @@ namespace ASI.Basecode.Data.Interfaces
     public interface IEventRepository
     {
         IQueryable<Event> GetEvents();
+        IQueryable<Event> GetEventsWithOrganization();
         IQueryable<EventRegistration> GetEventRegistrations();
         IQueryable<Attendance> GetAttendances();
         IQueryable<AttendanceModificationLog> GetAttendanceModificationLogs();
