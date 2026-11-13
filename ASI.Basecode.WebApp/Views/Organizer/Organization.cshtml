@@ -96,12 +96,12 @@
 
         <div class="ox-form-row">
             <label class="sx-field">
-                <span>Admin first name</span>
+                <span>Contact person first name (optional)</span>
                 <input type="text" asp-for="AdminFirstName" placeholder="First name" disabled="@(!Model.CanEdit ? "disabled" : null)" />
                 <span asp-validation-for="AdminFirstName" style="color: #dc2626; font-size: 0.8rem;"></span>
             </label>
             <label class="sx-field">
-                <span>Admin last name</span>
+                <span>Contact person last name (optional)</span>
                 <input type="text" asp-for="AdminLastName" placeholder="Last name" disabled="@(!Model.CanEdit ? "disabled" : null)" />
                 <span asp-validation-for="AdminLastName" style="color: #dc2626; font-size: 0.8rem;"></span>
             </label>

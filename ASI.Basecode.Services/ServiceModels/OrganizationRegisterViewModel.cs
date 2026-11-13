@@ -22,11 +22,11 @@ namespace ASI.Basecode.Services.ServiceModels
         [StringLength(2000, ErrorMessage = "Description cannot exceed 2,000 characters.")]
         public string Description { get; set; }
 
-        [Required(ErrorMessage = "Representative first name is required.")]
+        // An organization account stands on its own: it is not tied to a student or a representative.
+        // These two stay optional so an organization may still record a contact person, but they are not asked at registration.
         [StringLength(100, ErrorMessage = "First name cannot exceed 100 characters.")]
         public string FirstName { get; set; }
 
-        [Required(ErrorMessage = "Representative last name is required.")]
         [StringLength(100, ErrorMessage = "Last name cannot exceed 100 characters.")]
         public string LastName { get; set; }
 

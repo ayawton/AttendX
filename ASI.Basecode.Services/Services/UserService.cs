@@ -63,8 +63,9 @@ namespace ASI.Basecode.Services.Services
                     Id = org.Id,
                     UserId = "Organizer",
                     StudentNumber = org.OrganizationId,
-                    FirstName = !string.IsNullOrWhiteSpace(org.AdminFirstName) ? org.AdminFirstName : org.Name,
-                    LastName = org.AdminLastName ?? string.Empty,
+                    // The account belongs to the organization, not to a person, so it is named after the organization.
+                    FirstName = org.Name,
+                    LastName = string.Empty,
                     Email = org.ContactEmail ?? string.Empty,
                     Program = org.Course,
                     Status = org.Status
