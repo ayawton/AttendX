@@ -85,181 +85,183 @@
             <p class="ux-form-subtitle">Configure module-level access rights according to AttendX WBS specifications.</p>
         </div>
 
-        <table class="ux-perm-table">
-            <thead>
-                <tr>
-                    <th style="width: 35%;">Module</th>
-                    <th style="width: 16%;">View / Read</th>
-                    <th style="width: 16%;">Manage / Edit</th>
-                    <th style="width: 16%;">Approve Actions</th>
-                    <th style="width: 16%;">Export Data</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- 1. Dashboard -->
-                <tr>
-                    <td>
-                        <div class="ux-perm-module">
-                            <span class="ux-perm-icon"><partial name="_Icon" model='"dashboard"' /></span>
-                            <div>
-                                <span>Platform Dashboard</span>
-                                <div class="sx-muted-sm">KPI cards & overview metrics</div>
+        <div class="sx-table-scroll" role="region" aria-label="Permissions matrix" tabindex="0">
+            <table class="ux-perm-table">
+                <thead>
+                    <tr>
+                        <th style="width: 35%;">Module</th>
+                        <th style="width: 16%;">View / Read</th>
+                        <th style="width: 16%;">Manage / Edit</th>
+                        <th style="width: 16%;">Approve Actions</th>
+                        <th style="width: 16%;">Export Data</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- 1. Dashboard -->
+                    <tr>
+                        <td>
+                            <div class="ux-perm-module">
+                                <span class="ux-perm-icon"><partial name="_Icon" model='"dashboard"' /></span>
+                                <div>
+                                    <span>Platform Dashboard</span>
+                                    <div class="sx-muted-sm">KPI cards & overview metrics</div>
+                                </div>
                             </div>
-                        </div>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                    <td><span class="ux-perm-na">&mdash;</span></td>
-                    <td><span class="ux-perm-na">&mdash;</span></td>
-                    <td><span class="ux-perm-na">&mdash;</span></td>
-                </tr>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                        <td><span class="ux-perm-na">&mdash;</span></td>
+                        <td><span class="ux-perm-na">&mdash;</span></td>
+                        <td><span class="ux-perm-na">&mdash;</span></td>
+                    </tr>
 
-                <!-- 2. User Directory -->
-                <tr>
-                    <td>
-                        <div class="ux-perm-module">
-                            <span class="ux-perm-icon"><partial name="_Icon" model='"users"' /></span>
-                            <div>
-                                <span>User Management</span>
-                                <div class="sx-muted-sm">Student & admin records</div>
+                    <!-- 2. User Directory -->
+                    <tr>
+                        <td>
+                            <div class="ux-perm-module">
+                                <span class="ux-perm-icon"><partial name="_Icon" model='"users"' /></span>
+                                <div>
+                                    <span>User Management</span>
+                                    <div class="sx-muted-sm">Student & admin records</div>
+                                </div>
                             </div>
-                        </div>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                    <td><span class="ux-perm-na">&mdash;</span></td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Disabled</span>
-                        </label>
-                    </td>
-                </tr>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                        <td><span class="ux-perm-na">&mdash;</span></td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Disabled</span>
+                            </label>
+                        </td>
+                    </tr>
 
-                <!-- 3. Organizations -->
-                <tr>
-                    <td>
-                        <div class="ux-perm-module">
-                            <span class="ux-perm-icon"><partial name="_Icon" model='"campus"' /></span>
-                            <div>
-                                <span>Organizations</span>
-                                <div class="sx-muted-sm">Chapters & leadership dossiers</div>
+                    <!-- 3. Organizations -->
+                    <tr>
+                        <td>
+                            <div class="ux-perm-module">
+                                <span class="ux-perm-icon"><partial name="_Icon" model='"campus"' /></span>
+                                <div>
+                                    <span>Organizations</span>
+                                    <div class="sx-muted-sm">Chapters & leadership dossiers</div>
+                                </div>
                             </div>
-                        </div>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Disabled</span>
-                        </label>
-                    </td>
-                </tr>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Disabled</span>
+                            </label>
+                        </td>
+                    </tr>
 
-                <!-- 4. Events & Attendance -->
-                <tr>
-                    <td>
-                        <div class="ux-perm-module">
-                            <span class="ux-perm-icon"><partial name="_Icon" model='"calendar"' /></span>
-                            <div>
-                                <span>Events & Attendance</span>
-                                <div class="sx-muted-sm">Event oversight & QR check-ins</div>
+                    <!-- 4. Events & Attendance -->
+                    <tr>
+                        <td>
+                            <div class="ux-perm-module">
+                                <span class="ux-perm-icon"><partial name="_Icon" model='"calendar"' /></span>
+                                <div>
+                                    <span>Events & Attendance</span>
+                                    <div class="sx-muted-sm">Event oversight & QR check-ins</div>
+                                </div>
                             </div>
-                        </div>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Disabled</span>
-                        </label>
-                    </td>
-                    <td><span class="ux-perm-na">&mdash;</span></td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                </tr>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Disabled</span>
+                            </label>
+                        </td>
+                        <td><span class="ux-perm-na">&mdash;</span></td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                    </tr>
 
-                <!-- 5. Activity Logs -->
-                <tr>
-                    <td>
-                        <div class="ux-perm-module">
-                            <span class="ux-perm-icon"><partial name="_Icon" model='"history"' /></span>
-                            <div>
-                                <span>Audit & Security Logs</span>
-                                <div class="sx-muted-sm">Tamper-evident system activity</div>
+                    <!-- 5. Activity Logs -->
+                    <tr>
+                        <td>
+                            <div class="ux-perm-module">
+                                <span class="ux-perm-icon"><partial name="_Icon" model='"history"' /></span>
+                                <div>
+                                    <span>Audit & Security Logs</span>
+                                    <div class="sx-muted-sm">Tamper-evident system activity</div>
+                                </div>
                             </div>
-                        </div>
-                    </td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                    <td><span class="ux-perm-na">&mdash;</span></td>
-                    <td><span class="ux-perm-na">&mdash;</span></td>
-                    <td>
-                        <label class="ux-toggle-wrapper">
-                            <input type="checkbox" class="ux-toggle-input" checked />
-                            <span class="ux-toggle-slider"></span>
-                            <span class="ux-toggle-status">Active</span>
-                        </label>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+                        </td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                        <td><span class="ux-perm-na">&mdash;</span></td>
+                        <td><span class="ux-perm-na">&mdash;</span></td>
+                        <td>
+                            <label class="ux-toggle-wrapper">
+                                <input type="checkbox" class="ux-toggle-input" checked />
+                                <span class="ux-toggle-slider"></span>
+                                <span class="ux-toggle-status">Active</span>
+                            </label>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
         <!-- Action Footer -->
         <div class="ux-form-actions">

@@ -1,0 +1,5 @@
+@model bool
+<nav class="reg-type-tabs" aria-label="Account registration type">
+    <a asp-controller="Account" asp-action="Register" class="reg-type-tab" aria-current="@(!Model ? "page" : null)">Student</a>
+    <a asp-controller="Account" asp-action="RegisterOrganization" class="reg-type-tab" aria-current="@(Model ? "page" : null)">Organization</a>
+</nav>

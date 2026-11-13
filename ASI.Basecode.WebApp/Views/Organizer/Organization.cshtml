@@ -49,7 +49,7 @@
                 <span class="sx-muted-sm">
                     @if (!string.IsNullOrWhiteSpace(Model.OrganizationId))
                     {
-                        <span class="sx-mono">@Model.OrganizationId</span>
+                        <span>Organization ID <span class="sx-mono">@Model.OrganizationId</span></span>
                     }
                     @if (!string.IsNullOrWhiteSpace(Model.OrganizationId) && !string.IsNullOrWhiteSpace(Model.Course))
                     {

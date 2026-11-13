@@ -43,61 +43,63 @@
 </form>
 
 <div class="sx-card ox-table-card">
-    <table class="ox-table">
-        <thead>
-            <tr>
-                <th>Event</th>
-                <th>Schedule</th>
-                <th>Capacity</th>
-                <th>Status</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.Events.Count == 0)
-            {
+    <div class="sx-table-scroll" role="region" aria-label="Event history" tabindex="0">
+        <table class="ox-table">
+            <thead>
                 <tr>
-                    <td colspan="5" style="text-align: center; padding: 32px; color: #64748b;">
-                        No events found. Click <strong>+ Create event</strong> to set up your organization&rsquo;s event.
-                    </td>
+                    <th>Event</th>
+                    <th>Schedule</th>
+                    <th>Capacity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                 </tr>
-            }
-            else
-            {
-                @foreach (var ev in Model.Events)
+            </thead>
+            <tbody>
+                @if (Model.Events.Count == 0)
                 {
                     <tr>
-                        <td>
-                            <div class="ox-cell-stack">
-                                <strong>@ev.Title</strong>
-                                <span>@ev.Venue &middot; @ev.Category</span>
-                            </div>
-                        </td>
-                        <td>
-                            <div class="ox-cell-stack">
-                                <strong>@ev.DateText</strong>
-                                <span>@ev.StartTimeText</span>
-                            </div>
-                        </td>
-                        <td>@ev.TotalRegistrations / @ev.Capacity</td>
-                        <td>
-                            <span class="sx-badge @(ev.IsNeutralStatus ? "ox-badge-neutral" : "")">@ev.Status</span>
-                        </td>
-                        <td>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Organizer" asp-action="EventDashboard" asp-route-id="@ev.Id">Dashboard</a>
-                                <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="ManageEvent" asp-route-id="@ev.Id">Manage event</a>
-                                @if (ev.CanEdit)
-                                {
-                                    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="EditEvent" asp-route-id="@ev.Id">Edit</a>
-                                }
-                            </div>
+                        <td colspan="5" style="text-align: center; padding: 32px; color: #64748b;">
+                            No events found. Click <strong>+ Create event</strong> to set up your organization&rsquo;s event.
                         </td>
                     </tr>
                 }
-            }
-        </tbody>
-    </table>
+                else
+                {
+                    @foreach (var ev in Model.Events)
+                    {
+                        <tr>
+                            <td class="sx-table-description">
+                                <div class="ox-cell-stack">
+                                    <strong>@ev.Title</strong>
+                                    <span>@ev.Venue &middot; @ev.Category</span>
+                                </div>
+                            </td>
+                            <td class="sx-table-value">
+                                <div class="ox-cell-stack">
+                                    <strong>@ev.DateText</strong>
+                                    <span>@ev.StartTimeText</span>
+                                </div>
+                            </td>
+                            <td class="sx-table-value">@ev.TotalRegistrations / @ev.Capacity</td>
+                            <td>
+                                <span class="sx-badge @(ev.IsNeutralStatus ? "ox-badge-neutral" : "")">@ev.Status</span>
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                    <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Organizer" asp-action="EventDashboard" asp-route-id="@ev.Id">Dashboard</a>
+                                    <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="ManageEvent" asp-route-id="@ev.Id">Manage event</a>
+                                    @if (ev.CanEdit)
+                                    {
+                                        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="EditEvent" asp-route-id="@ev.Id">Edit</a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
 
     <div class="ox-table-footer">
         <span class="ox-table-count">@(Model.TotalRecords == 0 ? "0 records" : $"1–{Model.TotalRecords} of {Model.TotalRecords} records")</span>

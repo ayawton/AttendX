@@ -18,8 +18,9 @@
 </head>
 <body class="sx-body">
     <div class="sx-shell">
+        <partial name="_AdminTopbar" />
         <!-- Native Admin Sidebar -->
-        <aside class="sx-sidebar" aria-label="Admin navigation">
+        <aside class="sx-sidebar" id="workspace-navigation" aria-label="Admin navigation">
             <div class="sx-sidebar-brand">
                 <a class="sx-logo" asp-controller="Admin" asp-action="Dashboard" aria-label="AttendX home">
                     <span class="sx-logo-attend">Attend</span><span class="sx-logo-x">X</span>
@@ -56,9 +57,6 @@
             </nav>
 
             <div class="sx-sidebar-bottom">
-                <a class="sx-nav-item sx-nav-item-small @(active == "profile" ? "is-active" : "")" asp-controller="Admin" asp-action="Dashboard" aria-current="@(active == "profile" ? "page" : null)">
-                    <partial name="_Icon" model='"gear"' /><span>My profile</span>
-                </a>
                 <a class="sx-nav-item sx-nav-item-small" asp-controller="Account" asp-action="SignOutUser">
                     <partial name="_Icon" model='"logout"' /><span>Logout</span>
                 </a>
@@ -66,8 +64,6 @@
         </aside>
 
         <div class="sx-main">
-            <partial name="_AdminTopbar" />
-
             @RenderSection("Banner", required: false)
 
             <main class="sx-content" role="main">
@@ -91,6 +87,8 @@
         </div>
     </div>
 
+    <partial name="_WorkspaceMenuDialog" />
+    <script src="~/js/workspace.js" asp-append-version="true"></script>
     <script src="~/js/admin.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>

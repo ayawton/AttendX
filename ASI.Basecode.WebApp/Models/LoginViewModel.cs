@@ -4,13 +4,13 @@ using System.Text.Json.Serialization;
 namespace ASI.Basecode.WebApp.Models
 {
     /// <summary>
-    /// Login View Model (restricted to Student ID Number or Organization ID).
+    /// Login details for individual and organization accounts.
     /// </summary>
     public class LoginViewModel
     {
-        /// <summary>Student ID Number or Organization ID</summary>
+        /// <summary>Student ID Number, Organization ID, or organization contact email</summary>
         [JsonPropertyName("userId")]
-        [Required(ErrorMessage = "Student ID or Organization ID is required.")]
+        [Required(ErrorMessage = "Enter your student ID, organization ID, or organization contact email.")]
         public string UserId { get; set; }
 
         /// <summary>Password</summary>

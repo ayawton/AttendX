@@ -13,11 +13,10 @@
 </head>
 <body class="sx-body">
     <div class="sx-shell">
+        <partial name="_StudentTopbar" />
         <partial name="_StudentSidebar" />
 
         <div class="sx-main">
-            <partial name="_StudentTopbar" />
-
             @RenderSection("Banner", required: false)
 
             <main class="sx-content" role="main">
@@ -37,6 +36,8 @@
         </div>
     </div>
 
+    <partial name="_WorkspaceMenuDialog" />
+    <script src="~/js/workspace.js" asp-append-version="true"></script>
     <script src="~/js/student.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>

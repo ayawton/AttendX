@@ -45,7 +45,7 @@
     </div>
 }
 
-<div class="ox-stats-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px;">
+<div class="ox-stats-grid ox-stats-grid-three">
     <div class="sx-card ox-stat-card">
         <div class="ox-stat-top">
             <span class="ox-stat-label">Total staff &amp; officers</span>
@@ -101,125 +101,127 @@
 </form>
 
 <div class="sx-card ox-table-card">
-    <table class="ox-table">
-        <thead>
-            <tr>
-                <th>Staff member</th>
-                <th>Student ID</th>
-                <th>Role</th>
-                <th>Account status</th>
-                <th>Added</th>
-                @if (Model.CanManage)
-                {
-                    <th>Actions</th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.Staff == null || Model.Staff.Count == 0)
-            {
+    <div class="sx-table-scroll" role="region" aria-label="Organization staff" tabindex="0">
+        <table class="ox-table">
+            <thead>
                 <tr>
-                    <td colspan="@(Model.CanManage ? 6 : 5)" style="text-align: center; padding: 32px 16px;">
-                        <p class="sx-muted" style="margin-bottom: 8px;">No staff or officers found for this organization.</p>
-                        @if (Model.CanManage)
-                        {
-                            <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Organizer" asp-action="AddStaff">
-                                <partial name="_Icon" model='"user-plus"' />Add your first staff member
-                            </a>
-                        }
-                    </td>
+                    <th>Staff member</th>
+                    <th>Student ID</th>
+                    <th>Role</th>
+                    <th>Account status</th>
+                    <th>Added</th>
+                    @if (Model.CanManage)
+                    {
+                        <th>Actions</th>
+                    }
                 </tr>
-            }
-            else
-            {
-                @foreach (var staff in Model.Staff)
+            </thead>
+            <tbody>
+                @if (Model.Staff == null || Model.Staff.Count == 0)
                 {
-                    var rolePillClass = string.Equals(staff.Role, StaffRoleCatalog.Admin, System.StringComparison.OrdinalIgnoreCase)
-                        ? "sx-pill sx-pill-warning"
-                        : "sx-pill sx-pill-neutral";
-                    var statusPillClass = staff.IsActive
-                        ? "sx-pill sx-pill-success"
-                        : "sx-pill sx-pill-neutral";
-
                     <tr>
-                        <td>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <span class="sx-avatar">@staff.Initials</span>
-                                <div class="ox-cell-stack">
-                                    <strong>
-                                        @staff.FullName
-                                        @if (staff.IsSelf)
-                                        {
-                                            <span class="sx-muted-sm">(You)</span>
-                                        }
-                                    </strong>
-                                    <span>@staff.Email</span>
-                                </div>
-                            </div>
+                        <td colspan="@(Model.CanManage ? 6 : 5)" style="text-align: center; padding: 32px 16px;">
+                            <p class="sx-muted" style="margin-bottom: 8px;">No staff or officers found for this organization.</p>
+                            @if (Model.CanManage)
+                            {
+                                <a class="sx-btn sx-btn-primary sx-btn-sm" asp-controller="Organizer" asp-action="AddStaff">
+                                    <partial name="_Icon" model='"user-plus"' />Add your first staff member
+                                </a>
+                            }
                         </td>
-                        <td>
-                            <span class="sx-mono">@staff.StudentNumber</span>
-                        </td>
-                        <td>
-                            <span class="@rolePillClass">@staff.RoleLabel</span>
-                        </td>
-                        <td>
-                            <span class="@statusPillClass">@staff.Status</span>
-                        </td>
-                        <td>
-                            <span class="sx-muted-sm">@staff.AddedOn.ToString("MMM d, yyyy")</span>
-                        </td>
-                        @if (Model.CanManage)
-                        {
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                    <a class="sx-btn sx-btn-outline sx-btn-sm"
-                                       asp-controller="Organizer"
-                                       asp-action="EditStaff"
-                                       asp-route-id="@staff.Id">
-                                        Edit
-                                    </a>
-
-                                    @if (!staff.IsSelf)
-                                    {
-                                        @if (staff.IsActive)
-                                        {
-                                            <form method="post"
-                                                  asp-controller="Organizer"
-                                                  asp-action="DeactivateStaff"
-                                                  style="display: inline;"
-                                                  onsubmit="return confirm('Deactivate @staff.FullName? They will lose organizer access until reactivated, while their activity history is preserved.');">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="id" value="@staff.Id" />
-                                                <input type="hidden" name="returnQuery" value="@returnQuery" />
-                                                <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca;">
-                                                    Deactivate
-                                                </button>
-                                            </form>
-                                        }
-                                        else
-                                        {
-                                            <form method="post"
-                                                  asp-controller="Organizer"
-                                                  asp-action="ReactivateStaff"
-                                                  style="display: inline;">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="id" value="@staff.Id" />
-                                                <input type="hidden" name="returnQuery" value="@returnQuery" />
-                                                <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #15803d; border-color: #bbf7d0;">
-                                                    Reactivate
-                                                </button>
-                                            </form>
-                                        }
-                                    }
-                                </div>
-                            </td>
-                        }
                     </tr>
                 }
-            }
-        </tbody>
-    </table>
+                else
+                {
+                    @foreach (var staff in Model.Staff)
+                    {
+                        var rolePillClass = string.Equals(staff.Role, StaffRoleCatalog.Admin, System.StringComparison.OrdinalIgnoreCase)
+                            ? "sx-pill sx-pill-warning"
+                            : "sx-pill sx-pill-neutral";
+                        var statusPillClass = staff.IsActive
+                            ? "sx-pill sx-pill-success"
+                            : "sx-pill sx-pill-neutral";
+
+                        <tr>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span class="sx-avatar">@staff.Initials</span>
+                                    <div class="ox-cell-stack">
+                                        <strong>
+                                            @staff.FullName
+                                            @if (staff.IsSelf)
+                                            {
+                                                <span class="sx-muted-sm">(You)</span>
+                                            }
+                                        </strong>
+                                        <span>@staff.Email</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="sx-mono">@staff.StudentNumber</span>
+                            </td>
+                            <td>
+                                <span class="@rolePillClass">@staff.RoleLabel</span>
+                            </td>
+                            <td>
+                                <span class="@statusPillClass">@staff.Status</span>
+                            </td>
+                            <td>
+                                <span class="sx-muted-sm">@staff.AddedOn.ToString("MMM d, yyyy")</span>
+                            </td>
+                            @if (Model.CanManage)
+                            {
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                        <a class="sx-btn sx-btn-outline sx-btn-sm"
+                                           asp-controller="Organizer"
+                                           asp-action="EditStaff"
+                                           asp-route-id="@staff.Id">
+                                            Edit
+                                        </a>
+
+                                        @if (!staff.IsSelf)
+                                        {
+                                            @if (staff.IsActive)
+                                            {
+                                                <form method="post"
+                                                      asp-controller="Organizer"
+                                                      asp-action="DeactivateStaff"
+                                                      style="display: inline;"
+                                                      onsubmit="return confirm('Deactivate @staff.FullName? They will lose organizer access until reactivated, while their activity history is preserved.');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@staff.Id" />
+                                                    <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                                    <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca;">
+                                                        Deactivate
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <form method="post"
+                                                      asp-controller="Organizer"
+                                                      asp-action="ReactivateStaff"
+                                                      style="display: inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@staff.Id" />
+                                                    <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                                    <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #15803d; border-color: #bbf7d0;">
+                                                        Reactivate
+                                                    </button>
+                                                </form>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
 
     <div class="ox-table-footer">
         <span class="ox-table-count">@Model.FirstRecord&ndash;@Model.LastRecord of @Model.TotalRecords records</span>
