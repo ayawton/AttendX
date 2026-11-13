@@ -1,6 +1,7 @@
 ﻿using ASI.Basecode.WebApp.Authentication;
 using ASI.Basecode.WebApp.Extensions.Configuration;
 using ASI.Basecode.Resources.Constants;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -44,6 +45,19 @@ namespace ASI.Basecode.WebApp
                 options.LoginPath = new PathString("/Account/Login");
                 options.AccessDeniedPath = new PathString("/Account/AccessDenied");
                 options.ReturnUrlParameter = "ReturnUrl";
+                options.Events = new Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationEvents
+                {
+                    // A login cookie from an earlier run of the app is not trusted: the user signs in again.
+                    OnValidatePrincipal = async context =>
+                    {
+                        var bootId = context.Principal?.FindFirst(SignInManager.BootClaimType)?.Value;
+                        if (bootId != SignInManager.BootId)
+                        {
+                            context.RejectPrincipal();
+                            await context.HttpContext.SignOutAsync(Const.AuthenticationScheme);
+                        }
+                    }
+                };
                 options.TicketDataFormat = new CustomJwtDataFormat(SecurityAlgorithms.HmacSha256, _tokenValidationParameters, Configuration, tokenProviderOptionsFactory);
             });
 
