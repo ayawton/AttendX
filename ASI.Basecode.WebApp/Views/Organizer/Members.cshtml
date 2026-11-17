@@ -14,12 +14,6 @@
             Review pending student registrations and manage registered members of <strong>@(string.IsNullOrWhiteSpace(Model.OrganizationName) ? "your organization" : Model.OrganizationName)</strong>@(!string.IsNullOrWhiteSpace(Model.OrganizationCourse) ? $" ({Model.OrganizationCourse})" : "").
         </p>
     </div>
-    @if (Model.CanManage)
-    {
-        <button type="button" class="sx-btn sx-btn-primary" id="toggleAddMemberBtn">
-            <partial name="_Icon" model='"user-plus"' />Add member
-        </button>
-    }
 </div>
 
 @if (TempData["SuccessMessage"] != null)
@@ -35,48 +29,6 @@
         <partial name="_Icon" model='"info"' />
         <span>@TempData["ErrorMessage"]</span>
     </div>
-}
-
-@if (Model.CanManage)
-{
-    <section id="addMemberCard" class="sx-card sx-card-pad" style="display: none; margin-bottom: 18px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-            <div>
-                <h2 class="sx-h3" style="margin: 0;">Add member to @(string.IsNullOrWhiteSpace(Model.OrganizationName) ? "organization" : Model.OrganizationName)</h2>
-                <p class="sx-muted-sm" style="margin: 2px 0 0 0;">Enter a registered student's ID number to verify and add them as an organization member.</p>
-            </div>
-        </div>
-
-        <form method="post" asp-controller="Organizer" asp-action="AddMember" class="sx-form">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="returnQuery" value="@returnQuery" />
-
-            <div style="display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap;">
-                <div style="flex: 1 1 280px;">
-                    <input type="text"
-                           name="studentNumber"
-                           id="memberStudentNumberInput"
-                           class="ox-search-input"
-                           style="width: 100%;"
-                           required
-                           placeholder="Enter registered Student ID (e.g. 25266347)"
-                           autocomplete="off" />
-                </div>
-                <div style="display: flex; gap: 8px;">
-                    <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Add member</button>
-                    <button type="button" class="sx-btn sx-btn-outline sx-btn-sm" id="cancelAddMemberBtn">Cancel</button>
-                </div>
-            </div>
-
-            <div id="memberLookupBox" class="sx-card" style="display: none; margin-top: 10px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
-                <div style="display: flex; flex-direction: column; gap: 4px;">
-                    <strong id="lookupMemberName" style="font-size: 0.95rem;"></strong>
-                    <span id="lookupMemberMeta" class="sx-muted-sm"></span>
-                    <span id="lookupMemberStatus" style="font-size: 0.84rem; margin-top: 2px;"></span>
-                </div>
-            </div>
-        </form>
-    </section>
 }
 
 <div class="ox-stats-grid">
@@ -438,81 +390,3 @@
         </div>
     </div>
 </div>
-
-<script>
-    (function () {
-        var toggleBtn = document.getElementById('toggleAddMemberBtn');
-        var cancelBtn = document.getElementById('cancelAddMemberBtn');
-        var card = document.getElementById('addMemberCard');
-        var input = document.getElementById('memberStudentNumberInput');
-        var box = document.getElementById('memberLookupBox');
-        var nameEl = document.getElementById('lookupMemberName');
-        var metaEl = document.getElementById('lookupMemberMeta');
-        var statusEl = document.getElementById('lookupMemberStatus');
-        var timer = null;
-
-        if (toggleBtn && card) {
-            toggleBtn.addEventListener('click', function () {
-                var isHidden = card.style.display === 'none' || !card.style.display;
-                card.style.display = isHidden ? 'block' : 'none';
-                if (isHidden && input) {
-                    input.focus();
-                }
-            });
-        }
-
-        if (cancelBtn && card) {
-            cancelBtn.addEventListener('click', function () {
-                card.style.display = 'none';
-                if (input) input.value = '';
-                if (box) box.style.display = 'none';
-            });
-        }
-
-        if (!input || !box) return;
-
-        function runLookup() {
-            var val = input.value.trim();
-            if (!val) {
-                box.style.display = 'none';
-                return;
-            }
-
-            fetch('/Organizer/LookupMemberStudent?studentNumber=' + encodeURIComponent(val))
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    if (!data) {
-                        box.style.display = 'none';
-                        return;
-                    }
-                    box.style.display = 'block';
-                    if (data.found) {
-                        nameEl.textContent = data.fullName || val;
-                        var metaParts = [];
-                        if (data.email) metaParts.push(data.email);
-                        if (data.program) metaParts.push(data.program);
-                        metaEl.textContent = metaParts.join(' · ');
-                        metaEl.style.display = metaParts.length > 0 ? 'block' : 'none';
-                    } else {
-                        nameEl.textContent = 'Student not found';
-                        metaEl.textContent = '';
-                        metaEl.style.display = 'none';
-                    }
-
-                    statusEl.textContent = data.message || '';
-                    statusEl.style.color = data.eligible ? '#15803d' : '#b91c1c';
-                    box.style.borderColor = data.eligible ? '#bbf7d0' : '#fecaca';
-                    box.style.background = data.eligible ? '#f0fdf4' : '#fef2f2';
-                })
-                .catch(function () {
-                    box.style.display = 'none';
-                });
-        }
-
-        input.addEventListener('input', function () {
-            clearTimeout(timer);
-            timer = setTimeout(runLookup, 250);
-        });
-        input.addEventListener('blur', runLookup);
-    })();
-</script>
