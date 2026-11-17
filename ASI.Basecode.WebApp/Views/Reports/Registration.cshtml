@@ -29,7 +29,8 @@
 <partial name="_ReportsNav" model='"registration"' />
 
 <!-- Filters -->
-<form method="get" asp-controller="Reports" asp-action="Registration" class="sx-card sx-card-pad rx-filters rx-no-print">
+<form method="get" asp-controller="Reports" asp-action="Registration" class="sx-card sx-card-pad rx-filters rx-no-print" role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
     <label class="rx-field rx-field-wide">
         <span>Event</span>
         <select name="eventId" class="sx-select" onchange="this.form.submit()">
@@ -56,15 +57,14 @@
 
     <label class="rx-field rx-field-wide">
         <span>Search</span>
-        <input type="search" name="q" value="@Model.Search" class="rx-input" placeholder="Name, Student ID, email or program" />
+        <span class="sx-search rx-search-box">
+            <partial name="_Icon" model='"search"' />
+            <input type="search" name="q" value="@Model.Search" placeholder="Name, Student ID, email or program" aria-label="Search registrations" />
+        </span>
     </label>
 
     <div class="rx-filter-buttons">
-        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Apply</button>
-        @if (hasFilters)
-        {
-            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Reports" asp-action="Registration" asp-route-eventId="@Model.SelectedEventId">Reset</a>
-        }
+        <a class="sx-btn sx-btn-outline" asp-controller="Reports" asp-action="Registration" asp-route-eventId="@Model.SelectedEventId">Clear</a>
     </div>
 </form>
 

@@ -86,44 +86,33 @@
 </div>
 
 <!-- Search & Filter Toolbar -->
-<form method="get" asp-controller="Organizer" asp-action="Participants" class="sx-card sx-card-pad" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
+<form method="get" asp-controller="Organizer" asp-action="Participants" class="sx-filter-row" role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
     <input type="hidden" name="id" value="@ev.Id" />
     <input type="hidden" name="tab" id="activeTabInput" value="@Model.ActiveTab" />
 
-    <div style="flex: 1 1 260px;">
-        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Search participants</label>
-        <input type="search" name="search" value="@Model.SearchQuery" class="ox-search-input" style="width: 100%;" placeholder="Search by Student ID, name, email, program, or QR code..." aria-label="Search participants" />
-    </div>
+    <label class="sx-search">
+        <partial name="_Icon" model='"search"' />
+        <input type="search" name="search" value="@Model.SearchQuery" placeholder="Search by Student ID, name, email, program, or QR code..." aria-label="Search participants" />
+    </label>
 
-    <div style="flex: 0 1 190px;">
-        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Registration status</label>
-        <select name="status" class="sx-select" style="width: 100%;" onchange="this.form.submit()">
-            <option value="All" selected="@(Model.StatusFilter == "All" ? "selected" : null)">All statuses</option>
-            <option value="Registered" selected="@(Model.StatusFilter == "Registered" ? "selected" : null)">Registered</option>
-            <option value="Waitlisted" selected="@(Model.StatusFilter == "Waitlisted" ? "selected" : null)">Waitlisted</option>
-            <option value="Cancelled" selected="@(Model.StatusFilter == "Cancelled" ? "selected" : null)">Cancelled</option>
-        </select>
-    </div>
+    <select name="status" class="sx-select" aria-label="Registration status" onchange="this.form.submit()">
+        <option value="All" selected="@(Model.StatusFilter == "All" ? "selected" : null)">All statuses</option>
+        <option value="Registered" selected="@(Model.StatusFilter == "Registered" ? "selected" : null)">Registered</option>
+        <option value="Waitlisted" selected="@(Model.StatusFilter == "Waitlisted" ? "selected" : null)">Waitlisted</option>
+        <option value="Cancelled" selected="@(Model.StatusFilter == "Cancelled" ? "selected" : null)">Cancelled</option>
+    </select>
 
-    <div style="flex: 0 1 190px;">
-        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Attendance status</label>
-        <select name="attendance" class="sx-select" style="width: 100%;" onchange="this.form.submit()">
-            <option value="All" selected="@(Model.AttendanceFilter == "All" ? "selected" : null)">All attendance</option>
-            <option value="Present" selected="@(Model.AttendanceFilter == "Present" ? "selected" : null)">Present</option>
-            <option value="Late" selected="@(Model.AttendanceFilter == "Late" ? "selected" : null)">Late</option>
-            <option value="Excused" selected="@(Model.AttendanceFilter == "Excused" ? "selected" : null)">Excused</option>
-            <option value="Absent" selected="@(Model.AttendanceFilter == "Absent" ? "selected" : null)">Absent</option>
-            <option value="Not checked in" selected="@(Model.AttendanceFilter == "Not checked in" ? "selected" : null)">Not checked in</option>
-        </select>
-    </div>
+    <select name="attendance" class="sx-select" aria-label="Attendance status" onchange="this.form.submit()">
+        <option value="All" selected="@(Model.AttendanceFilter == "All" ? "selected" : null)">All attendance</option>
+        <option value="Present" selected="@(Model.AttendanceFilter == "Present" ? "selected" : null)">Present</option>
+        <option value="Late" selected="@(Model.AttendanceFilter == "Late" ? "selected" : null)">Late</option>
+        <option value="Excused" selected="@(Model.AttendanceFilter == "Excused" ? "selected" : null)">Excused</option>
+        <option value="Absent" selected="@(Model.AttendanceFilter == "Absent" ? "selected" : null)">Absent</option>
+        <option value="Not checked in" selected="@(Model.AttendanceFilter == "Not checked in" ? "selected" : null)">Not checked in</option>
+    </select>
 
-    <div style="display: flex; gap: 8px;">
-        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Apply filters</button>
-        @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.StatusFilter != "All" || Model.AttendanceFilter != "All")
-        {
-            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Participants" asp-route-id="@ev.Id">Reset</a>
-        }
-    </div>
+    <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="Participants" asp-route-id="@ev.Id">Clear</a>
 </form>
 
 <!-- TAB 1: PARTICIPANT LIST -->

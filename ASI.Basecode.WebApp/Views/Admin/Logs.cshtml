@@ -35,34 +35,22 @@
 </div>
 
 <!-- Filter Toolbar -->
-<form method="get" asp-controller="Admin" asp-action="Logs" class="log-toolbar-wrap">
+<form method="get" asp-controller="Admin" asp-action="Logs" class="log-toolbar-wrap" role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
     <div class="log-filters-row">
-        <div class="log-search-box">
-            <span class="log-search-icon">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-            </span>
-            <input type="text" name="q" value="@Model.Query" class="log-search-input" placeholder="Search anything (user, action, details)..." />
-        </div>
+        <label class="sx-search log-search-box">
+            <partial name="_Icon" model='"search"' />
+            <input type="search" name="q" value="@Model.Query" class="log-search-input" placeholder="Search anything (user, action, details)..." aria-label="Search activity logs" />
+        </label>
 
         <div class="log-date-group">
-            <span class="log-date-label">Filter with date</span>
-            <div class="log-date-input-wrap">
-                <input type="date" name="from" class="log-date-input" value="@(Model.From?.ToString("yyyy-MM-dd"))" aria-label="From date" />
-            </div>
-            <div class="log-date-input-wrap">
-                <input type="date" name="to" class="log-date-input" value="@(Model.To?.ToString("yyyy-MM-dd"))" aria-label="To date" />
-            </div>
+            <span class="log-date-label">Date range</span>
+            <input type="date" name="from" class="sx-select log-date-input" value="@(Model.From?.ToString("yyyy-MM-dd"))" aria-label="From date" onchange="this.form.submit()" />
+            <input type="date" name="to" class="sx-select log-date-input" value="@(Model.To?.ToString("yyyy-MM-dd"))" aria-label="To date" onchange="this.form.submit()" />
         </div>
 
         <input type="hidden" name="module" value="@Model.ModuleFilter" />
-        <button type="submit" class="sx-btn sx-btn-outline">Apply</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Query) || !string.IsNullOrWhiteSpace(Model.ModuleFilter) || Model.From.HasValue || Model.To.HasValue)
-        {
-            <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Logs">Clear</a>
-        }
+        <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Logs">Clear</a>
     </div>
 
     <div class="log-filters-row" style="margin-top: 10px;">

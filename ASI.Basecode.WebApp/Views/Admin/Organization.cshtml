@@ -58,44 +58,30 @@
 }
 
 <!-- Toolbar -->
-<form method="get" asp-controller="Admin" asp-action="Organization" class="org-toolbar" data-org-filter>
-    <div class="org-toolbar-left">
-        <div class="org-search-box">
-            <span class="org-search-icon">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-            </span>
-            <input type="text" name="q" value="@Model.Query" class="org-search-input" placeholder="Search name, ID, email" />
-        </div>
+<form method="get" asp-controller="Admin" asp-action="Organization" class="sx-filter-row" data-org-filter role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+    <label class="sx-search">
+        <partial name="_Icon" model='"search"' />
+        <input type="search" name="q" value="@Model.Query" placeholder="Search name, ID, or email..." aria-label="Search organizations" />
+    </label>
 
-        <label class="org-filter-pill">
-            <select name="status" class="org-filter-select" aria-label="Filter by status">
-                <option value="">All Statuses</option>
-                <option value="pending" selected="@(string.Equals(Model.StatusFilter, "pending", System.StringComparison.OrdinalIgnoreCase))">Pending Approval</option>
-                <option value="active" selected="@(string.Equals(Model.StatusFilter, "active", System.StringComparison.OrdinalIgnoreCase))">Active</option>
-                <option value="inactive" selected="@(string.Equals(Model.StatusFilter, "inactive", System.StringComparison.OrdinalIgnoreCase))">Inactive</option>
-                <option value="rejected" selected="@(string.Equals(Model.StatusFilter, "rejected", System.StringComparison.OrdinalIgnoreCase))">Rejected</option>
-            </select>
-        </label>
+    <select name="status" class="sx-select" aria-label="Filter by status" onchange="this.form.submit()">
+        <option value="">All statuses</option>
+        <option value="pending" selected="@(string.Equals(Model.StatusFilter, "pending", System.StringComparison.OrdinalIgnoreCase))">Pending approval</option>
+        <option value="active" selected="@(string.Equals(Model.StatusFilter, "active", System.StringComparison.OrdinalIgnoreCase))">Active</option>
+        <option value="inactive" selected="@(string.Equals(Model.StatusFilter, "inactive", System.StringComparison.OrdinalIgnoreCase))">Inactive</option>
+        <option value="rejected" selected="@(string.Equals(Model.StatusFilter, "rejected", System.StringComparison.OrdinalIgnoreCase))">Rejected</option>
+    </select>
 
-        <label class="org-filter-pill">
-            <select name="program" class="org-filter-select" aria-label="Filter by program">
-                <option value="">Department</option>
-                @foreach (var p in Model.Programs)
-                {
-                    <option value="@p" selected="@(string.Equals(Model.ProgramFilter, p, System.StringComparison.OrdinalIgnoreCase))">@p</option>
-                }
-            </select>
-        </label>
-
-        <button type="submit" class="sx-btn sx-btn-outline">Search</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Query) || !string.IsNullOrWhiteSpace(Model.StatusFilter) || !string.IsNullOrWhiteSpace(Model.ProgramFilter))
+    <select name="program" class="sx-select" aria-label="Filter by program" onchange="this.form.submit()">
+        <option value="">All departments</option>
+        @foreach (var p in Model.Programs)
         {
-            <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Organization">Clear</a>
+            <option value="@p" selected="@(string.Equals(Model.ProgramFilter, p, System.StringComparison.OrdinalIgnoreCase))">@p</option>
         }
-    </div>
+    </select>
+
+    <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Organization">Clear</a>
 
     <div class="org-view-toggle">
         <button type="button" id="btnViewTable" class="org-view-btn" title="List table view">

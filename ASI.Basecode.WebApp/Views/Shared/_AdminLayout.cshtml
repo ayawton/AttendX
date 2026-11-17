@@ -50,9 +50,9 @@
                 </a>
                 <a class="sx-nav-item @(active == "events" ? "is-active" : "")" asp-controller="Admin" asp-action="Events" aria-current="@(active == "events" ? "page" : null)">
                     <partial name="_Icon" model='"calendar"' /><span>Events oversight</span>
+                </a>
                 <a class="sx-nav-item @(active == "reports" ? "is-active" : "")" asp-controller="Reports" asp-action="Index" aria-current="@(active == "reports" ? "page" : null)">
                     <partial name="_Icon" model='"dashboard"' /><span>Reports</span>
-                </a>
                 </a>
                 <a class="sx-nav-item @(active == "password-requests" ? "is-active" : "")" asp-controller="Admin" asp-action="PasswordRequests" aria-current="@(active == "password-requests" ? "page" : null)">
                     <partial name="_Icon" model='"lock"' /><span>Password requests</span>

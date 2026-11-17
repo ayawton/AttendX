@@ -5,6 +5,10 @@
    ========================================================================== */
 
 /* Reset & Base for Auth Pages */
+html {
+    scrollbar-gutter: stable;
+}
+
 body.login-page-body {
     margin: 0 !important;
     padding: 0 !important;
@@ -293,7 +297,7 @@ body.login-page-body {
     font-weight: 500;
 }
 
-/* Options Row: Trouble link & Remember me */
+/* Options Row: Recovery links */
 .auth-options-row {
     display: flex;
     align-items: center;
@@ -306,13 +310,14 @@ body.login-page-body {
 }
 
 .auth-recovery-links {
+    width: 100%;
     display: flex;
+    justify-content: space-between;
     flex-wrap: wrap;
     column-gap: 12px;
 }
 
-.auth-recovery-links a,
-.auth-options-row .auth-remember-label {
+.auth-recovery-links a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -329,52 +334,6 @@ body.login-page-body {
 .auth-trouble-link:hover {
     color: #9a7548;
     text-decoration: underline;
-}
-
-.auth-remember-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    color: #374151;
-    font-weight: 500;
-    user-select: none;
-    margin: 0;
-    letter-spacing: -0.1px;
-}
-
-.auth-remember-checkbox {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 17px;
-    height: 17px;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 4px;
-    outline: none;
-    cursor: pointer;
-    background-color: #ffffff;
-    display: grid;
-    place-content: center;
-    margin: 0;
-    transition: all 0.15s ease;
-}
-
-.auth-remember-checkbox:hover {
-    border-color: #94a3b8;
-}
-
-.auth-remember-checkbox:checked {
-    background-color: #0f766e;
-    border-color: #0f766e;
-}
-
-.auth-remember-checkbox:checked::before {
-    content: "";
-    width: 9px;
-    height: 5px;
-    border-left: 1.8px solid #ffffff;
-    border-bottom: 1.8px solid #ffffff;
-    transform: rotate(-45deg) translate(1px, -1px);
 }
 
 /* Sign In Submit Button */

@@ -72,6 +72,12 @@
                 <partial name="_Icon" model='"gear"' /><span>My profile</span>
             </a>
         }
+        else
+        {
+            <a class="sx-nav-item sx-nav-item-small @(active == "organization" ? "is-active" : "")" asp-controller="Organizer" asp-action="Organization" aria-current="@(active == "organization" ? "page" : null)">
+                <partial name="_Icon" model='"gear"' /><span>My profile</span>
+            </a>
+        }
         <a class="sx-nav-item sx-nav-item-small" asp-controller="Account" asp-action="SignOutUser">
             <partial name="_Icon" model='"logout"' /><span>Logout</span>
         </a>

@@ -13,6 +13,7 @@
 <p class="sx-subtitle">Explore what&rsquo;s happening across your campus.</p>
 
 <form class="sx-filter-row" method="get" asp-controller="Events" asp-action="Index" role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
     <input type="hidden" name="category" value="@Model.Category" />
     <label class="sx-search">
         <partial name="_Icon" model='"search"' />
@@ -21,13 +22,14 @@
     <select class="sx-select" name="status" aria-label="Status filter" data-autosubmit>
         @foreach (var s in statuses)
         {
-            <option value="@s" selected="@(s == Model.Status)">@s</option>
+            <option value="@s" selected="@(s == Model.Status)">@(s == "All" ? "All statuses" : s)</option>
         }
     </select>
     <select class="sx-select" name="sort" aria-label="Sort events" data-autosubmit>
         <option value="soonest" selected="@(Model.Sort == "soonest")">Date: soonest first</option>
         <option value="latest" selected="@(Model.Sort == "latest")">Date: latest first</option>
     </select>
+    <a class="sx-btn sx-btn-outline" asp-controller="Events" asp-action="Index">Clear</a>
 </form>
 
 <div class="sx-chips" role="group" aria-label="Event categories">

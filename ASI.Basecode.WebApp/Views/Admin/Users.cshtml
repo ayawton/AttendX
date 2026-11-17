@@ -39,35 +39,27 @@
 </div>
 
 <!-- Toolbar -->
-<form method="get" asp-controller="Admin" asp-action="Users" class="ux-toolbar" data-auto-filter>
-    <div class="ux-search-box">
-        <span class="ux-search-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-        </span>
-        <input type="text" name="q" value="@Model.Query" class="ux-search-input" placeholder="Search by name, student number, or email..." />
-    </div>
+<form method="get" asp-controller="Admin" asp-action="Users" class="sx-filter-row" data-auto-filter role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+    <label class="sx-search">
+        <partial name="_Icon" model='"search"' />
+        <input type="search" name="q" value="@Model.Query" placeholder="Search by name, student number, or email..." aria-label="Search users" />
+    </label>
 
-    <div class="ux-filter-group">
-        <select name="role" class="sx-select" aria-label="Filter by role">
-            <option value="">All roles</option>
-            <option value="student" selected="@(Model.RoleFilter == "student")">Participant / Student</option>
-            <option value="staff" selected="@(Model.RoleFilter == "staff")">Staff</option>
-            <option value="admin" selected="@(Model.RoleFilter == "admin")">Administrator</option>
-        </select>
-        <select name="status" class="sx-select" aria-label="Filter by status">
-            <option value="">All statuses</option>
-            <option value="active" selected="@(Model.StatusFilter == "active")">Active</option>
-            <option value="inactive" selected="@(Model.StatusFilter == "inactive")">Inactive</option>
-        </select>
-        <button type="submit" class="sx-btn sx-btn-outline">Search</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Query) || !string.IsNullOrWhiteSpace(Model.RoleFilter) || !string.IsNullOrWhiteSpace(Model.StatusFilter))
-        {
-            <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Users">Clear</a>
-        }
-    </div>
+    <select name="role" class="sx-select" aria-label="Filter by role" onchange="this.form.submit()">
+        <option value="">All roles</option>
+        <option value="student" selected="@(Model.RoleFilter == "student")">Participant / Student</option>
+        <option value="staff" selected="@(Model.RoleFilter == "staff")">Staff</option>
+        <option value="admin" selected="@(Model.RoleFilter == "admin")">Administrator</option>
+    </select>
+
+    <select name="status" class="sx-select" aria-label="Filter by status" onchange="this.form.submit()">
+        <option value="">All statuses</option>
+        <option value="active" selected="@(Model.StatusFilter == "active")">Active</option>
+        <option value="inactive" selected="@(Model.StatusFilter == "inactive")">Inactive</option>
+    </select>
+
+    <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Users">Clear</a>
 </form>
 
 <p class="ux-count-line">Showing <strong>@Model.Users.Count</strong> of @Model.FilteredTotal users &middot; @Model.ActiveUsers active</p>
