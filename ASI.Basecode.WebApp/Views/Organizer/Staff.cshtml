@@ -72,32 +72,31 @@
     </div>
 </div>
 
-<form method="get" asp-controller="Organizer" asp-action="Staff" class="ox-events-toolbar" style="gap: 10px; flex-wrap: wrap;">
-    <input type="search"
-           name="search"
-           value="@Model.SearchQuery"
-           class="ox-search-input ox-search-wide"
-           placeholder="Search staff name, Student ID, or email..."
-           aria-label="Search staff name, Student ID, or email" />
+<form method="get" asp-controller="Organizer" asp-action="Staff" class="sx-filter-row" role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+    <label class="sx-search">
+        <partial name="_Icon" model='"search"' />
+        <input type="search"
+               name="search"
+               value="@Model.SearchQuery"
+               placeholder="Search staff name, Student ID, or email..."
+               aria-label="Search staff name, Student ID, or email" />
+    </label>
 
-    <select name="role" class="sx-select ox-select-narrow" aria-label="Filter by role" onchange="this.form.submit()">
+    <select name="role" class="sx-select" aria-label="Filter by role" onchange="this.form.submit()">
         <option value="All" selected="@(Model.RoleFilter == "All" ? "selected" : null)">All roles</option>
         <option value="@StaffRoleCatalog.Admin" selected="@(Model.RoleFilter == StaffRoleCatalog.Admin ? "selected" : null)">Organization admin</option>
         <option value="@StaffRoleCatalog.Officer" selected="@(Model.RoleFilter == StaffRoleCatalog.Officer ? "selected" : null)">Officer</option>
         <option value="@StaffRoleCatalog.Staff" selected="@(Model.RoleFilter == StaffRoleCatalog.Staff ? "selected" : null)">Event staff</option>
     </select>
 
-    <select name="status" class="sx-select ox-select-narrow" aria-label="Filter by status" onchange="this.form.submit()">
+    <select name="status" class="sx-select" aria-label="Filter by status" onchange="this.form.submit()">
         <option value="All" selected="@(Model.StatusFilter == "All" ? "selected" : null)">All statuses</option>
         <option value="Active" selected="@(Model.StatusFilter == "Active" ? "selected" : null)">Active</option>
         <option value="Inactive" selected="@(Model.StatusFilter == "Inactive" ? "selected" : null)">Inactive</option>
     </select>
 
-    <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm">Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.RoleFilter != "All" || Model.StatusFilter != "All")
-    {
-        <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Organizer" asp-action="Staff">Reset</a>
-    }
+    <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="Staff">Clear</a>
 </form>
 
 <div class="sx-card ox-table-card">

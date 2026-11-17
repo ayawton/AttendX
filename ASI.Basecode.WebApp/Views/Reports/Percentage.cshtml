@@ -35,12 +35,17 @@
     <a class="rx-subtab @(byStudent ? "is-active" : "")" asp-controller="Reports" asp-action="Percentage" asp-route-view="students">By student</a>
 </div>
 
-<form method="get" asp-controller="Reports" asp-action="Percentage" class="sx-card sx-card-pad rx-filters rx-no-print">
+<form method="get" asp-controller="Reports" asp-action="Percentage" class="sx-card sx-card-pad rx-filters rx-no-print" role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
     <input type="hidden" name="view" value="@Model.View" />
     <label class="rx-field rx-field-wide">
         <span>Search</span>
-        <input type="search" name="q" value="@Model.Search" class="rx-input"
-               placeholder="@(byStudent ? "Name, Student ID, email or program" : "Event title or organization")" />
+        <span class="sx-search rx-search-box">
+            <partial name="_Icon" model='"search"' />
+            <input type="search" name="q" value="@Model.Search"
+                   placeholder="@(byStudent ? "Name, Student ID, email or program" : "Event title or organization")"
+                   aria-label="Search attendance percentage" />
+        </span>
     </label>
     <label class="rx-field">
         <span>Sort</span>
@@ -51,11 +56,7 @@
         </select>
     </label>
     <div class="rx-filter-buttons">
-        <button type="submit" class="sx-btn sx-btn-primary sx-btn-sm">Apply</button>
-        @if (hasFilters)
-        {
-            <a class="sx-btn sx-btn-outline sx-btn-sm" asp-controller="Reports" asp-action="Percentage" asp-route-view="@Model.View">Reset</a>
-        }
+        <a class="sx-btn sx-btn-outline" asp-controller="Reports" asp-action="Percentage" asp-route-view="@Model.View">Clear</a>
     </div>
 </form>
 

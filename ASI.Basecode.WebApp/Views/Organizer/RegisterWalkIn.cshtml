@@ -51,9 +51,14 @@
     <span>Walk-in registration bypasses the deadline only. @Model.CurrentEvent.AvailableCapacity places remain; capacity is still enforced.</span>
 </div>
 
-<form method="get" asp-controller="Organizer" asp-action="RegisterWalkIn" class="ox-walkin-toolbar">
+<form method="get" asp-controller="Organizer" asp-action="RegisterWalkIn" class="sx-filter-row" role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
     <input type="hidden" name="id" value="@Model.CurrentEvent.Id" />
-    <input type="search" name="search" value="@ViewBag.SearchQuery" class="ox-search-input" placeholder="Search Student ID or name" aria-label="Search Student ID or name" />
+    <label class="sx-search">
+        <partial name="_Icon" model='"search"' />
+        <input type="search" name="search" value="@ViewBag.SearchQuery" placeholder="Search Student ID or name" aria-label="Search Student ID or name" />
+    </label>
+    <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="RegisterWalkIn" asp-route-id="@Model.CurrentEvent.Id">Clear</a>
 </form>
 
 <div class="sx-card ox-table-card">

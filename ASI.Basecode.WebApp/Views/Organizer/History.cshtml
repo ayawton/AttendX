@@ -27,19 +27,23 @@
     </div>
 }
 
-<form method="get" asp-controller="Organizer" asp-action="History" class="ox-events-toolbar">
-    <input type="search"
-           name="search"
-           value="@Model.SearchQuery"
-           class="ox-search-input ox-search-wide"
-           placeholder="Search event title, category, or venue"
-           aria-label="Search event title or venue" />
+<form method="get" asp-controller="Organizer" asp-action="History" class="sx-filter-row" role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+    <label class="sx-search">
+        <partial name="_Icon" model='"search"' />
+        <input type="search"
+               name="search"
+               value="@Model.SearchQuery"
+               placeholder="Search event title, category, or venue"
+               aria-label="Search event title or venue" />
+    </label>
     <select name="status" class="sx-select" aria-label="Filter by status" onchange="this.form.submit()">
         @foreach (var st in statuses)
         {
-            <option value="@st" selected="@(string.Equals(Model.StatusFilter, st, System.StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@st</option>
+            <option value="@st" selected="@(string.Equals(Model.StatusFilter, st, System.StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@(st == "All" ? "All statuses" : st)</option>
         }
     </select>
+    <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="History">Clear</a>
 </form>
 
 <div class="sx-card ox-table-card">

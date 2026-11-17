@@ -63,31 +63,29 @@
 </div>
 
 <!-- Filter Row (Matching Browse Events Style) -->
-<form method="get" action="@Url.Action("Events", "Admin")" data-auto-filter>
-<input type="hidden" name="category" value="@Model.Category" />
-<div class="sx-filter-row">
+<form class="sx-filter-row" method="get" asp-controller="Admin" asp-action="Events" data-auto-filter role="search">
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+    <input type="hidden" name="category" value="@Model.Category" />
     <label class="sx-search">
         <partial name="_Icon" model='"search"' />
         <input type="search" name="q" value="@Model.Query" placeholder="Search events, venues, or host organizations" aria-label="Search events" id="adminEventSearch" />
     </label>
 
-    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <!-- Event Statuses Filter -->
-        <select class="sx-select" name="status" aria-label="Status filter" id="adminEventStatusFilter">
-            <option value="" selected="@(Model.Status == "")">All event statuses</option>
-            @foreach (var st in new[] { "Ongoing", "Published", "Registration Open", "Registration Closed", "Draft", "Completed", "Cancelled" })
-            {
-                <option value="@st" selected="@(string.Equals(Model.Status, st, System.StringComparison.OrdinalIgnoreCase))">@(st == "Ongoing" ? "Ongoing (Active now)" : st)</option>
-            }
-        </select>
+    <select class="sx-select" name="status" aria-label="Status filter" id="adminEventStatusFilter" onchange="this.form.submit()">
+        <option value="" selected="@(Model.Status == "")">All event statuses</option>
+        @foreach (var st in new[] { "Ongoing", "Published", "Registration Open", "Registration Closed", "Draft", "Completed", "Cancelled" })
+        {
+            <option value="@st" selected="@(string.Equals(Model.Status, st, System.StringComparison.OrdinalIgnoreCase))">@(st == "Ongoing" ? "Ongoing (Active now)" : st)</option>
+        }
+    </select>
 
-        <select class="sx-select" name="sort" aria-label="Sort events">
-            <option value="soonest" selected="@(Model.Sort == "soonest")">Date: soonest first</option>
-            <option value="capacity" selected="@(Model.Sort == "capacity")">Capacity: highest first</option>
-            <option value="registrations" selected="@(Model.Sort == "registrations")">Registrations: most booked</option>
-        </select>
-    </div>
-</div>
+    <select class="sx-select" name="sort" aria-label="Sort events" onchange="this.form.submit()">
+        <option value="soonest" selected="@(Model.Sort == "soonest")">Date: soonest first</option>
+        <option value="capacity" selected="@(Model.Sort == "capacity")">Capacity: highest first</option>
+        <option value="registrations" selected="@(Model.Sort == "registrations")">Registrations: most booked</option>
+    </select>
+
+    <a class="sx-btn sx-btn-outline" asp-controller="Admin" asp-action="Events">Clear</a>
 </form>
 
 <!-- Category Chips (Matching Browse Events Style) -->
