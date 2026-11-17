@@ -6,6 +6,7 @@
     var session = HttpContextAccessor.HttpContext?.Session;
     var sessionName = session?.GetString("UserName");
     var sessionRole = session?.GetString("UserRole");
+    var sessionLogo = session?.GetString("OrganizationLogoUrl");
 
     var isStaffAccount = string.Equals(sessionRole, "Staff", System.StringComparison.OrdinalIgnoreCase);
     var profileAction = isStaffAccount ? "Profile" : "Organization";
@@ -30,7 +31,16 @@
     <div class="sx-topbar-right">
         <div class="sx-user-menu">
             <button type="button" class="sx-user sx-user-toggle" id="userMenuToggle" aria-haspopup="true" aria-expanded="false">
-                <span class="sx-avatar">@initials</span>
+                <span class="sx-avatar" style="overflow: hidden;">
+                    @if (!isStaffAccount && !string.IsNullOrWhiteSpace(sessionLogo))
+                    {
+                        <img src="@sessionLogo" alt="@fullName logo" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+                    }
+                    else
+                    {
+                        @initials
+                    }
+                </span>
                 <span class="sx-user-text">
                     <strong>@fullName</strong>
                     <small>@roleText</small>
