@@ -13,7 +13,7 @@
 <div class="sx-page-head">
     <div>
         <h1 class="sx-h1">Export records</h1>
-        <p class="sx-subtitle">Download records as CSV files that open in Excel or Google Sheets. Viewing: @Model.ScopeName</p>
+        <p class="sx-subtitle">Download records as CSV files that open in Excel or Google Sheets. Viewing: @(ev != null && !string.IsNullOrWhiteSpace(ev.Organization) ? ev.Organization : Model.ScopeName)</p>
     </div>
 </div>
 
@@ -45,11 +45,12 @@
     }
     else
     {
+        <p class="rx-muted" style="margin: 0 0 12px;">Organization: <strong>@ev.Organization</strong> · Event: <strong>@ev.Title</strong></p>
         <ul class="rx-export-list">
             <li>
                 <div>
                     <strong>Registrations</strong>
-                    <span class="rx-muted">Everyone who registered for @ev.Title, with status and dates.</span>
+                    <span class="rx-muted">Everyone who registered for @ev.Title (@ev.Organization), with status and dates.</span>
                 </div>
                 <partial name="_CsvButton" model='Url.Action("ExportRegistrations", "Reports", new { eventId = ev.Id })' />
             </li>

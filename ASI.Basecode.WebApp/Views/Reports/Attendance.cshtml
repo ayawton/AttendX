@@ -15,7 +15,7 @@
 <div class="sx-page-head rx-no-print">
     <div>
         <h1 class="sx-h1">Attendance report</h1>
-        <p class="sx-subtitle">Every confirmed participant and how their attendance turned out. Viewing: @ViewData["ReportsScopeName"]</p>
+        <p class="sx-subtitle">Every confirmed participant and how their attendance turned out. Viewing: @(ev != null && !string.IsNullOrWhiteSpace(ev.Organization) ? ev.Organization : ViewData["ReportsScopeName"])</p>
     </div>
     @if (ev != null)
     {
