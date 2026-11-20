@@ -572,3 +572,88 @@ html, body { margin: 0; padding: 0; }
     .sx-table-scroll { overflow: visible; }
     .sx-content { padding: 0; }
 }
+
+
+/* Shared AttendX confirmation modal across Student, Organizer, and Admin workspaces */
+.ux-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+    animation: uxFadeIn 0.15s ease-out;
+}
+
+.ux-modal-dialog {
+    background: #FFFFFF;
+    border-radius: 14px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    width: 100%;
+    max-width: 560px;
+    max-height: 100%;
+    overflow-y: auto;
+    animation: uxSlideUp 0.2s ease-out;
+}
+
+.ux-modal-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 4px 0;
+}
+
+.ux-modal-subtitle {
+    font-size: 0.85rem;
+    color: #64748B;
+    margin: 0;
+}
+
+.ux-modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 24px;
+    border-top: 1px solid #F1F5F9;
+    background-color: #F8FAFC;
+}
+
+.ux-confirm-dialog { max-width: 440px; }
+.ux-confirm-body { display: flex; gap: 14px; align-items: flex-start; padding: 22px 24px; }
+.ux-confirm-body > div:last-child { flex: 1; min-width: 0; }
+.ux-confirm-message { margin-top: 6px; font-size: 0.875rem; line-height: 1.5; }
+.ux-confirm-prompt-wrap { margin-top: 12px; }
+.ux-confirm-prompt-input {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.875rem;
+    color: #0F172A;
+}
+.ux-confirm-prompt-input:focus { outline: 2px solid #0D5C52; outline-offset: 1px; border-color: #0D5C52; }
+.ux-confirm-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1rem; }
+.ux-confirm-icon-danger { background: #FEE2E2; color: #B91C1C; }
+.ux-confirm-icon-primary { background: #D1FAE5; color: #0D5C52; }
+.ux-confirm-ok { color: #FFFFFF !important; border-color: transparent; }
+.ux-confirm-ok-danger { background-color: #DC2626; }
+.ux-confirm-ok-danger:hover { background-color: #B91C1C; }
+.ux-confirm-ok-primary { background-color: #0D5C52; }
+.ux-confirm-ok-primary:hover { background-color: #09473F; }
+
+@keyframes uxFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes uxSlideUp {
+    from { transform: translateY(12px) scale(0.98); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+}

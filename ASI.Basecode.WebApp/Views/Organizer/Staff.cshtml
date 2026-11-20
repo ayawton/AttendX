@@ -188,7 +188,7 @@
                                                       asp-controller="Organizer"
                                                       asp-action="DeactivateStaff"
                                                       style="display: inline;"
-                                                      onsubmit="return confirm('Deactivate @staff.FullName? They will lose organizer access until reactivated, while their activity history is preserved.');">
+                                                      data-confirm="Deactivate @staff.FullName? They will lose organizer access until reactivated, while their activity history is preserved." data-confirm-title="Deactivate staff?" data-confirm-ok="Deactivate" data-confirm-tone="danger">
                                                     @Html.AntiForgeryToken()
                                                     <input type="hidden" name="id" value="@staff.Id" />
                                                     <input type="hidden" name="returnQuery" value="@returnQuery" />

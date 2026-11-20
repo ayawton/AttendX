@@ -75,4 +75,122 @@
             }
         });
     });
+    // Shared AttendX confirmation / notice modal (replaces native confirm/alert/prompt across all workspaces).
+    (function initConfirmDialogs() {
+        const overlay = document.createElement('div');
+        overlay.id = 'sxConfirmDialog';
+        overlay.className = 'ux-modal-overlay';
+        overlay.innerHTML =
+            '<div class="ux-modal-dialog ux-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sxConfirmTitle" aria-describedby="sxConfirmMessage">' +
+            '  <div class="ux-confirm-body">' +
+            '    <div class="ux-confirm-icon" id="sxConfirmIcon" aria-hidden="true">!</div>' +
+            '    <div>' +
+            '      <h2 class="ux-modal-title" id="sxConfirmTitle">Are you sure?</h2>' +
+            '      <p class="ux-modal-subtitle ux-confirm-message" id="sxConfirmMessage"></p>' +
+            '      <div class="ux-confirm-prompt-wrap" id="sxConfirmPromptWrap" hidden>' +
+            '        <input type="text" class="ux-confirm-prompt-input" id="sxConfirmPromptInput" maxlength="500" />' +
+            '      </div>' +
+            '    </div>' +
+            '  </div>' +
+            '  <div class="ux-modal-footer">' +
+            '    <button type="button" class="sx-btn sx-btn-outline" id="sxConfirmCancel">Cancel</button>' +
+            '    <button type="button" class="sx-btn ux-confirm-ok" id="sxConfirmOk">Confirm</button>' +
+            '  </div>' +
+            '</div>';
+        document.body.appendChild(overlay);
+
+        const titleEl = document.getElementById('sxConfirmTitle');
+        const messageEl = document.getElementById('sxConfirmMessage');
+        const promptWrap = document.getElementById('sxConfirmPromptWrap');
+        const promptInput = document.getElementById('sxConfirmPromptInput');
+        const okBtn = document.getElementById('sxConfirmOk');
+        const cancelBtn = document.getElementById('sxConfirmCancel');
+        const iconEl = document.getElementById('sxConfirmIcon');
+        let pendingForm = null;
+        let lastFocused = null;
+
+        function close() {
+            pendingForm = null;
+            overlay.style.display = 'none';
+            document.body.style.overflow = '';
+            if (lastFocused && typeof lastFocused.focus === 'function') {
+                lastFocused.focus();
+            }
+            lastFocused = null;
+        }
+
+        function openDialog(opts) {
+            lastFocused = document.activeElement;
+            const tone = opts.tone === 'primary' ? 'primary' : 'danger';
+            titleEl.textContent = opts.title || 'Are you sure?';
+            messageEl.textContent = opts.message || '';
+            okBtn.textContent = opts.okText || 'Confirm';
+            okBtn.className = 'sx-btn ux-confirm-ok ux-confirm-ok-' + tone;
+            iconEl.className = 'ux-confirm-icon ux-confirm-icon-' + tone;
+            iconEl.textContent = tone === 'primary' ? '\u2713' : '!';
+            cancelBtn.hidden = !!opts.alertOnly;
+
+            if (opts.promptPlaceholder) {
+                promptWrap.hidden = false;
+                promptInput.value = '';
+                promptInput.placeholder = opts.promptPlaceholder;
+            } else {
+                promptWrap.hidden = true;
+                promptInput.value = '';
+            }
+
+            overlay.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            if (opts.promptPlaceholder) {
+                promptInput.focus();
+            } else if (opts.alertOnly) {
+                okBtn.focus();
+            } else {
+                cancelBtn.focus();
+            }
+        }
+
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!form || !form.hasAttribute || !form.hasAttribute('data-confirm')) return;
+            e.preventDefault();
+            pendingForm = form;
+            openDialog({
+                tone: form.getAttribute('data-confirm-tone'),
+                title: form.getAttribute('data-confirm-title'),
+                message: form.getAttribute('data-confirm'),
+                okText: form.getAttribute('data-confirm-ok'),
+                alertOnly: false
+            });
+        }, true);
+
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest ? e.target.closest('[data-alert], [data-confirm-btn]') : null;
+            if (!btn) return;
+            e.preventDefault();
+            pendingForm = null;
+            const isAlert = btn.hasAttribute('data-alert');
+            openDialog({
+                tone: btn.getAttribute('data-confirm-tone') || (isAlert ? 'primary' : 'danger'),
+                title: btn.getAttribute('data-confirm-title') || (isAlert ? 'Notice' : 'Are you sure?'),
+                message: btn.getAttribute('data-alert') || btn.getAttribute('data-confirm-btn'),
+                okText: btn.getAttribute('data-confirm-ok') || (isAlert ? 'OK' : 'Confirm'),
+                promptPlaceholder: btn.getAttribute('data-confirm-prompt'),
+                alertOnly: isAlert
+            });
+        });
+
+        okBtn.addEventListener('click', function () {
+            const form = pendingForm;
+            close();
+            if (form) form.submit();
+        });
+        cancelBtn.addEventListener('click', close);
+        overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) close();
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && overlay.style.display === 'flex') close();
+        });
+    })();
 })();

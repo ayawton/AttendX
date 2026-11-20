@@ -116,7 +116,7 @@
             <form method="post"
                   asp-controller="Organizer"
                   asp-action="RemoveStaff"
-                  onsubmit="return confirm('Remove @Model.FullName from organization staff? They will remain a regular member of the organization.');">
+                  data-confirm="Remove @Model.FullName from organization staff? They will remain a regular member of the organization." data-confirm-title="Remove from staff?" data-confirm-ok="Remove" data-confirm-tone="danger">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="id" value="@Model.Id" />
                 <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca;">
