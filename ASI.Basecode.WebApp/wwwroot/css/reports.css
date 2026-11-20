@@ -16,7 +16,7 @@
     font-size: 13px; font-weight: 600; color: #475569; text-decoration: none;
 }
 .rx-nav-item:hover { background: #f1f5f9; color: #0f172a; }
-.rx-nav-item.is-active { background: #0f172a; color: #fff; }
+.rx-nav-item.is-active { background: #0d5c52; color: #fff; }
 .rx-nav-item.is-soon { color: #cbd5e1; cursor: default; }
 .rx-nav-item.is-soon:hover { background: none; color: #cbd5e1; }
 

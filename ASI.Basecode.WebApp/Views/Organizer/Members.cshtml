@@ -328,6 +328,21 @@
                                                     Restore member
                                                 </button>
                                             </form>
+                                            <form method="post"
+                                                  asp-controller="Organizer"
+                                                  asp-action="DeleteMember"
+                                                  style="display: inline; margin-left: 4px;"
+                                                  data-confirm="Permanently delete @member.FullName (@member.StudentNumber) from @Model.OrganizationName? Their account will also be disabled from signing in."
+                                                  data-confirm-title="Delete member?"
+                                                  data-confirm-ok="Delete member"
+                                                  data-confirm-tone="danger">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@member.Id" />
+                                                <input type="hidden" name="returnQuery" value="@returnQuery" />
+                                                <button type="submit" class="sx-btn sx-btn-outline sx-btn-sm" style="color: #b91c1c; border-color: #fecaca; padding-inline: 8px;" title="Delete member" aria-label="Delete @member.FullName">
+                                                    <partial name="_Icon" model='"trash"' />
+                                                </button>
+                                            </form>
                                         }
                                     }
                                     else

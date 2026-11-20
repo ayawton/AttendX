@@ -17,5 +17,6 @@ namespace ASI.Basecode.Data.Interfaces
         void UpdateOrganization(Organization organization);
         void AddOrganizationMember(OrganizationMember member);
         void UpdateOrganizationMember(OrganizationMember member);
+        void DeleteOrganizationMember(OrganizationMember member);
     }
 }

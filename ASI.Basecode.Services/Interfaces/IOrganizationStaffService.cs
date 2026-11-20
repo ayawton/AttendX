@@ -25,6 +25,7 @@ namespace ASI.Basecode.Services.Interfaces
         string AddMember(string studentNumber, string loginId, string orgNameFromSession);
         string RemoveMember(int membershipId, string loginId, string orgNameFromSession);
         string ReactivateMember(int membershipId, string loginId, string orgNameFromSession);
+        string DeleteMember(int membershipId, string loginId, string orgNameFromSession);
         string ApproveStudentRegistration(int membershipId, string loginId, string orgNameFromSession);
         string RejectStudentRegistration(int membershipId, string loginId, string orgNameFromSession);
     }

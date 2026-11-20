@@ -141,7 +141,7 @@ namespace ASI.Basecode.Services.Services
             if (wanted.Length > 0 && !string.Equals(wanted, "All", StringComparison.OrdinalIgnoreCase))
             {
                 events = events
-                    .Where(e => string.Equals(EventRules.EffectiveStatus(e.Status, e.StartTime, e.EndTime, now), wanted, StringComparison.OrdinalIgnoreCase))
+                    .Where(e => string.Equals(EventRules.EffectiveStatus(e.Status, e.StartTime, e.EndTime, e.RegistrationDeadline, now), wanted, StringComparison.OrdinalIgnoreCase))
                     .ToList();
             }
 
@@ -751,12 +751,12 @@ namespace ASI.Basecode.Services.Services
                 Title = e.Title,
                 Organization = e.Organization != null ? e.Organization.Name : string.Empty,
                 Category = string.IsNullOrWhiteSpace(e.Category) ? "General" : e.Category,
-                Status = EventRules.EffectiveStatus(e.Status, e.StartTime, e.EndTime, now),
+                Status = EventRules.EffectiveStatus(e.Status, e.StartTime, e.EndTime, e.RegistrationDeadline, now),
                 Start = e.StartTime,
                 End = e.EndTime,
                 Venue = e.Venue,
                 PosterUrl = e.PosterUrl,
-                AvailabilityText = EventRules.AvailabilityText(e.Capacity, taken),
+                AvailabilityText = EventRules.AvailabilityText(e.Capacity, taken, e.AllowWaitlist, EventRules.EffectiveStatus(e.Status, e.StartTime, e.EndTime, e.RegistrationDeadline, now)),
                 CoverTone = EventRules.CoverTone(e.Id),
                 CoverTitleLines = EventRules.CoverLines(e.Title)
             };

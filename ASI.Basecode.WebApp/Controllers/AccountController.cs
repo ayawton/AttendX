@@ -160,7 +160,7 @@ namespace ASI.Basecode.WebApp.Controllers
             {
                 RegisteredCourseOrganizations = _userService.GetRegisteredCourseOrganizations()
             };
-            PrepareRecoveryQuestions(model.SecurityQuestionOptions, model.SecurityAnswers);
+            PrepareRecoveryQuestions(model);
             return View(model);
         }
 
@@ -170,7 +170,7 @@ namespace ASI.Basecode.WebApp.Controllers
         public IActionResult Register(UserViewModel model)
         {
             model.RegisteredCourseOrganizations = _userService.GetRegisteredCourseOrganizations();
-            PrepareRecoveryQuestions(model.SecurityQuestionOptions, model.SecurityAnswers);
+            PrepareRecoveryQuestions(model);
 
             if (ModelState.IsValid)
             {
@@ -223,7 +223,7 @@ namespace ASI.Basecode.WebApp.Controllers
             {
                 TakenCourses = _userService.GetTakenCourses()
             };
-            PrepareRecoveryQuestions(model.SecurityQuestionOptions, model.SecurityAnswers);
+            PrepareRecoveryQuestions(model);
             return View(model);
         }
 
@@ -233,7 +233,7 @@ namespace ASI.Basecode.WebApp.Controllers
         public IActionResult RegisterOrganization(OrganizationRegisterViewModel model)
         {
             model.TakenCourses = _userService.GetTakenCourses();
-            PrepareRecoveryQuestions(model.SecurityQuestionOptions, model.SecurityAnswers);
+            PrepareRecoveryQuestions(model);
 
             if (ModelState.IsValid)
             {
@@ -475,10 +475,16 @@ namespace ASI.Basecode.WebApp.Controllers
 
         // ------------------------------------------------------- reset helpers
 
-        private void PrepareRecoveryQuestions(List<SecurityQuestionOption> options, List<SecurityAnswerInput> answers)
+        private void PrepareRecoveryQuestions(UserViewModel model) =>
+            PrepareRecoveryQuestions(model.SecurityQuestionOptions, model.SecurityAnswers, RecoveryAccountTypes.User);
+
+        private void PrepareRecoveryQuestions(OrganizationRegisterViewModel model) =>
+            PrepareRecoveryQuestions(model.SecurityQuestionOptions, model.SecurityAnswers, RecoveryAccountTypes.Organization);
+
+        private void PrepareRecoveryQuestions(List<SecurityQuestionOption> options, List<SecurityAnswerInput> answers, string accountType = null)
         {
             options.Clear();
-            options.AddRange(_securityQuestions.GetCatalog());
+            options.AddRange(_securityQuestions.GetCatalog(accountType));
             while (answers.Count < 5)
             {
                 answers.Add(new SecurityAnswerInput());

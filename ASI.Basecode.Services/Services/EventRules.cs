@@ -50,7 +50,41 @@ namespace ASI.Basecode.Services.Services
         public const int LateGraceMinutes = 15;
 
         /// <summary>Reminder notifications are created when an event starts within this many hours.</summary>
+        /// <summary>QR and manual check-in open this many minutes before the event start time for early birds.</summary>
+        public const int EarlyCheckInMinutes = 20;
+
         public const int ReminderHours = 24;
+
+        /// <summary>
+        /// Clock- and deadline-aware effective status: once the registration deadline passes before the event starts,
+        /// an event stored as Registration Open / Published is shown as Registration Closed (CR-5).
+        /// </summary>
+        public static string EffectiveStatus(string stored, DateTime start, DateTime end, DateTime deadline, DateTime now)
+        {
+            var status = EffectiveStatus(stored, start, end, now);
+            if ((status == EventStatuses.RegistrationOpen || status == EventStatuses.Published)
+                && deadline > DateTime.MinValue
+                && now > deadline)
+            {
+                return EventStatuses.RegistrationClosed;
+            }
+            return status;
+        }
+
+        /// <summary>
+        /// True when the event is active and within the check-in window (from 20 minutes before StartTime until EndTime).
+        /// </summary>
+        public static bool IsCheckInOpen(string effectiveStatus, DateTime start, DateTime end, DateTime now)
+        {
+            if (effectiveStatus == EventStatuses.Draft
+                || effectiveStatus == EventStatuses.Cancelled
+                || effectiveStatus == EventStatuses.Completed
+                || now >= end)
+            {
+                return false;
+            }
+            return effectiveStatus == EventStatuses.Ongoing || now >= start.AddMinutes(-EarlyCheckInMinutes);
+        }
 
         /// <summary>
         /// The status to show and enforce, taking the clock into account. Admins change the stored status, but
@@ -103,6 +137,19 @@ namespace ASI.Basecode.Services.Services
         }
 
         /// <summary>"38 places left", "1 place left" or "Full - waitlist open".</summary>
+        public static string AvailabilityText(int capacity, int registered, bool allowWaitlist, string effectiveStatus = null)
+        {
+            if (effectiveStatus == EventStatuses.Cancelled) return "Event cancelled";
+            if (effectiveStatus == EventStatuses.Completed) return "Event completed";
+            if (effectiveStatus == EventStatuses.RegistrationClosed) return "Registration closed";
+            var left = Math.Max(0, capacity - registered);
+            if (left == 0)
+            {
+                return allowWaitlist ? "Waitlist open (capacity full)" : "Full · capacity reached";
+            }
+            return left == 1 ? "1 place left" : left.ToString(CultureInfo.InvariantCulture) + " places left";
+        }
+
         public static string AvailabilityText(int capacity, int registered)
         {
             var left = Math.Max(0, capacity - registered);

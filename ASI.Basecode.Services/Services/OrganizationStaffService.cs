@@ -496,8 +496,8 @@ namespace ASI.Basecode.Services.Services
                 _repository.AddOrganizationMember(membershipRecord);
             }
 
-            if (string.Equals(user.Status, StatusPending, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(user.Status, StatusRejected, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(user.Status, StatusActive, StringComparison.OrdinalIgnoreCase))
+
             {
                 user.Status = StatusActive;
                 user.UpdatedBy = ctx.ActingUserId;
@@ -552,6 +552,46 @@ namespace ASI.Basecode.Services.Services
             return $"{name} ({user.StudentNumber}) was removed from active members. Their historical records are preserved.";
         }
 
+        public string DeleteMember(int membershipId, string loginId, string orgNameFromSession)
+        {
+            var ctx = RequireMemberContext(loginId, orgNameFromSession);
+            var membership = GetMemberRecord(ctx, membershipId);
+            var user = GetUser(membership.UserId);
+            var name = DisplayName(user);
+            var now = DateTime.Now;
+
+            if (ctx.ActingUserId.HasValue && ctx.ActingUserId.Value == user.Id)
+            {
+                throw new InvalidDataException("You cannot delete your own membership from the organization.");
+            }
+
+            if (StaffRoleCatalog.IsStaffRole(membership.MemberRole) && !ctx.CanManage)
+            {
+                throw new InvalidDataException("Only Organization Admins can delete a member who holds a staff or officer role.");
+            }
+
+            var removedRecordId = membership.Id;
+            _repository.DeleteOrganizationMember(membership);
+
+            var hasOtherActiveMembership = _repository.GetOrganizationMembers()
+                .Any(m => m.UserId == user.Id && m.OrganizationId != ctx.Organization.Id && m.Status == StatusActive);
+
+            if (!hasOtherActiveMembership && !string.Equals(user.UserId, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                user.Status = StatusInactive;
+                user.UpdatedBy = ctx.ActingUserId;
+                user.UpdatedTime = now;
+                _repository.UpdateUser(user);
+            }
+
+            SyncUserAccountRole(user);
+
+            Audit(ctx, "Members", "Deleted", removedRecordId,
+                $"{name} ({user.StudentNumber}) was permanently deleted from {ctx.Organization.Name} and their account sign-in was disabled.");
+
+            return $"{name} ({user.StudentNumber}) was deleted from {ctx.Organization.Name} and can no longer sign in.";
+        }
+
         public string ReactivateMember(int membershipId, string loginId, string orgNameFromSession)
         {
             var ctx = RequireMemberContext(loginId, orgNameFromSession);
@@ -574,8 +614,8 @@ namespace ASI.Basecode.Services.Services
             membership.UpdatedTime = DateTime.Now;
             _repository.UpdateOrganizationMember(membership);
 
-            if (string.Equals(user.Status, StatusPending, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(user.Status, StatusRejected, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(user.Status, StatusActive, StringComparison.OrdinalIgnoreCase))
+
             {
                 user.Status = StatusActive;
                 user.UpdatedBy = ctx.ActingUserId;

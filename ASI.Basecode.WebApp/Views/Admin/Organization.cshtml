@@ -354,6 +354,10 @@
             </button>
         </div>
         <form id="editOrgForm" method="post" asp-controller="Admin" asp-action="UpdateOrganization">
+            @if (reopen == "edit" && ViewBag.ErrorMessage is string orgErr)
+            {
+                <div class="ux-flash ux-flash-err" role="alert" style="margin: 16px 24px 0;">@orgErr</div>
+            }
             <input type="hidden" name="Id" value="" />
             <div class="ux-modal-body">
                 <div class="ux-modal-grid">

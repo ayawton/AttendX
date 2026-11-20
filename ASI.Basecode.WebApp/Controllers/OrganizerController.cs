@@ -887,6 +887,26 @@ namespace ASI.Basecode.WebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public IActionResult DeleteMember(int id, string returnQuery = null)
+        {
+            try
+            {
+                TempData["SuccessMessage"] = _staffService.DeleteMember(id, CurrentLoginId, CurrentOrgName);
+            }
+            catch (InvalidDataException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Something went wrong while deleting the member. Please try again.";
+            }
+
+            return RedirectToMembers(returnQuery);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult ReactivateMember(int id, string returnQuery = null)
         {
             try

@@ -18,6 +18,7 @@ namespace ASI.Basecode.Data.Interfaces
 
         void AddUser(User user);
         void UpdateUser(User user);
+        void DeleteUser(User user);
         void UpdateOrganization(Organization organization);
         void AddOrganizationMember(OrganizationMember member);
         void UpdateOrganizationMember(OrganizationMember member);

@@ -383,6 +383,30 @@ namespace ASI.Basecode.Data
                   IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'first_job')
                       INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
                       VALUES (N'first_job', N'What was the name of the company at your first job?', 1, 80);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_founding_adviser')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'org_founding_adviser', N'Who was the founding faculty adviser of your organization?', 1, 110);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_charter_year')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'org_charter_year', N'In what year was your organization officially accredited or chartered?', 1, 120);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_first_president')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'org_first_president', N'What was the full name of your organization''s first president?', 1, 130);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_headquarters_room')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'org_headquarters_room', N'What building or room number serves as your organization''s main office or headquarters?', 1, 140);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_flagship_event')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'org_flagship_event', N'What was the title of your organization''s first flagship campus event?', 1, 150);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_motto_slogan')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'org_motto_slogan', N'What is your organization''s official motto or founding tagline?', 1, 160);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_accreditation_code')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'org_accreditation_code', N'What are the last four characters of your initial OSA accreditation or charter reference?', 1, 170);
+                  IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_founding_department')
+                      INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
+                      VALUES (N'org_founding_department', N'Under which college dean or academic department was your organization originally formed?', 1, 180);
               END"
         };
 

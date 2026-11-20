@@ -104,6 +104,7 @@ namespace ASI.Basecode.Tests
             public IQueryable<Attendance> GetAttendances() => Array.Empty<Attendance>().AsQueryable();
             public void AddUser(User user) { }
             public void UpdateUser(User user) { }
+            public void DeleteUser(User user) { }
             public void UpdateOrganization(Organization organization) { }
             public void AddOrganizationMember(OrganizationMember member) { }
             public void UpdateOrganizationMember(OrganizationMember member) { }

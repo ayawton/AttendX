@@ -41,7 +41,17 @@ namespace ASI.Basecode.Services.Services
                 .Where(q => q.IsActive)
                 .OrderBy(q => q.SortOrder)
                 .ThenBy(q => q.QuestionText)
+                .ToList();
+
+            var userQuestions = questions
+                .Where(q => q.Code == null || !q.Code.StartsWith("org_", StringComparison.OrdinalIgnoreCase))
                 .Take(5)
+                .ToList();
+            var orgSpecific = questions
+                .Where(q => q.Code != null && q.Code.StartsWith("org_", StringComparison.OrdinalIgnoreCase))
+                .Take(5)
+                .ToList();
+            var orgQuestions = (orgSpecific.Count >= SecurityQuestionService.MinimumQuestions ? orgSpecific : userQuestions)
                 .ToList();
 
             if (questions.Count < SecurityQuestionService.MinimumQuestions)
@@ -58,7 +68,7 @@ namespace ASI.Basecode.Services.Services
 
             foreach (var user in _users.GetUsers().Where(u => u.UserId == "Student").ToList())
             {
-                if (FillGaps(RecoveryAccountTypes.User, user.Id, null, questions, temporaryHash))
+                if (FillGaps(RecoveryAccountTypes.User, user.Id, null, userQuestions, temporaryHash))
                 {
                     seededAccounts++;
                 }
@@ -66,7 +76,7 @@ namespace ASI.Basecode.Services.Services
 
             foreach (var organization in _users.GetOrganizations().ToList())
             {
-                if (FillGaps(RecoveryAccountTypes.Organization, null, organization.Id, questions, temporaryHash))
+                if (FillGaps(RecoveryAccountTypes.Organization, null, organization.Id, orgQuestions, temporaryHash))
                 {
                     seededAccounts++;
                 }
@@ -92,6 +102,14 @@ namespace ASI.Basecode.Services.Services
                 : _security.GetAnswers()
                     .Where(a => a.AccountType == RecoveryAccountTypes.Organization && a.OrganizationId == organizationId)
                     .ToList();
+
+            var allowedIds = questions.Select(q => q.Id).ToHashSet();
+            var mismatchedTemp = existing.Where(a => a.IsTemporary && !allowedIds.Contains(a.QuestionId)).ToList();
+            if (mismatchedTemp.Count > 0)
+            {
+                _security.RemoveAnswers(mismatchedTemp);
+                existing = existing.Except(mismatchedTemp).ToList();
+            }
 
             if (existing.Count >= SecurityQuestionService.MinimumQuestions)
             {
