@@ -18,7 +18,7 @@
 
     <nav class="sx-nav">
         <a class="sx-nav-item @(active == "home" ? "is-active" : "")" asp-controller="Student" asp-action="Index" aria-current="@(active == "home" ? "page" : null)">
-            <partial name="_Icon" model='"home"' /><span>Home</span>
+            <partial name="_Icon" model='"dashboard"' /><span>Dashboard</span>
         </a>
         <a class="sx-nav-item @(active == "browse" ? "is-active" : "")" asp-controller="Events" asp-action="Index" aria-current="@(active == "browse" ? "page" : null)">
             <partial name="_Icon" model='"calendar"' /><span>Browse events</span>

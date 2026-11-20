@@ -385,28 +385,36 @@ namespace ASI.Basecode.Data
                       VALUES (N'first_job', N'What was the name of the company at your first job?', 1, 80);
                   IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_founding_adviser')
                       INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
-                      VALUES (N'org_founding_adviser', N'Who was the founding faculty adviser of your organization?', 1, 110);
+                      VALUES (N'org_founding_adviser', N'What secret recovery passphrase was agreed upon by your executive board for this account?', 1, 110)
+                  ELSE UPDATE dbo.security_questions SET question_text = N'What secret recovery passphrase was agreed upon by your executive board for this account?' WHERE code = N'org_founding_adviser';
                   IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_charter_year')
                       INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
-                      VALUES (N'org_charter_year', N'In what year was your organization officially accredited or chartered?', 1, 120);
+                      VALUES (N'org_charter_year', N'What are the last four digits of the primary officer''s personal emergency contact number?', 1, 120)
+                  ELSE UPDATE dbo.security_questions SET question_text = N'What are the last four digits of the primary officer''s personal emergency contact number?' WHERE code = N'org_charter_year';
                   IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_first_president')
                       INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
-                      VALUES (N'org_first_president', N'What was the full name of your organization''s first president?', 1, 130);
+                      VALUES (N'org_first_president', N'What was the private childhood nickname of the officer who registered this organization account?', 1, 130)
+                  ELSE UPDATE dbo.security_questions SET question_text = N'What was the private childhood nickname of the officer who registered this organization account?' WHERE code = N'org_first_president';
                   IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_headquarters_room')
                       INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
-                      VALUES (N'org_headquarters_room', N'What building or room number serves as your organization''s main office or headquarters?', 1, 140);
+                      VALUES (N'org_headquarters_room', N'What internal passphrase or code word do your officers use to verify official board requests?', 1, 140)
+                  ELSE UPDATE dbo.security_questions SET question_text = N'What internal passphrase or code word do your officers use to verify official board requests?' WHERE code = N'org_headquarters_room';
                   IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_flagship_event')
                       INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
-                      VALUES (N'org_flagship_event', N'What was the title of your organization''s first flagship campus event?', 1, 150);
+                      VALUES (N'org_flagship_event', N'What is the mother''s maiden name of the organization''s current finance officer or treasurer?', 1, 150)
+                  ELSE UPDATE dbo.security_questions SET question_text = N'What is the mother''s maiden name of the organization''s current finance officer or treasurer?' WHERE code = N'org_flagship_event';
                   IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_motto_slogan')
                       INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
-                      VALUES (N'org_motto_slogan', N'What is your organization''s official motto or founding tagline?', 1, 160);
+                      VALUES (N'org_motto_slogan', N'What was the name of the first pet of the officer who created this organization account?', 1, 160)
+                  ELSE UPDATE dbo.security_questions SET question_text = N'What was the name of the first pet of the officer who created this organization account?' WHERE code = N'org_motto_slogan';
                   IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_accreditation_code')
                       INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
-                      VALUES (N'org_accreditation_code', N'What are the last four characters of your initial OSA accreditation or charter reference?', 1, 170);
+                      VALUES (N'org_accreditation_code', N'What are the last four digits of your organization''s private treasury or bank account number?', 1, 170)
+                  ELSE UPDATE dbo.security_questions SET question_text = N'What are the last four digits of your organization''s private treasury or bank account number?' WHERE code = N'org_accreditation_code';
                   IF NOT EXISTS (SELECT 1 FROM dbo.security_questions WHERE code = N'org_founding_department')
                       INSERT INTO dbo.security_questions (code, question_text, is_active, sort_order)
-                      VALUES (N'org_founding_department', N'Under which college dean or academic department was your organization originally formed?', 1, 180);
+                      VALUES (N'org_founding_department', N'What private recovery keyword was chosen with your faculty adviser during account setup?', 1, 180)
+                  ELSE UPDATE dbo.security_questions SET question_text = N'What private recovery keyword was chosen with your faculty adviser during account setup?' WHERE code = N'org_founding_department';
               END"
         };
 
