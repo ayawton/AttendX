@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Http
 @inject IHttpContextAccessor HttpContextAccessor
 @inject IEventService EventService
+@inject IOrganizationStaffService StaffService
 @{
     var active = ViewData["ActiveNav"] as string ?? "";
     var session = HttpContextAccessor.HttpContext?.Session;
@@ -15,6 +16,8 @@
     var orgName = !string.IsNullOrWhiteSpace(sessionOrg)
         ? sessionOrg
         : EventService.GetOrganizationProfile(loginId, sessionOrg)?.Name ?? OrganizerSampleData.Organizer.OrganizationName;
+    var pendingMemberCount = 0;
+    try { pendingMemberCount = StaffService.GetMembersList(loginId, orgName, null, null, null, 1)?.PendingCount ?? 0; } catch { }
 }
 <aside class="sx-sidebar" id="workspace-navigation" aria-label="Organizer navigation">
     <div class="sx-sidebar-brand">
@@ -62,6 +65,10 @@
         </a>
         <a class="sx-nav-item @(active == "members" ? "is-active" : "")" asp-controller="Organizer" asp-action="Members" aria-current="@(active == "members" ? "page" : null)">
             <partial name="_Icon" model='"users"' /><span>Members</span>
+            @if (pendingMemberCount > 0)
+            {
+                <span class="sx-nav-badge">@pendingMemberCount</span>
+            }
         </a>
     </nav>
 
