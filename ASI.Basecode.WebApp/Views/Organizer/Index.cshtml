@@ -14,7 +14,7 @@
     <div class="ox-head-actions ox-dashboard-actions">
         @if (hasEvents)
         {
-            <a class="sx-btn sx-btn-outline" asp-controller="Organizer" asp-action="EventDashboard" asp-route-id="@Model.CurrentEvent.Id"><partial name="_Icon" model='"dashboard"' />Open event dashboard</a>
+            @* Event dashboard is only accessible from Attendance or Participants *@
         }
         <a class="sx-btn sx-btn-primary" asp-controller="Organizer" asp-action="CreateEvent"><partial name="_Icon" model='"plus"' />Create event</a>
     </div>
@@ -142,4 +142,4 @@
     </aside>
 </div>
 
-<partial name="_OrganizerSubnav" model='""' />
+@* Subnav removed from Organizer Dashboard so Event Dashboard is only accessible via Attendance or Participants *@

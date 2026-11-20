@@ -2,7 +2,7 @@
 @{
     Layout = "_OrganizerLayout";
     ViewData["Title"] = "Register walk-in - AttendX";
-    ViewData["ActiveNav"] = "events";
+    ViewData["ActiveNav"] = ViewData["ActiveNav"] as string ?? "events";
 }
 
 <h1 class="sx-h1">Register walk-in</h1>

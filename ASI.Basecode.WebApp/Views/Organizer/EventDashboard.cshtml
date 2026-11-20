@@ -2,7 +2,7 @@
 @{
     Layout = "_OrganizerLayout";
     ViewData["Title"] = "Event dashboard - AttendX";
-    ViewData["ActiveNav"] = "dashboard";
+    ViewData["ActiveNav"] = ViewData["ActiveNav"] as string ?? "events";
 
     var ev = Model.CurrentEvent;
     var badgeClass = ev.IsNeutralStatus ? "sx-badge ox-badge-neutral" : "sx-badge";
@@ -67,7 +67,7 @@ else
         </div>
         <div class="ox-event-bar-right">
             <span class="@badgeClass">@ev.Status</span>
-            <select class="sx-select ox-event-select" aria-label="Select event" onchange="if(this.value) window.location.href='@Url.Action("EventDashboard", "Organizer")?id=' + this.value;">
+            <select class="sx-select ox-event-select" aria-label="Select event" onchange="if(this.value) window.location.href='@Url.Action("EventDashboard", "Organizer")?id=' + this.value + '&from=@(ViewData["ActiveNav"])';">
                 @foreach (var item in Model.Events)
                 {
                     <option value="@item.Id" selected="@(item.Id == ev.Id ? "selected" : null)">@item.Title</option>
@@ -252,3 +252,5 @@ else
         </div>
     </section>
 }
+
+<partial name="_OrganizerSubnav" model='"dashboard"' />

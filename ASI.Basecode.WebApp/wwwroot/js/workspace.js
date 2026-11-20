@@ -186,6 +186,35 @@
             if (form) form.submit();
         });
         cancelBtn.addEventListener('click', close);
+
+        var qSelects = Array.prototype.slice.call(document.querySelectorAll('select[name$=".QuestionId"]'));
+        if (qSelects.length > 0) {
+            function syncSecurityQuestionOptions() {
+                var chosen = {};
+                qSelects.forEach(function (sel) {
+                    var val = sel.value;
+                    if (val && val !== '0') {
+                        if (chosen[val]) {
+                            sel.value = '0';
+                        } else {
+                            chosen[val] = sel;
+                        }
+                    }
+                });
+                qSelects.forEach(function (sel) {
+                    Array.prototype.forEach.call(sel.options, function (opt) {
+                        if (!opt.value || opt.value === '0') return;
+                        var usedElsewhere = chosen[opt.value] && chosen[opt.value] !== sel;
+                        opt.disabled = !!usedElsewhere;
+                        opt.hidden = !!usedElsewhere;
+                    });
+                });
+            }
+            qSelects.forEach(function (sel) {
+                sel.addEventListener('change', syncSecurityQuestionOptions);
+            });
+            syncSecurityQuestionOptions();
+        }
         overlay.addEventListener('click', function (e) {
             if (e.target === overlay) close();
         });
