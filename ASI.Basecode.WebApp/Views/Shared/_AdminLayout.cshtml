@@ -58,7 +58,7 @@
                     <partial name="_Icon" model='"lock"' /><span>Password requests</span>
                     @if (pendingResetCount > 0)
                     {
-                        <span style="margin-left: auto; background: #DC2626; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700;">@pendingResetCount</span>
+                        <span class="sx-nav-badge">@pendingResetCount</span>
                     }
                 </a>
                 <a class="sx-nav-item @(active == "logs" || active == "history" ? "is-active" : "")" asp-controller="Admin" asp-action="Logs" aria-current="@(active == "logs" || active == "history" ? "page" : null)">
@@ -85,7 +85,7 @@
                 {
                     <div class="ux-flash ux-flash-err" role="alert">@adminError</div>
                 }
-                @if (ViewBag.ErrorMessage is string adminFormError)
+                @if ((ViewBag.ReopenForm as string) == null && ViewBag.ErrorMessage is string adminFormError)
                 {
                     <div class="ux-flash ux-flash-err" role="alert">@adminFormError</div>
                 }

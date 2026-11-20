@@ -165,6 +165,19 @@
                                         <button type="submit" class="ux-row-btn ux-row-btn-ok">Activate</button>
                                     }
                                 </form>
+                                @if (!u.IsActive)
+                                {
+                                    <form method="post" asp-controller="Admin" asp-action="DeleteUser" class="ux-inline-form"
+                                          data-confirm="@u.FullName (@u.LoginId) will be permanently deleted from the database and can no longer sign in. This cannot be undone."
+                                          data-confirm-title="Delete @u.FullName?"
+                                          data-confirm-ok="Delete user"
+                                          data-confirm-tone="danger">
+                                        <input type="hidden" name="id" value="@u.Id" />
+                                        <button type="submit" class="ux-row-btn ux-row-btn-danger" disabled="@u.IsSelf" title="Delete user" aria-label="Delete user" style="padding: 5px 8px; display: inline-flex; align-items: center;">
+                                            <partial name="_Icon" model='"trash"' />
+                                        </button>
+                                    </form>
+                                }
                             </div>
                         </td>
                     </tr>
@@ -223,6 +236,10 @@
             </button>
         </div>
         <form id="addUserForm" method="post" asp-controller="Admin" asp-action="CreateUser">
+            @if (reopen == "add" && ViewBag.ErrorMessage is string addErr)
+            {
+                <div class="ux-flash ux-flash-err" role="alert" style="margin: 16px 24px 0;">@addErr</div>
+            }
             <div class="ux-modal-body">
                 <div class="ux-modal-grid">
                     <div class="ux-form-group">
@@ -304,6 +321,10 @@
             </button>
         </div>
         <form id="editUserForm" method="post" asp-controller="Admin" asp-action="UpdateUser">
+            @if (reopen == "edit" && ViewBag.ErrorMessage is string editErr)
+            {
+                <div class="ux-flash ux-flash-err" role="alert" style="margin: 16px 24px 0;">@editErr</div>
+            }
             <input type="hidden" name="Id" value="" />
             <div class="ux-modal-body">
                 <div class="ux-modal-grid">

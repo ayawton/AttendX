@@ -50,6 +50,8 @@ namespace ASI.Basecode.Tests
 
         public void AddOrganizationMember(OrganizationMember member) => OrganizationMembers.Add(member);
 
+        public void DeleteOrganizationMember(OrganizationMember member) => OrganizationMembers.Remove(member);
+
         public void UpdateOrganizationMember(OrganizationMember member)
         {
             if (!OrganizationMembers.Contains(member))

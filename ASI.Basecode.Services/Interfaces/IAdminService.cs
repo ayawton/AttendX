@@ -12,6 +12,7 @@ namespace ASI.Basecode.Services.Interfaces
         AdminResult CreateUser(AdminUserFormModel model, int adminId);
         AdminResult UpdateUser(AdminUserFormModel model, int adminId);
         AdminResult SetUserStatus(int userId, bool active, int adminId);
+        AdminResult DeleteUser(int userId, int adminId);
 
         AdminOrganizationsPageViewModel GetOrganizationsPage(string query, string status, string program);
         AdminResult UpdateOrganization(AdminOrganizationFormModel model, int adminId);

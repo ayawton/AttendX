@@ -864,6 +864,15 @@ namespace ASI.Basecode.Services.Services
             var actorId = ResolveStaffUserId(loginId);
             var actorLabel = ev.Organization?.OrganizationId ?? ev.Organization?.Name;
             var now = Clock();
+            var effectiveEventStatus = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, ev.RegistrationDeadline, now);
+            if (effectiveEventStatus == EventStatuses.Draft || effectiveEventStatus == EventStatuses.Cancelled)
+            {
+                throw new InvalidDataException($"Cannot record attendance while the event is {effectiveEventStatus}.");
+            }
+            if (effectiveEventStatus != EventStatuses.Completed && !EventRules.IsCheckInOpen(effectiveEventStatus, ev.StartTime, ev.EndTime, now))
+            {
+                throw new InvalidDataException("Manual attendance can only be recorded once check-in opens for the event.");
+            }
             var studentLabel = reg.Student != null
                 ? $"{reg.Student.FirstName} {reg.Student.LastName} ({reg.Student.StudentNumber})".Trim()
                 : $"student #{reg.StudentId}";
@@ -985,7 +994,7 @@ namespace ASI.Basecode.Services.Services
             }
 
             var effective = EventRules.EffectiveStatus(current.Status, current.Start, current.End, Clock());
-            var canScan = effective == EventStatuses.Ongoing;
+            var canScan = EventRules.IsCheckInOpen(effective, current.Start, current.End, Clock());
 
             string reason = null;
             if (!canScan)
@@ -1037,7 +1046,7 @@ namespace ASI.Basecode.Services.Services
             {
                 return CheckInFail("This event has ended, so check-in is closed.", "Ended");
             }
-            if (effective != EventStatuses.Ongoing)
+            if (!EventRules.IsCheckInOpen(effective, ev.StartTime, ev.EndTime, now))
             {
                 return CheckInFail("Check-in opens when the event starts at "
                     + ev.StartTime.ToString("h:mm tt", CultureInfo.InvariantCulture) + ".", "NotStarted");
@@ -1690,6 +1699,11 @@ namespace ASI.Basecode.Services.Services
                 throw new InvalidDataException("Event capacity must be between 1 and 100,000.");
             }
 
+            if (excludeEventId == null && model.StartTime < Clock())
+            {
+                throw new InvalidDataException("Event start date and time cannot be in the past.");
+            }
+
             if (model.EndTime <= model.StartTime)
             {
                 throw new InvalidDataException("End date and time must be after the start date and time.");
@@ -1990,7 +2004,7 @@ namespace ASI.Basecode.Services.Services
         private IList<EventManagementShortcutViewModel> BuildEventShortcuts(Event ev)
         {
             var effective = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, Clock());
-            var canScan = effective == EventStatuses.Ongoing;
+            var canScan = EventRules.IsCheckInOpen(effective, ev.StartTime, ev.EndTime, Clock());
 
             string scanReason = null;
             if (!canScan)

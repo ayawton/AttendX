@@ -44,9 +44,12 @@
         </label>
 
         <div class="log-date-group">
-            <span class="log-date-label">Date range</span>
-            <input type="date" name="from" class="sx-select log-date-input" value="@(Model.From?.ToString("yyyy-MM-dd"))" aria-label="From date" onchange="this.form.submit()" />
-            <input type="date" name="to" class="sx-select log-date-input" value="@(Model.To?.ToString("yyyy-MM-dd"))" aria-label="To date" onchange="this.form.submit()" />
+            <label class="log-date-label" for="logFromDate">From</label>
+            <input type="date" id="logFromDate" name="from" class="sx-select log-date-input" value="@(Model.From?.ToString("yyyy-MM-dd"))" max="@(Model.To?.ToString("yyyy-MM-dd"))" aria-label="From date" onchange="this.form.submit()" />
+            <label class="log-date-label" for="logToDate">To</label>
+            <input type="date" id="logToDate" name="to" class="sx-select log-date-input" value="@(Model.To?.ToString("yyyy-MM-dd"))" min="@(Model.From?.ToString("yyyy-MM-dd"))" aria-label="To date" onchange="this.form.submit()" />
+
+
         </div>
 
         <input type="hidden" name="module" value="@Model.ModuleFilter" />
@@ -75,7 +78,7 @@
     <div class="log-timeline">
         @if (Model.Items.Count == 0)
         {
-            <div class="ux-empty">No activity recorded for these filters yet.</div>
+            <div class="ux-empty">@(Model.From.HasValue && Model.To.HasValue && Model.From.Value.Date > Model.To.Value.Date ? "The 'From' date cannot be later than the 'To' date. Please adjust the date range." : "No activity recorded for these filters yet.")</div>
         }
         @foreach (var item in Model.Items)
         {

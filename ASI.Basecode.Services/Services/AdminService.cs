@@ -198,14 +198,14 @@ namespace ASI.Basecode.Services.Services
                     Title = ev.Title,
                     Organization = ev.Organization != null && !string.IsNullOrWhiteSpace(ev.Organization.Name) ? ev.Organization.Name : "Student Organization",
                     Category = string.IsNullOrWhiteSpace(ev.Category) ? "General" : ev.Category,
-                    Status = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, now),
+                    Status = EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, ev.RegistrationDeadline, now),
                     Start = ev.StartTime,
                     End = ev.EndTime,
                     Venue = ev.Venue,
                     Schedule = window.Schedule,
                     Registered = registered,
                     Capacity = ev.Capacity,
-                    AvailabilityText = EventRules.AvailabilityText(ev.Capacity, registered),
+                    AvailabilityText = EventRules.AvailabilityText(ev.Capacity, registered, ev.AllowWaitlist, EventRules.EffectiveStatus(ev.Status, ev.StartTime, ev.EndTime, ev.RegistrationDeadline, now)),
                     CoverTone = EventRules.CoverTone(ev.Id),
                     CoverTitleLines = EventRules.CoverLines(ev.Title)
                 };
@@ -505,6 +505,28 @@ namespace ASI.Basecode.Services.Services
             return AdminResult.Ok(active
                 ? $"{name} can sign in again."
                 : $"{name} was deactivated and can no longer sign in. Their records are kept.");
+        }
+
+        public AdminResult DeleteUser(int userId, int adminId)
+        {
+            var user = _repo.GetUsers().FirstOrDefault(u => u.Id == userId);
+            if (user == null) return AdminResult.Fail("That user no longer exists.");
+
+            if (user.Id == adminId) return AdminResult.Fail("You cannot delete your own account.");
+            if (user.UserId == RoleAdmin && ActiveAdminCount() <= 1)
+            {
+                return AdminResult.Fail("At least one active administrator must remain.");
+            }
+
+            var name = $"{user.FirstName} {user.LastName}".Trim();
+            var loginId = user.StudentNumber;
+
+            _repo.DeleteUser(user);
+
+            Log("Users", "Deleted", userId,
+                $"Account of {name} ({loginId}) was permanently deleted from the system.", adminId);
+
+            return AdminResult.Ok($"{name} ({loginId}) was permanently deleted.");
         }
 
         // ============================================================ Organizations

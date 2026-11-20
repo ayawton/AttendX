@@ -103,6 +103,15 @@ namespace ASI.Basecode.WebApp.Controllers
             return RedirectToAction(nameof(Users));
         }
 
+        [HttpPost("Users/Delete")]
+        [ValidateAntiForgeryToken]
+        public IActionResult DeleteUser(int id)
+        {
+            var result = _adminService.DeleteUser(id, CurrentAdminId);
+            TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+            return RedirectToAction(nameof(Users));
+        }
+
         // -------------------------------------------------------- Organization
 
         [HttpGet("Organization")]

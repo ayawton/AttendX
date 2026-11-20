@@ -7,7 +7,7 @@ namespace ASI.Basecode.Services.Interfaces
     /// <summary>Curated security questions and the hashed answers stored for an account.</summary>
     public interface ISecurityQuestionService
     {
-        IList<SecurityQuestionOption> GetCatalog();
+        IList<SecurityQuestionOption> GetCatalog(string accountType = null);
 
         /// <summary>Current question choices for an account, without answers.</summary>
         IList<AccountSecurityQuestionViewModel> GetAccountQuestions(string accountType, int accountId);

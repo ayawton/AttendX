@@ -35,7 +35,28 @@ namespace ASI.Basecode.Services.Services
             _audit = audit;
         }
 
-        public IList<SecurityQuestionOption> GetCatalog()
+        public IList<SecurityQuestionOption> GetCatalog(string accountType = null)
+        {
+            var all = _security.GetQuestions()
+                .Where(q => q.IsActive)
+                .OrderBy(q => q.SortOrder)
+                .ThenBy(q => q.QuestionText)
+                .ToList();
+
+            var isOrg = string.Equals(accountType, RecoveryAccountTypes.Organization, StringComparison.OrdinalIgnoreCase);
+            var hasOrgSpecific = all.Any(q => q.Code != null && q.Code.StartsWith("org_", StringComparison.OrdinalIgnoreCase));
+            var filtered = hasOrgSpecific
+                ? all.Where(q => isOrg
+                    ? (q.Code != null && q.Code.StartsWith("org_", StringComparison.OrdinalIgnoreCase))
+                    : (q.Code == null || !q.Code.StartsWith("org_", StringComparison.OrdinalIgnoreCase)))
+                : all;
+
+            return filtered
+                .Select(q => new SecurityQuestionOption { Id = q.Id, Text = q.QuestionText })
+                .ToList();
+        }
+
+        private IList<SecurityQuestionOption> GetAllCatalogUnused()
         {
             return _security.GetQuestions()
                 .Where(q => q.IsActive)
@@ -67,7 +88,7 @@ namespace ASI.Basecode.Services.Services
             {
                 AccountType = NormalizeAccountType(accountType),
                 AccountId = accountId,
-                Options = GetCatalog(),
+                Options = GetCatalog(accountType),
                 HasExistingAnswers = questions.Count > 0,
                 HasTemporaryAnswers = questions.Any(q => q.IsTemporary)
             };

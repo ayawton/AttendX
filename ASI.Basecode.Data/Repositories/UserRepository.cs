@@ -84,6 +84,12 @@ namespace ASI.Basecode.Data.Repositories
             UnitOfWork.SaveChanges();
         }
 
+        public void DeleteOrganizationMember(OrganizationMember member)
+        {
+            this.GetDbSet<OrganizationMember>().Remove(member);
+            UnitOfWork.SaveChanges();
+        }
+
         public void UpdateOrganizationMember(OrganizationMember member)
         {
             this.SetEntityState(member, EntityState.Modified);
