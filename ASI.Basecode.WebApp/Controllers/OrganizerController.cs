@@ -268,12 +268,8 @@ namespace ASI.Basecode.WebApp.Controllers
 
         public IActionResult RegisterWalkIn(int? id = null, string search = null, string from = null)
         {
-            if (string.Equals(from, "participants", StringComparison.OrdinalIgnoreCase) || string.Equals(from, "events", StringComparison.OrdinalIgnoreCase))
-            {
-                this._session.SetString("OrganizerEventOpsNav", from.ToLowerInvariant());
-            }
-            var walkInNav = this._session.GetString("OrganizerEventOpsNav");
-            ViewData["ActiveNav"] = (walkInNav == "participants" || walkInNav == "events") ? walkInNav : "events";
+            this._session.SetString("OrganizerEventOpsNav", "events");
+            ViewData["ActiveNav"] = "events";
             var events = _eventService.GetOrganizerEvents(CurrentLoginId, CurrentOrgName);
             var currentEvent = _eventService.GetOrganizerEvent(id, CurrentLoginId, CurrentOrgName);
             if (currentEvent == null)
@@ -323,12 +319,8 @@ namespace ASI.Basecode.WebApp.Controllers
 
         public IActionResult EventDashboard(int? id = null, string from = null)
         {
-            if (string.Equals(from, "participants", StringComparison.OrdinalIgnoreCase) || string.Equals(from, "events", StringComparison.OrdinalIgnoreCase))
-            {
-                this._session.SetString("OrganizerEventOpsNav", from.ToLowerInvariant());
-            }
-            var activeNav = this._session.GetString("OrganizerEventOpsNav");
-            ViewData["ActiveNav"] = (activeNav == "participants" || activeNav == "events") ? activeNav : "events";
+            this._session.SetString("OrganizerEventOpsNav", "events");
+            ViewData["ActiveNav"] = "events";
             var model = _eventService.GetEventDashboard(id, CurrentLoginId, CurrentOrgName);
             if (model == null)
             {

@@ -7,6 +7,7 @@ namespace ASI.Basecode.Services.ServiceModels.Reports
     {
         public int Id { get; set; }
         public string Title { get; set; }
+        public string Organization { get; set; }
         public DateTime Start { get; set; }
         public string Status { get; set; }
 

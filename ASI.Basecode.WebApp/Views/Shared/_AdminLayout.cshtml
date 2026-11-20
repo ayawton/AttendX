@@ -1,8 +1,12 @@
+@using System.Linq
 @inject ASI.Basecode.Services.Interfaces.IPasswordResetService PasswordResetService
+@inject ASI.Basecode.Data.Interfaces.IAdminRepository AdminRepository
 @{
     var active = ViewData["ActiveNav"] as string ?? "";
     var pendingResetCount = 0;
     try { pendingResetCount = PasswordResetService.GetPendingCount(); } catch { }
+    var pendingOrgCount = 0;
+    try { pendingOrgCount = AdminRepository.GetOrganizations().Count(o => o.Status == "Pending"); } catch { }
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -47,6 +51,10 @@
                 </a>
                 <a class="sx-nav-item @(active == "organization" ? "is-active" : "")" asp-controller="Admin" asp-action="Organization" aria-current="@(active == "organization" ? "page" : null)">
                     <partial name="_Icon" model='"campus"' /><span>Organization</span>
+                    @if (pendingOrgCount > 0)
+                    {
+                        <span class="sx-nav-badge">@pendingOrgCount</span>
+                    }
                 </a>
                 <a class="sx-nav-item @(active == "events" ? "is-active" : "")" asp-controller="Admin" asp-action="Events" aria-current="@(active == "events" ? "page" : null)">
                     <partial name="_Icon" model='"calendar"' /><span>Events oversight</span>

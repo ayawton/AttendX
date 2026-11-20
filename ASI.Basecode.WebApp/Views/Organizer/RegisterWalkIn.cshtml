@@ -5,8 +5,14 @@
     ViewData["ActiveNav"] = ViewData["ActiveNav"] as string ?? "events";
 }
 
-<h1 class="sx-h1">Register walk-in</h1>
-<p class="sx-subtitle">Register an existing student on site, including after the deadline.</p>
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Register walk-in</h1>
+        <p class="sx-subtitle">Register an existing student on site, including after the deadline.</p>
+    </div>
+</div>
+
+<partial name="_OrganizerSubnav" model='"walkin"' />
 
 @if (TempData["SuccessMessage"] != null)
 {
@@ -117,5 +123,3 @@
         </div>
     </div>
 </div>
-
-<partial name="_OrganizerSubnav" model='"walkin"' />

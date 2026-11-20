@@ -759,18 +759,26 @@
     margin-top: 8px;
 }
 
-/* ---------- Bottom operations quick navigation bar ---------- */
+/* ---------- Top operations quick navigation bar ---------- */
+
+.sx-page-head:has(+ .ox-subnav) {
+    margin-bottom: 14px;
+}
 
 .ox-subnav {
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 24px;
+    margin: 0 0 16px;
     padding: 8px 10px;
     background: var(--sx-card);
     border: 1px solid var(--sx-border);
     border-radius: 12px;
+}
+
+.ox-subnav ~ .ox-event-bar {
+    margin-top: 0;
 }
 
 .ox-subnav-item {

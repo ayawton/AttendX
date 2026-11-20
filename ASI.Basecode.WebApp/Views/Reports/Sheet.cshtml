@@ -17,6 +17,7 @@
         <p class="sx-subtitle">
             @(signIn ? "A sign-in sheet to print and bring to the venue. Extra blank lines are included for walk-ins."
                      : "A printout of who attended, for filing or signing off.")
+            Viewing: @(ev != null && !string.IsNullOrWhiteSpace(ev.Organization) ? ev.Organization : ViewData["ReportsScopeName"])
         </p>
     </div>
     @if (ev != null)

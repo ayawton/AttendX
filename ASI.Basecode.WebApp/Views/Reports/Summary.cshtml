@@ -15,7 +15,7 @@
 <div class="sx-page-head rx-no-print">
     <div>
         <h1 class="sx-h1">Event summary report</h1>
-        <p class="sx-subtitle">One-page overview of an event: registrations, attendance and check-ins. Viewing: @ViewData["ReportsScopeName"]</p>
+        <p class="sx-subtitle">One-page overview of an event: registrations, attendance and check-ins. Viewing: @(ev != null && !string.IsNullOrWhiteSpace(ev.Organization) ? ev.Organization : ViewData["ReportsScopeName"])</p>
     </div>
     @if (ev != null)
     {
@@ -83,6 +83,7 @@
         <section class="sx-card sx-card-pad">
             <h3 class="rx-section-title">Registration</h3>
             <dl class="rx-facts">
+                <dt>Organization</dt><dd>@ev.Organization</dd>
                 <dt>Capacity</dt><dd>@Model.Capacity</dd>
                 <dt>Confirmed</dt><dd>@Model.Confirmed</dd>
                 <dt>Waitlisted</dt><dd>@Model.Waitlisted @(Model.AllowWaitlist ? "" : "(waitlist off)")</dd>

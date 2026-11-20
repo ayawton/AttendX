@@ -99,13 +99,21 @@ namespace ASI.Basecode.Services.Services
             return ScopedEvents(scope)
                 .OrderByDescending(e => e.StartTime)
                 .ToList()
-                .Select(e => new ReportEventOption
+                .Select(e =>
                 {
-                    Id = e.Id,
-                    Title = e.Title,
-                    Start = e.StartTime,
-                    Status = EventRules.EffectiveStatus(e.Status, e.StartTime, e.EndTime, now),
-                    Label = e.Title + " · " + e.StartTime.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)
+                    var orgName = !string.IsNullOrWhiteSpace(e.Organization?.Name) ? e.Organization.Name.Trim() : "—";
+                    var dateText = e.StartTime.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
+                    return new ReportEventOption
+                    {
+                        Id = e.Id,
+                        Title = e.Title,
+                        Organization = orgName,
+                        Start = e.StartTime,
+                        Status = EventRules.EffectiveStatus(e.Status, e.StartTime, e.EndTime, now),
+                        Label = orgName != "—"
+                            ? e.Title + " (" + orgName + ") · " + dateText
+                            : e.Title + " · " + dateText
+                    };
                 })
                 .ToList();
         }
@@ -355,6 +363,9 @@ namespace ASI.Basecode.Services.Services
 
             // ---- One row per student, across finished events only
             var finishedIds = new HashSet<int>(finished.Select(r => r.EventId));
+            var orgByEventId = events.ToDictionary(
+                e => e.Id,
+                e => !string.IsNullOrWhiteSpace(e.Organization?.Name) ? e.Organization.Name.Trim() : null);
             var studentRows = registrations
                 .Where(r => finishedIds.Contains(r.EventId))
                 .GroupBy(r => r.StudentId)
@@ -367,6 +378,11 @@ namespace ASI.Basecode.Services.Services
                     var excused = outcomes.Count(o => o == ReportRules.Excused);
                     var first = (s?.FirstName ?? string.Empty).Trim();
                     var last = (s?.LastName ?? string.Empty).Trim();
+                    var orgNames = g
+                        .Select(r => orgByEventId.TryGetValue(r.EventId, out var orgName) ? orgName : null)
+                        .Where(orgName => !string.IsNullOrWhiteSpace(orgName))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
                     return new StudentRateRow
                     {
                         StudentNumber = s?.StudentNumber ?? "—",
@@ -374,6 +390,7 @@ namespace ASI.Basecode.Services.Services
                         LastName = last,
                         FullName = (first + " " + last).Trim(),
                         Program = ProgramOf(s),
+                        Organization = orgNames.Count > 0 ? string.Join(", ", orgNames) : "—",
                         Email = s?.Email ?? "—",
                         Events = outcomes.Count,
                         Attended = present + late,
@@ -392,7 +409,7 @@ namespace ASI.Basecode.Services.Services
                 eventRows = eventRows.Where(r => Contains(r.Title, q) || Contains(r.Organization, q)).ToList();
                 studentRows = studentRows.Where(r =>
                     Contains(r.FullName, q) || Contains(r.StudentNumber, q) ||
-                    Contains(r.Email, q) || Contains(r.Program, q)).ToList();
+                    Contains(r.Email, q) || Contains(r.Program, q) || Contains(r.Organization, q)).ToList();
             }
 
             // ---- Sort (events without a rate always go last)

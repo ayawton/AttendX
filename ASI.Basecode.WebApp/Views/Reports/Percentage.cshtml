@@ -43,7 +43,7 @@
         <span class="sx-search rx-search-box">
             <partial name="_Icon" model='"search"' />
             <input type="search" name="q" value="@Model.Search"
-                   placeholder="@(byStudent ? "Name, Student ID, email or program" : "Event title or organization")"
+                   placeholder="@(byStudent ? "Name, Student ID, email, program or organization" : "Event title or organization")"
                    aria-label="Search attendance percentage" />
         </span>
     </label>
@@ -89,6 +89,7 @@
                 <tr>
                     <th class="rx-num">#</th>
                     <th>Event</th>
+                    <th>Organization</th>
                     <th>Date</th>
                     <th>Status</th>
                     <th class="rx-right">Confirmed</th>
@@ -102,7 +103,7 @@
             <tbody>
                 @if (Model.EventRows.Count == 0)
                 {
-                    <tr><td colspan="10" class="rx-table-empty">No events to show.</td></tr>
+                    <tr><td colspan="11" class="rx-table-empty">No events to show.</td></tr>
                 }
                 @foreach (var row in Model.EventRows)
                 {
@@ -110,8 +111,8 @@
                         <td class="rx-num">@row.RowNumber</td>
                         <td>
                             <a class="rx-strong rx-link" asp-controller="Reports" asp-action="Summary" asp-route-eventId="@row.EventId">@row.Title</a>
-                            <div class="rx-muted">@row.Organization</div>
                         </td>
+                        <td>@row.Organization</td>
                         <td>@row.DateText</td>
                         <td><span class="sx-badge">@row.Status</span></td>
                         <td class="rx-right">@row.Confirmed</td>
@@ -153,6 +154,7 @@ else
                     <th>Student ID</th>
                     <th>Name</th>
                     <th>Program</th>
+                    <th>Organization</th>
                     <th class="rx-right">Events</th>
                     <th class="rx-right">Attended</th>
                     <th class="rx-right">Late</th>
@@ -164,7 +166,7 @@ else
             <tbody>
                 @if (Model.StudentRows.Count == 0)
                 {
-                    <tr><td colspan="10" class="rx-table-empty">No student records yet. Students appear here once an event they registered for has ended.</td></tr>
+                    <tr><td colspan="11" class="rx-table-empty">No student records yet. Students appear here once an event they registered for has ended.</td></tr>
                 }
                 @foreach (var row in Model.StudentRows)
                 {
@@ -177,6 +179,7 @@ else
                             <div class="rx-muted">@row.Email</div>
                         </td>
                         <td>@row.Program</td>
+                        <td>@row.Organization</td>
                         <td class="rx-right">@row.Events</td>
                         <td class="rx-right">@row.Attended</td>
                         <td class="rx-right">@row.Late</td>

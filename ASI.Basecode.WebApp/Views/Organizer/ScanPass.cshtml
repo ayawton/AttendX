@@ -7,8 +7,14 @@
     var statusText = Model.CanScan ? "Ready to scan. Point the camera at the student's pass QR." : Model.ScanDisabledReason;
 }
 
-<h1 class="sx-h1">Scan student pass</h1>
-<p class="sx-subtitle">Scan a student&rsquo;s individual pass to verify their confirmed registration and record attendance.</p>
+<div class="sx-page-head">
+    <div>
+        <h1 class="sx-h1">Scan student pass</h1>
+        <p class="sx-subtitle">Scan a student&rsquo;s individual pass to verify their confirmed registration and record attendance.</p>
+    </div>
+</div>
+
+<partial name="_OrganizerSubnav" model='"scanner"' />
 
 <div class="sx-card ox-event-bar">
     <div>
@@ -103,8 +109,6 @@
         </aside>
     </div>
 </form>
-
-<partial name="_OrganizerSubnav" model='"scanner"' />
 
 @section Scripts {
     <script src="~/lib/jsqr/jsQR.js"></script>

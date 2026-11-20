@@ -129,7 +129,7 @@ namespace ASI.Basecode.WebApp.Controllers
 
                 if (string.Equals(accountRole, "Staff", StringComparison.OrdinalIgnoreCase))
                 {
-                    TempData["SuccessMessage"] = $"Signed in as Organization Staff ({displayName}).";
+                    TempData["OrganizerSignInMessage"] = $"Signed in as Organization Staff ({displayName}).";
                     return RedirectToAction("Index", "Organizer");
                 }
 
@@ -543,6 +543,8 @@ namespace ASI.Basecode.WebApp.Controllers
             _audit.Record("Security", "Signed out", actorId ?? 0,
                 $"User {displayName} signed out.", actorId);
 
+            TempData.Remove("SuccessMessage");
+            TempData.Remove("OrganizerSignInMessage");
             this._sessionManager.Clear();
             await this._signInManager.SignOutAsync();
             return RedirectToAction("Login", "Account");
