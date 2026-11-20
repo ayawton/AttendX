@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initAdminEventFilters();
     initUserAdmin();
     initOrgAdmin();
-    initConfirmDialogs();
+    // initConfirmDialogs moved to workspace.js
 });
 
 /**

@@ -57,7 +57,7 @@ else
                     }
                     @if (item.CanCancel)
                     {
-                        <form class="sx-inline-form" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@item.EventId" data-confirm="@(item.CancelLabel == "Leave waitlist" ? "Leave the waitlist for " : "Cancel your registration for ")@(item.Event.Title)?">
+                        <form class="sx-inline-form" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@item.EventId" data-confirm="@(item.CancelLabel == "Leave waitlist" ? "Leave the waitlist for " : "Cancel your registration for ")@(item.Event.Title)?" data-confirm-title="@(item.CancelLabel == "Leave waitlist" ? "Leave waitlist?" : "Cancel registration?")" data-confirm-ok="@item.CancelLabel" data-confirm-tone="danger">
                             <button type="submit" class="sx-link-danger">@item.CancelLabel</button>
                         </form>
                     }

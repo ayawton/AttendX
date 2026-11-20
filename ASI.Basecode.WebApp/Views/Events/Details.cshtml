@@ -71,7 +71,7 @@ else
             <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Registrations" asp-action="Pass" asp-route-id="@Model.Id">View my pass</a>
             @if (Model.CanCancel)
             {
-                <form class="sx-inline-form sx-place-cancel" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@Model.Id" data-confirm="Cancel your registration for @(Model.Title)?">
+                <form class="sx-inline-form sx-place-cancel" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@Model.Id" data-confirm="Cancel your registration for @(Model.Title)?" data-confirm-title="Cancel registration?" data-confirm-ok="Cancel registration" data-confirm-tone="danger">
                     <input type="hidden" name="returnTo" value="details" />
                     <button type="submit" class="sx-link-danger">Cancel registration</button>
                 </form>
@@ -83,7 +83,7 @@ else
             <a class="sx-btn sx-btn-primary sx-btn-block" asp-controller="Registrations" asp-action="Index">View my registrations</a>
             @if (Model.CanCancel)
             {
-                <form class="sx-inline-form sx-place-cancel" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@Model.Id" data-confirm="Leave the waitlist for @(Model.Title)?">
+                <form class="sx-inline-form sx-place-cancel" method="post" asp-controller="Registrations" asp-action="Cancel" asp-route-id="@Model.Id" data-confirm="Leave the waitlist for @(Model.Title)?" data-confirm-title="Leave waitlist?" data-confirm-ok="Leave waitlist" data-confirm-tone="danger">
                     <input type="hidden" name="returnTo" value="details" />
                     <button type="submit" class="sx-link-danger">Leave waitlist</button>
                 </form>

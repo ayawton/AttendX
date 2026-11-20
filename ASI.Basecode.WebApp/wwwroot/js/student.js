@@ -9,15 +9,6 @@
         });
     });
 
-    // "Are you sure?" before cancelling a registration or leaving a waitlist.
-    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
-        form.addEventListener('submit', function (event) {
-            if (!window.confirm(form.getAttribute('data-confirm'))) {
-                event.preventDefault();
-            }
-        });
-    });
-
     // Stop a double click from sending a form twice (register, cancel, save).
     document.querySelectorAll('.sx-content form[method="post"]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
